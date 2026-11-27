@@ -422,3 +422,50 @@ export function keyFacts(m, others = [], max = 3) {
 }
 
 export { fmtClock };
+
+/* ---------- Momentos del partido y portería ---------- */
+
+/* Ocasiones y goles por tramos de cada parte. Arriba (nuestras): goles, tiros a
+ * puerta, fuera y al palo; abajo (rival): goles en contra. Las ocasiones del
+ * rival que no acaban en gol no se anotan en directo, así que no se inventan. */
+export function momentsOf(m, bucketSec = 120) {
+  const halves = new Set([1, 2]);
+  [...(m.goalEvents || []), ...(m.zonedEvents || [])].forEach((e) => halves.add(Number(e.half) || 1));
+  const out = [...halves].sort((a, b) => a - b).map((h) => {
+    const len = halfSeconds(m, h);
+    const size = h > 2 ? 60 : bucketSec;
+    return { half: h, len, buckets: Array.from({ length: Math.ceil(len / size) }, (_, i) => ({ from: i * size, to: Math.min(len, (i + 1) * size), gf: 0, on: 0, off: 0, post: 0, ga: 0 })) };
+  });
+  const put = (half, remaining, field) => {
+    const H = out.find((x) => x.half === (Number(half) || 1));
+    const t = elapsedIn(m, half, remaining);
+    if (!H || t === null) return;
+    const b = H.buckets.find((x) => t >= x.from && t < x.to) || H.buckets[H.buckets.length - 1];
+    b[field] += 1;
+  };
+  const SHOT = { shotsOn: "on", shotsOff: "off", shotsPost: "post" };
+  (m.zonedEvents || []).forEach((z) => { if (SHOT[z.key]) put(z.half, z.remaining, SHOT[z.key]); });
+  let gf = 0, ga = 0;
+  const goals = [...(m.goalEvents || [])].filter((g) => typeof g.remaining === "number")
+    .sort((a, b) => (Number(a.half) || 1) - (Number(b.half) || 1) || b.remaining - a.remaining)
+    .map((g) => {
+      if (g.type === "for") gf += 1; else ga += 1;
+      put(g.half, g.remaining, g.type === "for" ? "gf" : "ga");
+      return { half: Number(g.half) || 1, t: elapsedIn(m, g.half, g.remaining), type: g.type, score: `${gf}-${ga}`, who: g.type === "for" ? (g.ownGoal ? "Autogol rival" : g.authorName || "") : "", phase: g.phase || "" };
+    });
+  const maxUp = Math.max(1, ...out.flatMap((h) => h.buckets.map((b) => b.gf + b.on + b.off + b.post)));
+  const maxDown = Math.max(1, ...out.flatMap((h) => h.buckets.map((b) => b.ga)));
+  return { halves: out, goals, maxUp, maxDown, hasShots: (m.zonedEvents || []).some((z) => SHOT[z.key]) };
+}
+
+/* Recuento por zona de portería. side "for": nuestros tiros a puerta y goles;
+ * "against": goles encajados. -> { [zona]: { shots, goals } } */
+export function goalMouthCounts(matches, side = "for") {
+  const out = {};
+  const add = (k, f) => { if (!k) return; out[k] = out[k] || { shots: 0, goals: 0 }; out[k][f] += 1; };
+  (matches || []).forEach((m) => {
+    (m.goalEvents || []).forEach((g) => { if ((side === "for" ? g.type === "for" && !g.ownGoal : g.type === "against") && g.goalZone) add(g.goalZone, "goals"); });
+    if (side === "for") (m.zonedEvents || []).forEach((z) => { if (z.key === "shotsOn" && z.goalZone) add(z.goalZone, "shots"); });
+  });
+  return out;
+}

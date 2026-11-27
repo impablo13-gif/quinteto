@@ -65,6 +65,13 @@ export const ZONED_KEYS = new Set(["turnovers", "recoveries", "shotsOn", "shotsO
 export const GK_ACTION_LABEL = { saves: "Parada", gkOneVsOne: "1x1 ganado", gkInterceptions: "Salida / corte", gkDistOk: "Saque bueno", gkDistBad: "Saque fallado" };
 export const GK_KEYS = new Set(Object.keys(GK_ACTION_LABEL));
 
+// Portería en 9 zonas (vista desde quien tira): fila a = arriba, m = media,
+// b = abajo; columna izq / centro / der. Se anota en tiros a puerta y goles.
+export const GOAL_MOUTH_ZONES = ["a", "m", "b"].flatMap((r, row) => ["izq", "centro", "der"].map((c, col) => ({
+  key: `${r}-${c}`, row, col, label: `${["Arriba", "Media altura", "Abajo"][row]} ${["izquierda", "centro", "derecha"][col]}`,
+})));
+export const GOAL_MOUTH_LABEL = Object.fromEntries(GOAL_MOUTH_ZONES.map((z) => [z.key, z.label]));
+
 export const POS_GROUP_COLOR = POSITION_COLORS;
 export const POS_GROUP_ICON = { POR: "🧤", CIE: "🛡", ALA: "🪽", PIV: "🎯" };
 

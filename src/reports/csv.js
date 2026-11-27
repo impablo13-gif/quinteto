@@ -9,7 +9,7 @@
  * Separador «;» y BOM, para que Excel en español lo abra bien. Funciones puras.
  */
 import { halfMinutesFor, fmtClock, halfLabel, hasActivity } from "../domain/match.js";
-import { DISCIPLINE_LABEL, ZONED_LABEL, GOAL_PHASES, PITCH_ZONE_LABEL } from "../domain/catalog.js";
+import { DISCIPLINE_LABEL, ZONED_LABEL, GOAL_PHASES, PITCH_ZONE_LABEL, GOAL_MOUTH_LABEL } from "../domain/catalog.js";
 import { playerRow } from "./excel.js";
 
 const q = (v) => `"${String(v === null || v === undefined ? "" : v).replace(/"/g, '""')}"`;
@@ -31,7 +31,7 @@ export function matchEventsRows(match) {
   const rows = [];
   const push = (half, remaining, tipo, equipo, [dorsal, jugador], extra = {}) => rows.push({
     half: Number(half) || 1, remaining, t: matchSecondOf(match, half, remaining), tipo, equipo, dorsal, jugador,
-    zona: extra.zona || "", fase: extra.fase || "", detalle: extra.detalle || "", duracion: extra.duracion ?? "",
+    zona: extra.zona || "", porteria: extra.porteria || "", fase: extra.fase || "", detalle: extra.detalle || "", duracion: extra.duracion ?? "",
   });
   const numOf = (id, fallbackName) => {
     const p = (match.players || []).find((x) => x.id === id) || (match.players || []).find((x) => x.name === fallbackName);
@@ -42,12 +42,12 @@ export function matchEventsRows(match) {
     const quinteto = (g.onCourt || []).map((p) => p.number).join("-");
     push(g.half, g.remaining, ours ? "Gol a favor" : "Gol en contra", ours ? "nuestro" : "rival",
       ours && !g.ownGoal ? who(g.authorName, numOf(g.authorId, g.authorName)) : ["", g.ownGoal ? "Autogol del rival" : ""],
-      { fase: phaseLabel(g.phase), zona: g.zone ? (PITCH_ZONE_LABEL[g.zone] || g.zone) : "", detalle: [g.assistName ? `asist. ${g.assistName}` : "", quinteto ? `en pista ${quinteto}` : ""].filter(Boolean).join(" · ") });
+      { porteria: g.goalZone ? (GOAL_MOUTH_LABEL[g.goalZone] || g.goalZone) : "", fase: phaseLabel(g.phase), zona: g.zone ? (PITCH_ZONE_LABEL[g.zone] || g.zone) : "", detalle: [g.assistName ? `asist. ${g.assistName}` : "", quinteto ? `en pista ${quinteto}` : ""].filter(Boolean).join(" · ") });
   });
   (match.disciplineEvents || []).forEach((d) => push(d.half, d.remaining, DISCIPLINE_LABEL[d.type] || d.type, "nuestro", who(d.playerName, d.playerNumber), { zona: d.zone ? (PITCH_ZONE_LABEL[d.zone] || d.zone) : "" }));
   (match.zonedEvents || []).forEach((z) => {
     if (z.key === "fouls" || z.key === "foulsReceived") return; // ya salen como falta (con su zona) arriba
-    push(z.half, z.remaining, ZONED_LABEL[z.key] || z.key, "nuestro", who(z.playerName, z.playerNumber), { zona: z.zone ? (PITCH_ZONE_LABEL[z.zone] || z.zone) : "" });
+    push(z.half, z.remaining, ZONED_LABEL[z.key] || z.key, "nuestro", who(z.playerName, z.playerNumber), { porteria: z.goalZone ? (GOAL_MOUTH_LABEL[z.goalZone] || z.goalZone) : "", zona: z.zone ? (PITCH_ZONE_LABEL[z.zone] || z.zone) : "" });
   });
   (match.timeouts || []).forEach((t) => push(t.half, t.remaining, "Tiempo muerto", t.team === "for" ? "nuestro" : "rival", ["", ""]));
   (match.rotations || []).forEach((r) => {
@@ -58,10 +58,10 @@ export function matchEventsRows(match) {
 }
 
 export function matchEventsCsv(match) {
-  const head = ["parte", "reloj", "segundo_partido", "minuto_partido", "tipo", "equipo", "dorsal", "jugador", "zona", "fase", "detalle", "duracion_s"];
+  const head = ["parte", "reloj", "segundo_partido", "minuto_partido", "tipo", "equipo", "dorsal", "jugador", "zona", "porteria", "fase", "detalle", "duracion_s"];
   const body = matchEventsRows(match).map((r) => [
     halfLabel(r.half), typeof r.remaining === "number" ? fmtClock(r.remaining) : "", r.t ?? "", r.t == null ? "" : fmtClock(r.t),
-    r.tipo, r.equipo, r.dorsal, r.jugador, r.zona, r.fase, r.detalle, r.duracion,
+    r.tipo, r.equipo, r.dorsal, r.jugador, r.zona, r.porteria, r.fase, r.detalle, r.duracion,
   ]);
   return toCsv([head, ...body]);
 }

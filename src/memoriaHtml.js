@@ -7,7 +7,7 @@
  */
 
 import { RATE_BASE_MIN } from "./jugadores.js";
-import { REPORT as R, alpha as tint, reportTheme } from "./brand/tokens.js";
+import { REPORT as R, REPORT_FONT, alpha as tint, reportTheme } from "./brand/tokens.js";
 import { BRAND } from "./brand/brand.js";
 
 const esc = (v) => String(v === undefined || v === null ? "" : v)
@@ -92,7 +92,7 @@ export function buildSeasonReportHtml(opts) {
     </tr>`).join("");
 
   return `
-  <div style="font-family:Arial, Helvetica, sans-serif; color:${PAL.ink}; background:${R.bg}; max-width:900px; width:100%; margin:0 auto; padding:18px; box-sizing:border-box;">
+  <div style="font-family:${REPORT_FONT}; color:${PAL.ink}; background:${R.bg}; max-width:900px; width:100%; margin:0 auto; padding:18px; box-sizing:border-box;">
     <div data-pdf-block style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; border-bottom:3px solid ${theme.clubColors ? theme.bar : R.brand}; padding-bottom:10px; margin-bottom:14px;">
       <div>
         <div style="font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:${theme.title};">${esc(teamName || "Equipo")} · Memoria</div>

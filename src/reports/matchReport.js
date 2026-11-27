@@ -4,7 +4,9 @@ import { MATCH_FORMAT, MATCH_VERSION } from "../data/formats.js";
 import { POSITIONS, POS_LABEL, fmtClock, fmtMin, groupRotations, halfLabel, halfMinutesFor, halfScore, matchHalvesPresent, resolveRosterPlayer, safeImgSrc, topCombosTogether, withCoarseZones } from "../domain/match.js";
 import { GOAL_PHASES, PITCH_ZONES, POS_GROUP_COLOR } from "../domain/catalog.js";
 import { pluralLabel } from "../domain/config.js";
-import { REPORT as R, alpha as tint, contrastRatio, legibleOn, reportTheme } from "../brand/tokens.js";
+import { momentsSvg, goalMouthSvg, chronologyHtml } from "./charts.js";
+import { goalMouthCounts } from "../domain/insights.js";
+import { REPORT as R, REPORT_FONT, alpha as tint, contrastRatio, legibleOn, reportTheme } from "../brand/tokens.js";
 import { BRAND } from "../brand/brand.js";
 import { icon, ballIcon, cardIcon, POSITION_ICON } from "./icons.js";
 // opts.summary: informe resumido (cabecera, top 5 de minutos, goles, balance y
@@ -116,7 +118,7 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
       </div>`;
   };
 
-  const posHeadStyle = (pos) => `display:flex; align-items:center; gap:8px; background:${tint(POS_GROUP_COLOR[pos], 0.14)}; border-left:4px solid ${POS_GROUP_COLOR[pos]}; color:${R.ink}; font-size:11.5px; font-weight:800; letter-spacing:1px; text-transform:uppercase; padding:9px 14px;`;
+  const posHeadStyle = (pos) => `display:flex; align-items:center; gap:8px; background:${tint(POS_GROUP_COLOR[pos], 0.14)}; border:1px solid ${tint(POS_GROUP_COLOR[pos], 0.45)}; border-radius:8px; color:${R.ink}; font-size:11.5px; font-weight:800; letter-spacing:1px; text-transform:uppercase; padding:9px 14px;`;
   const posHead = (pos) => `${icon(POSITION_ICON[pos], { size: 15, color: POS_GROUP_COLOR[pos] })}<span>${esc(pluralLabel(POS_LABEL[pos]))}</span>`;
 
   const byPosition = (rowRenderer) => POSITIONS.map((pos) => {
@@ -231,48 +233,16 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
       ${phaseDonutHtml}
     </div>`;
 
-  /* ---- Cronología: los goles como puntos en una línea de tiempo ---- */
-  // Cada parte puede durar algo distinto (la prórroga son 3 min fijos), así
-  // que el minuto absoluto de un gol se calcula sumando la duración real de
-  // las partes que la preceden, no multiplicando por una duración única.
-  const startOfHalfMin = (h) => presentHalves.filter((x) => x < h).reduce((s, x) => s + halfMinutesFor(x, match.halfLength, match.overtimeLength), 0);
-  const totalMin = Math.max(1, presentHalves.reduce((s, h) => s + halfMinutesFor(h, match.halfLength, match.overtimeLength), 0));
-  const timelineHtml = !goals.length ? "" : (() => {
-    const W = 720, H = 130, pad = 30;
-    const minToX = (min) => pad + (min / totalMin) * (W - pad * 2);
-    const points = goals.map((ev) => {
-      const elapsedInHalf = Math.max(0, halfMinutesFor(ev.half, match.halfLength, match.overtimeLength) * 60 - (ev.remaining !== undefined ? ev.remaining : 0));
-      const minuteAbs = startOfHalfMin(ev.half) + elapsedInHalf / 60;
-      return { ev, minute: Math.max(0, Math.min(totalMin, minuteAbs)) };
-    }).sort((a, b) => a.minute - b.minute);
-    const dotsHtml = points.map((pt, i) => {
-      const x = minToX(pt.minute);
-      const above = i % 2 === 0;
-      const isFor = pt.ev.type === "for";
-      const color = isFor ? PAL.favor : PAL.contra;
-      const labelY = above ? 20 : H - 32;
-      const timeY = above ? 32 : H - 44;
-      const lineY1 = above ? 26 : H - 26;
-      return `
-        <line x1="${x}" y1="${lineY1}" x2="${x}" y2="${H / 2}" stroke="${R.line}" stroke-width="1" />
-        <circle cx="${x}" cy="${H / 2}" r="5" fill="${color}" />
-        <text x="${x}" y="${labelY}" text-anchor="middle" font-size="8" font-weight="700" fill="${isFor ? R.ink : PAL.contra}">${esc(isFor ? (pt.ev.authorName || "") : "En contra")}</text>
-        <text x="${x}" y="${timeY}" text-anchor="middle" font-size="7" fill="${R.subtle}">${fmtMin(Math.round(pt.minute * 60))}</text>`;
-    }).join("");
-    const breaksHtml = presentHalves.slice(1).map((h) => {
-      const x = minToX(startOfHalfMin(h));
-      return `<circle cx="${x}" cy="${H / 2}" r="3" fill="${R.faint}" />
-        <text x="${x}" y="${H / 2 + 18}" text-anchor="middle" font-size="8" fill="${R.subtle}">${esc(h > 2 ? "Prórroga" : "Descanso")}</text>`;
-    }).join("");
-    return `${sectionTitle(secIcon("time"), "Cronología", "cronologia")}
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
-        <line x1="${pad}" y1="${H / 2}" x2="${W - pad}" y2="${H / 2}" stroke="${R.faint}" stroke-width="1.5" />
-        ${breaksHtml}
-        <text x="${pad}" y="${H - 6}" font-size="8" fill="${R.subtle}">0'</text>
-        <text x="${W - pad}" y="${H - 6}" text-anchor="end" font-size="8" fill="${R.subtle}">${totalMin}'</text>
-        ${dotsHtml}
-      </svg>`;
-  })();
+  /* ---- Momentos del partido, cronología y portería (reports/charts.js) ---- */
+  const momentsChart = momentsSvg(match);
+  const momentsHtml = momentsChart ? `${sectionTitle(secIcon("time"), "Momentos del partido", "momentos")}${momentsChart}` : "";
+  const chrono = chronologyHtml(match, { teamName });
+  const timelineHtml = chrono ? `${sectionTitle(ballIcon({ size: 16, color: theme.title }), "Cronología de goles", "cronologia")}${chrono}` : "";
+  const chronoOther = chronologyHtml(match, { teamName, mode: "other" });
+  const actionsTimelineHtml = chronoOther ? `${sectionTitle(secIcon("list"), "Cronología de acciones", "acciones")}${chronoOther}` : "";
+  const mouthFor = goalMouthSvg(goalMouthCounts([match], "for"), { side: "for", title: "Nuestros tiros a puerta y goles" });
+  const mouthAgainst = goalMouthSvg(goalMouthCounts([match], "against"), { side: "against", title: "Goles encajados" });
+  const mouthHtml = mouthFor || mouthAgainst ? `${sectionTitle(secIcon("target"), "Dónde van los tiros", "porteria")}<div style="display:flex; flex-wrap:wrap; gap:18px;">${mouthFor}${mouthAgainst}</div><div style="font-size:9px; color:${R.muted}; margin-top:4px;">Portería vista desde quien tira. Solo cuentan los tiros y goles anotados con zona de portería.</div>` : "";
 
   /* ---- Presencia en pista: goles con cada uno dentro, y con quién más minutos junto ---- */
   const onCourtGoalStats = new Map();
@@ -690,11 +660,11 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
 
   // Conclusiones del partido (texto libre del cuerpo técnico, opcional).
   const conclusionsHtml = !String(match.conclusions || "").trim() ? "" : `${sectionTitle(secIcon("list"), "Conclusiones", "conclusiones")}
-    <div data-pdf-block="true" style="border:1px solid ${R.line}; border-left:4px solid ${theme.bar}; border-radius:10px; padding:12px 14px; font-size:11px; line-height:1.55; color:${R.inkSoft}; white-space:pre-wrap; margin-bottom:12px;">${esc(String(match.conclusions).trim())}</div>`;
+    <div data-pdf-block="true" style="border:1px solid ${R.line}; background:${R.soft}; border-radius:10px; padding:12px 14px; font-size:11px; line-height:1.55; color:${R.inkSoft}; white-space:pre-wrap; margin-bottom:12px;">${esc(String(match.conclusions).trim())}</div>`;
   const contents = (summary
-    ? [["Top 5 minutos", minutesRankingHtml], ["Goles", goalsHtml], ["Balance más/menos", true], ["Conclusiones", conclusionsHtml]]
-    : [["Minutos y rotaciones", true], ["Top 5 minutos", minutesRankingHtml], ["Goles", goalsHtml], ["Cronología", timelineHtml], ["Presencia en pista", presenceSectionHtml],
-      ["Balance más/menos", true], ["Tiros", shotsHtml], ["Pérdidas y recuperaciones", turnoverRecoverySectionHtml], ["Conclusiones", conclusionsHtml], ["Fichas", true]]
+    ? [["Top 5 minutos", minutesRankingHtml], ["Goles", goalsHtml], ["Momentos", momentsHtml], ["Balance más/menos", true], ["Conclusiones", conclusionsHtml]]
+    : [["Minutos y rotaciones", true], ["Top 5 minutos", minutesRankingHtml], ["Goles", goalsHtml], ["Momentos", momentsHtml], ["Cronología de goles", timelineHtml], ["Cronología de acciones", actionsTimelineHtml], ["Presencia en pista", presenceSectionHtml],
+      ["Balance más/menos", true], ["Tiros", shotsHtml], ["Portería", mouthHtml], ["Pérdidas y recuperaciones", turnoverRecoverySectionHtml], ["Conclusiones", conclusionsHtml], ["Fichas", true]]
   ).filter(([, on]) => on).map(([label]) => label);
   const contentsHtml = `<div data-pdf-block="true" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 2px; font-size:9.5px; color:${R.muted};">
       <span style="display:inline-flex; align-items:center; gap:4px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px;">${icon("list", { size: 11, color: R.muted })} En este informe</span>
@@ -706,22 +676,26 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
     </div>`;
 
   return `
-    <div style="font-family: Arial, Helvetica, sans-serif; color:${R.ink}; padding:24px; max-width:900px; margin:0 auto; background:${R.bg};">
+    <div style="font-family:${REPORT_FONT}; color:${R.ink}; padding:24px; max-width:900px; margin:0 auto; background:${R.bg};">
       ${headerHtml}
       ${contentsHtml}
       ${summary ? `
       ${minutesRankingHtml}
       ${goalsHtml}
+      ${momentsHtml}
       ${balanceSectionHtml}
       ${conclusionsHtml}` : `
       ${sectionTitle(secIcon("clock"), "Minutos y rotaciones", "minutos")}
       ${minutesHtml}
       ${minutesRankingHtml}
       ${goalsHtml}
+      ${momentsHtml}
       ${timelineHtml}
+      ${actionsTimelineHtml}
       ${presenceSectionHtml}
       ${balanceSectionHtml}
       ${shotsHtml}
+      ${mouthHtml}
       ${turnoverRecoverySectionHtml}
       ${conclusionsHtml}
       ${sectionTitle(secIcon("user"), "Fichas de jugadores", "fichas")}

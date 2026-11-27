@@ -227,3 +227,31 @@ test("informe por perfil: cada visión con sus secciones, escapado y sin rompers
   });
   Object.values(FIXTURES).forEach(({ match }) => ROLES.forEach(({ key }) => buildRoleReportHtml({ role: key, match, season: Object.values(FIXTURES).map((f) => f.match), teamName: "E" })));
 });
+
+/* ---- Momentos del partido y portería ---- */
+import { momentsOf, goalMouthCounts } from "../src/domain/insights.js";
+
+test("momentos: ocasiones y goles por tramos de 2', marcador en cada gol", () => {
+  const mo = momentsOf(base());
+  assert.equal(mo.halves.length, 2);
+  assert.equal(mo.halves[0].buckets.length, 10);
+  const h1 = mo.halves[0].buckets, h2 = mo.halves[1].buckets;
+  assert.equal(h1[1].ga, 1, "gol en contra a 1200-1000 = 200\" -> tramo 2'-4'");
+  assert.equal(h1[3].gf, 1, "gol a favor a 400\" -> tramo 6'-8'");
+  assert.equal(h2[5].on, 1, "tiro a 606\" -> tramo 10'-12'"); // 1200-594
+  assert.equal(h2[8].ga, 1);
+  assert.deepEqual(mo.goals.map((g) => g.score), ["0-1", "1-1", "1-2"]);
+  assert.equal(mo.hasShots, true);
+  assert.equal(mo.maxDown, 1);
+});
+
+test("portería en 9 zonas: tiros a puerta y goles de cada lado", () => {
+  const m = base();
+  m.goalEvents[1].goalZone = "b-der";
+  m.goalEvents[0].goalZone = "a-izq";
+  m.zonedEvents[4].goalZone = "b-der";
+  const f = goalMouthCounts([m], "for");
+  assert.deepEqual(f, { "b-der": { shots: 1, goals: 1 } });
+  assert.deepEqual(goalMouthCounts([m], "against"), { "a-izq": { shots: 0, goals: 1 } });
+  assert.deepEqual(goalMouthCounts([base()], "for"), {}, "sin datos, vacío");
+});

@@ -1096,6 +1096,7 @@ export function useAppController() {
       assistId: isFor ? (wizard.assistId || null) : null,
       assistName: isFor ? (wizard.assistName || null) : null,
       phase: wizard.phase,
+      goalZone: wizard.goalZone || null, // additive: dónde entró en la portería
       zone: isFor ? (wizard.zone || null) : null,
       half,
       remaining: remainingAtGoal,
@@ -1137,7 +1138,8 @@ export function useAppController() {
   // Si es propio, todavía faltan la asistencia y la zona de finalización.
   const choosePhase = (phaseKey) => {
     if (!goalWizard) return;
-    if (goalWizard.type === "against") { finalizeGoalEvent({ ...goalWizard, phase: phaseKey }); return; }
+    // Gol rival: falta solo dónde entró en la portería (opcional).
+    if (goalWizard.type === "against") { setGoalWizard({ ...goalWizard, phase: phaseKey, mouthPending: true }); return; }
     setGoalWizard({ ...goalWizard, phase: phaseKey });
   };
 
@@ -1149,7 +1151,12 @@ export function useAppController() {
 
   const finalizeGoalZone = (zoneKey) => {
     if (!goalWizard) return;
-    finalizeGoalEvent({ ...goalWizard, zone: zoneKey });
+    setGoalWizard({ ...goalWizard, zone: zoneKey, mouthPending: true });
+  };
+  // Último paso de cualquier gol: zona de la portería (o null = sin dato).
+  const finalizeGoalMouth = (goalZone) => {
+    if (!goalWizard) return;
+    finalizeGoalEvent({ ...goalWizard, goalZone: goalZone || null });
   };
 
   // Corrige un gol ya registrado: quién marcó y de qué fase. Si cambia el
@@ -1277,9 +1284,11 @@ export function useAppController() {
   };
   const cancelZonedWizard = () => setZonedActionWizard(null);
 
-  const finalizeZonedAction = (zoneKey) => {
+  const finalizeZonedAction = (zoneKey, goalZone) => {
     if (!zonedActionWizard || !zonedActionWizard.playerId) return;
     const { key, label, playerId, playerName } = zonedActionWizard;
+    // Tiro a puerta: antes de guardar, dónde fue en la portería (opcional).
+    if (key === "shotsOn" && goalZone === undefined) { setZonedActionWizard({ ...zonedActionWizard, zone: zoneKey }); return; }
     bump(playerId, key, 1, null, zoneKey);
     setLastGoalEvent(null);
     // Las faltas ya quedan registradas (con zona y minuto) en disciplineEvents
@@ -1293,6 +1302,7 @@ export function useAppController() {
         playerId, playerName,
         playerNumber: player ? player.number : "?",
         key, zone: zoneKey, half, remaining: remainingNow,
+        ...(key === "shotsOn" ? { goalZone: goalZone || null } : {}),
       };
       setZonedEvents((prev) => [...prev, ev]);
     }
@@ -1734,6 +1744,7 @@ export function useAppController() {
     editingGoal,
     editingSavedGoal,
     finalizeGoalZone,
+    finalizeGoalMouth,
     finalizeZonedAction,
     finishMatch,
     finishTraining,

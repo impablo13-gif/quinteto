@@ -7,7 +7,9 @@ import { T } from "../../../theme/theme.js";
 import { Button, Segmented } from "../../../ui/kit.jsx";
 import { METRICS, fmtMetric, goalkeeperRows, matchMetrics, zoneEfficiency } from "../../../domain/insights.js";
 import { downloadTextFile, sanitizeFileName } from "../../../lib/files.js";
-import { Empty, Section, Table, matchLabel } from "./shared.jsx";
+import { Empty, Paper, Section, Table, matchLabel } from "./shared.jsx";
+import { goalMouthSvg } from "../../../reports/charts.js";
+import { goalMouthCounts } from "../../../domain/insights.js";
 
 const q = (v) => `"${String(v === null || v === undefined ? "" : v).replace(/"/g, '""')}"`;
 
@@ -40,6 +42,10 @@ export function AnalystView({ matches, teamName }) {
       <Section title="Finalizaciones por zona" right={<Segmented label="Resolución" value={res} onChange={setRes} options={[{ value: "fine", label: "18 zonas" }, { value: "coarse", label: "9 zonas" }]} />}
         hint="Goles, tiros a puerta, fuera y al palo por zona, con eficacia y porcentaje entre palos. Los partidos antiguos solo tienen 9 zonas.">
         {zones.length ? <Table head={["Zona", "Goles", "A puerta", "Fuera", "Palo", "Total", "Eficacia", "Entre palos"]} rows={zones.sort((a, b) => b.finishes - a.finishes).map((z) => [z.label, z.goals, z.shotsOn, z.shotsOff, z.shotsPost, z.finishes, z.pct === null ? "—" : `${Math.round(z.pct * 100)}%`, z.onTargetPct === null ? "—" : `${Math.round(z.onTargetPct * 100)}%`])} /> : <Empty>Sin finalizaciones con zona.</Empty>}
+      </Section>
+
+      <Section title="Dónde van los tiros" hint="Portería en 9 zonas, vista desde quien tira, sumando los partidos del periodo. Solo cuentan los tiros y goles anotados con zona de portería.">
+        {(() => { const html = goalMouthSvg(goalMouthCounts(matches, "for"), { side: "for", title: "Nuestros tiros a puerta y goles" }) + goalMouthSvg(goalMouthCounts(matches, "against"), { side: "against", title: "Goles encajados" }); return html ? <Paper html={`<div style="display:flex; flex-wrap:wrap; gap:18px;">${html}</div>`} /> : <Empty>Todavía no hay tiros ni goles con zona de portería (se anota al registrar un tiro a puerta o un gol).</Empty>; })()}
       </Section>
 
       <Section title="Portero" hint="% de paradas = paradas / (paradas + goles encajados con él en pista). Saques: buenos frente al total.">

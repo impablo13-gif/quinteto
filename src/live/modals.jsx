@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Check, CheckCheck, Plus, X } from "lucide-react";
 import { T, bigBtn, ghostBtn, iconBtnSm, modalCard, overlayStyle, alpha } from "../theme/theme.js";
 import { POSITIONS, POS_LABEL, fmtMin, halfLabel, halfMinutesFor } from "../domain/match.js";
-import { PITCH_ZONES_FINE, PITCH_ZONE_LABEL } from "../domain/catalog.js";
+import { GOAL_MOUTH_ZONES, PITCH_ZONES_FINE, PITCH_ZONE_LABEL } from "../domain/catalog.js";
 import { selectablePhases } from "../domain/config.js";
 import { CARD_ACTIONS, GK_ACTIONS, QUICK_STAT_ACTIONS } from "../ui/catalog.jsx";
 import { Avatar } from "../ui/common.jsx";
@@ -184,6 +184,43 @@ export function PitchZonePicker({ wizard, onPick, onClose }) {
             );
           })}
         </svg>
+      </div>
+    </Overlay>
+  );
+}
+
+/* Portería en 9 zonas, vista desde quien tira. Paso opcional al final de un
+ * tiro a puerta o de un gol: cerrar o «Sin portería» guarda igual la jugada
+ * (sin zona), para no perder nunca un registro por este paso. */
+export function GoalMouthPicker({ title, subtitle, onPick }) {
+  const W = 330, H = 230, px = 18, top = 16, gw = W - px * 2, gh = H - top - 6;
+  const cw = gw / 3, ch = gh / 3;
+  return (
+    <Overlay onClose={() => onPick(null)}>
+      <div style={{ ...modalCard, maxWidth: 400 }} onClick={(e) => e.stopPropagation()} className="fadein">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+          <div>
+            <div style={{ fontSize: 11, color: T.dim }}>{subtitle}</div>
+            <div className="display" style={{ fontSize: 17, fontWeight: 600 }}>{title}</div>
+          </div>
+          <button onClick={() => onPick(null)} style={iconBtnSm} aria-label="Sin portería"><X size={16} /></button>
+        </div>
+        <div style={{ fontSize: 11, color: T.dim, margin: "6px 0 10px" }}>Vista desde quien tira. Opcional: si no lo viste, «Sin portería».</div>
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block", touchAction: "manipulation" }} role="group" aria-label="Zonas de la portería">
+          {/* red */}
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => <line key={"v" + i} x1={px + (gw / 9) * i} y1={top} x2={px + (gw / 9) * i} y2={top + gh} stroke={alpha(T.text, 0.07)} />)}
+          {[1, 2, 3, 4, 5].map((i) => <line key={"h" + i} x1={px} y1={top + (gh / 6) * i} x2={px + gw} y2={top + (gh / 6) * i} stroke={alpha(T.text, 0.07)} />)}
+          {GOAL_MOUTH_ZONES.map((z) => (
+            <g key={z.key} className="tap-target" onClick={() => onPick(z.key)} style={{ cursor: "pointer" }} role="button" aria-label={z.label}>
+              <rect x={px + z.col * cw + 3} y={top + z.row * ch + 3} width={cw - 6} height={ch - 6} rx="8" fill={alpha(T.accent, 0.06)} stroke={alpha(T.accent, 0.7)} strokeWidth="1.2" strokeDasharray="3 3" />
+              <text x={px + z.col * cw + cw / 2} y={top + z.row * ch + ch / 2} textAnchor="middle" dominantBaseline="middle" fill={T.dim} fontSize="10" fontWeight="700" style={{ pointerEvents: "none" }}>{z.label.split(" ").slice(0, z.row === 1 ? 2 : 1).join(" ")}</text>
+            </g>
+          ))}
+          {/* postes y larguero */}
+          <path d={`M ${px} ${top + gh} L ${px} ${top} L ${px + gw} ${top} L ${px + gw} ${top + gh}`} fill="none" stroke={T.text} strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" />
+          <line x1={px - 12} y1={top + gh + 2} x2={px + gw + 12} y2={top + gh + 2} stroke={T.line} strokeWidth="2" />
+        </svg>
+        <button type="button" onClick={() => onPick(null)} style={{ ...ghostBtn, width: "100%", justifyContent: "center", marginTop: 12, minHeight: 44 }}>Sin portería</button>
       </div>
     </Overlay>
   );

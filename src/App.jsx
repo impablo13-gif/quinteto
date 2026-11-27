@@ -17,7 +17,7 @@ import { TeamManagerModal } from "./features/home/TeamManagerModal.jsx";
 import { BackupModal } from "./features/backup/BackupModal.jsx";
 import { DraftRecoveryModal } from "./features/backup/DraftRecoveryModal.jsx";
 import { ClockAdjust, ClockDial, FoulsDots, PlayerCard, QuickActionBar, StatDrawer, TrainingPlayerCard } from "./live/controls.jsx";
-import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, GoalEditModal, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, SubstitutionPicker } from "./live/modals.jsx";
+import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, GoalEditModal, GoalMouthPicker, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, SubstitutionPicker } from "./live/modals.jsx";
 import { SummaryModal } from "./live/SummaryModal.jsx";
 import { HistoryView } from "./features/history/HistoryView.jsx";
 import { AppShell } from "./ui/AppShell.jsx";
@@ -84,6 +84,7 @@ export default function App() {
     editingGoal,
     editingSavedGoal,
     finalizeGoalZone,
+    finalizeGoalMouth,
     finalizeZonedAction,
     finishMatch,
     finishTraining,
@@ -617,12 +618,20 @@ export default function App() {
         />
       )}
 
-      {goalWizard && goalWizard.type === "for" && goalWizard.assistChosen && (
+      {goalWizard && goalWizard.mouthPending && (
+        <GoalMouthPicker title="¿Dónde entró?" subtitle={goalWizard.type === "for" ? `Gol de ${goalWizard.authorName || ""}` : "Gol rival"} onPick={finalizeGoalMouth} />
+      )}
+
+      {goalWizard && goalWizard.type === "for" && goalWizard.assistChosen && !goalWizard.mouthPending && (
         <PitchZonePicker wizard={{ label: "Gol", playerName: goalWizard.authorName }} onPick={finalizeGoalZone} onClose={cancelGoalWizard} />
       )}
 
-      {zonedActionWizard && zonedActionWizard.playerId && (
+      {zonedActionWizard && zonedActionWizard.playerId && zonedActionWizard.zone === undefined && (
         <PitchZonePicker wizard={zonedActionWizard} onPick={finalizeZonedAction} onClose={cancelZonedWizard} />
+      )}
+
+      {zonedActionWizard && zonedActionWizard.playerId && zonedActionWizard.zone !== undefined && (
+        <GoalMouthPicker title="¿Dónde fue el tiro?" subtitle={`Tiro a puerta de ${zonedActionWizard.playerName}`} onPick={(gz) => finalizeZonedAction(zonedActionWizard.zone, gz)} />
       )}
 
       {convocatoriaMode && (

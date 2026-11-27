@@ -1,6 +1,7 @@
 /* Piezas comunes de las visiones de Análisis (entrenador, analista, dirección,
  * físico, anotador): tarjetas, tablas, selector de partido y barras. */
 import { T } from "../../../theme/theme.js";
+import { REPORT } from "../../../brand/tokens.js";
 
 export const box = { background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 };
 export const selectStyle = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", minHeight: 40, maxWidth: "100%" };
@@ -66,5 +67,10 @@ export const pickMatch = (matches, date) => {
   const sorted = [...matches].sort((a, b) => new Date(b.date) - new Date(a.date));
   return sorted.find((m) => m.date === date) || sorted[0] || null;
 };
+
+/* Los gráficos del informe (papel) dentro de la app: en una hoja blanca. */
+export function Paper({ html }) {
+  return <div style={{ background: REPORT.bg, color: REPORT.ink, borderRadius: 10, padding: 12, overflowX: "auto" }} dangerouslySetInnerHTML={{ __html: html }} />;
+}
 
 export const toneColor = { positive: T.positive, negative: T.negative, warning: T.warning, neutral: T.dim };

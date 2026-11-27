@@ -6,7 +6,8 @@ import { T } from "../../../theme/theme.js";
 import { Button } from "../../../ui/kit.jsx";
 import { storage } from "../../../storage.js";
 import { METRICS, concededBreakdown, evaluateObjectives, fmtMetric, keyFacts, metricDef, trend, zoneEfficiency } from "../../../domain/insights.js";
-import { Empty, MatchPicker, Section, Table, labelStyle, matchLabel, pickMatch, selectStyle, ShareBar, toneColor } from "./shared.jsx";
+import { Empty, MatchPicker, Paper, Section, Table, labelStyle, matchLabel, pickMatch, selectStyle, ShareBar, toneColor } from "./shared.jsx";
+import { chronologyHtml, momentsSvg } from "../../../reports/charts.js";
 
 export function useObjectives(teamId) {
   const key = teamId ? `objectives:${teamId}` : null;
@@ -45,6 +46,12 @@ export function CoachView({ matches, teamId }) {
           </div>
         )) : <Empty>No hay nada que destaque claramente frente a la media (hacen falta al menos 3 partidos para comparar).</Empty>}
       </Section>
+
+      {m && momentsSvg(m) && (
+        <Section title="Momentos del partido" hint="Ocasiones y goles por tramos de 2 minutos del partido elegido arriba, y la cronología de goles.">
+          <Paper html={momentsSvg(m) + `<div style="height:14px"></div>` + chronologyHtml(m, { teamName: "Nosotros" })} />
+        </Section>
+      )}
 
       <Section title="Tendencia: últimos 5 frente a la temporada" hint="Media por partido. La flecha dice si sube o baja; el color, si es para bien o para mal.">
         {matches.length < 3 ? <Empty>Hacen falta al menos 3 partidos.</Empty> : (

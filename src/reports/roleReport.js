@@ -2,7 +2,7 @@
  * entrenador, analista, dirección deportiva, preparación física y anotador.
  * Mismos datos que el informe completo, ordenados para cada mirada. Todo sale
  * de domain/insights.js; aquí solo hay HTML (sin colores escritos a mano). */
-import { REPORT as R, reportTheme } from "../brand/tokens.js";
+import { REPORT as R, REPORT_FONT, reportTheme } from "../brand/tokens.js";
 import { BRAND } from "../brand/brand.js";
 import { fmtClock, fmtMin, halfLabel } from "../domain/match.js";
 import {
@@ -10,6 +10,8 @@ import {
   recoveryToShot, zoneEfficiency, stintProfile, goalkeeperRows, minutesShare, disciplineTable, loadWindows, dataHealth, compareWithActa, metricDef,
 } from "../domain/insights.js";
 import { matchEventsRows } from "./csv.js";
+import { momentsSvg, chronologyHtml, goalMouthSvg } from "./charts.js";
+import { goalMouthCounts } from "../domain/insights.js";
 import { GOAL_PHASES } from "../domain/catalog.js";
 import { competitionOf } from "../domain/filters.js";
 
@@ -84,7 +86,9 @@ export function buildRoleReportHtml({ role, match: m, season = [], teamName, tea
     if (String(m.conclusions || "").trim()) sections.push(H("Conclusiones"), `<div data-pdf-block="true" style="font-size:11px; line-height:1.55; white-space:pre-wrap; border-left:4px solid ${theme.bar}; padding:6px 10px;">${esc(String(m.conclusions).trim())}</div>`);
     const obj = evaluateObjectives(objectives, m);
     if (obj.length) sections.push(H("Objetivos"), table(["Objetivo", "Resultado", "Cumplido"], obj.map((o) => [esc(`${metricDef(o.metric) ? metricDef(o.metric).label : o.metric} ${o.op === "<=" ? "≤" : "≥"} ${o.value}`), fmtMetric(o.metric, o.actual), o.ok === null ? "—" : `<b style="color:${o.ok ? R.positive : R.negative};">${o.ok ? "Sí" : "No"}</b>`])));
-    sections.push(H("Goles"), goalsList());
+    const mom = momentsSvg(m), chr = chronologyHtml(m, { teamName });
+    if (mom) sections.push(H("Momentos del partido"), mom);
+    sections.push(H("Goles"), chr || goalsList());
     const c = concededBreakdown([m]);
     if (c.total) sections.push(H("Qué nos marcan"), table(["Fase", "Goles en contra", "%"], c.phases.map((p) => [esc(p.label), p.count, `${Math.round(p.share * 100)}%`])));
     const dt = dangerousTurnovers(m), rs = recoveryToShot(m);
@@ -99,6 +103,8 @@ export function buildRoleReportHtml({ role, match: m, season = [], teamName, tea
     const rows = matchEventsRows(m);
     sections.push(H("Línea de tiempo"), note("«Segundo» es el tiempo de juego desde el inicio del partido (sumando partes): sirve para buscar cada acción en el vídeo."),
       rows.length ? table(["Parte", "Reloj", "Segundo", "Evento", "Jugador", "Zona", "Fase / detalle"], rows.map((r) => [esc(halfLabel(r.half)), typeof r.remaining === "number" ? fmtClock(r.remaining) : "—", r.t ?? "—", esc(r.tipo), esc([r.dorsal, r.jugador].filter((x) => x !== "" && x != null).join(" · ")), esc(r.zona), esc([r.fase, r.detalle].filter(Boolean).join(" · "))])) : empty("Sin eventos con minuto."));
+    const mf = goalMouthSvg(goalMouthCounts([m], "for"), { side: "for", title: "Nuestros tiros a puerta y goles" }), ma = goalMouthSvg(goalMouthCounts([m], "against"), { side: "against", title: "Goles encajados" });
+    if (mf || ma) sections.push(H("Dónde van los tiros"), `<div style="display:flex; flex-wrap:wrap; gap:18px;">${mf}${ma}</div>`);
     const z = zoneEfficiency([m]).filter((r) => r.finishes);
     sections.push(H("Finalizaciones por zona"), z.length ? table(["Zona", "Goles", "A puerta", "Fuera", "Palo", "Eficacia"], z.map((r) => [esc(r.label), r.goals, r.shotsOn, r.shotsOff, r.shotsPost, r.pct === null ? "—" : `${Math.round(r.pct * 100)}%`])) : empty("Sin finalizaciones con zona."));
     sections.push(H("Secuencias"), note(`Recuperación → tiro o gol en ≤10": <b>${recoveryToShot(m).length}</b> · Pérdida en campo propio → gol rival en ≤20": <b>${dangerousTurnovers(m).length}</b>.`));
@@ -147,5 +153,5 @@ export function buildRoleReportHtml({ role, match: m, season = [], teamName, tea
   }
 
   const footer = `<div style="display:flex; justify-content:space-between; gap:8px; margin-top:24px; padding-top:8px; border-top:1px solid ${R.line}; font-size:9px; color:${R.subtle};"><span>${esc(teamName || "Equipo")} · ${esc(m.rivalName || "Rival")} · ${esc(dateStr)} · ${esc(roleDef.label)}</span><span style="font-weight:700; color:${R.muted};">${esc(BRAND.name)}</span></div>`;
-  return `<div style="font-family: Arial, Helvetica, sans-serif; color:${R.ink}; padding:24px; max-width:900px; margin:0 auto; background:${R.bg};">${header}${sections.join("")}${footer}</div>`;
+  return `<div style="font-family:${REPORT_FONT}; color:${R.ink}; padding:24px; max-width:900px; margin:0 auto; background:${R.bg};">${header}${sections.join("")}${footer}</div>`;
 }

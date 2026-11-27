@@ -80,6 +80,8 @@ export const FONTS = Object.freeze({
   ui: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
   display: '"Barlow Condensed", "Inter", "Arial Narrow", sans-serif',
 });
+// La letra de la app también en los informes (comillas simples: va dentro de style="...").
+export const REPORT_FONT = FONTS.ui.replace(/"/g, "'");
 
 /* "#RRGGBB" -> "R,G,B" (para rgba(...) en SVG y CSS). */
 export function rgbTriplet(hex) {
