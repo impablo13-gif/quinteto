@@ -34,3 +34,14 @@ test("tiempo muerto", () => {
   const timeouts = [{ id: "t1", team: "against", remaining: 900 }];
   assert.deepEqual(describeLastRecord({ kind: "timeout", id: "t1" }, { timeouts }), { label: "Tiempo muerto", detail: "rival · 15:00", tone: "neutral" });
 });
+
+test("última acción con zona (tiro, pérdida, recuperación) y expulsión rival", () => {
+  const players = [{ id: "a", name: "Ana", number: 7 }];
+  const zonedEvents = [{ id: "z1", key: "shotsOn", zone: "f5-centro", remaining: 600, playerId: "a" }];
+  const r = describeLastRecord({ kind: "action", key: "shotsOn", playerId: "a", half: 1, zoneId: "z1" }, { players, zonedEvents });
+  assert.match(r.detail, /7 · Ana/);
+  assert.match(r.detail, /10:00/);
+  assert.ok(r.detail.split(" · ").length >= 3, "lleva la zona");
+  const x = describeLastRecord({ kind: "rivalExp", id: "rexp-1" }, {});
+  assert.equal(x.label, "Expulsión rival");
+});

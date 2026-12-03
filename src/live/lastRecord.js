@@ -16,7 +16,7 @@ const playerLabel = (players, id) => {
 };
 
 /* -> null | { label, detail, tone: "accent"|"positive"|"negative"|"warning"|"neutral" } */
-export function describeLastRecord(entry, { players = [], goalEvents = [], disciplineEvents = [], timeouts = [] } = {}) {
+export function describeLastRecord(entry, { players = [], goalEvents = [], disciplineEvents = [], zonedEvents = [], timeouts = [] } = {}) {
   if (!entry) return null;
   if (entry.kind === "goal") {
     const ev = goalEvents.find((e) => e.id === entry.id) || entry;
@@ -34,10 +34,11 @@ export function describeLastRecord(entry, { players = [], goalEvents = [], disci
     const who = t ? (t.team === "for" ? "nuestro" : "rival") : "";
     return { label: "Tiempo muerto", detail: [who, t && typeof t.remaining === "number" ? fmtClock(t.remaining) : null].filter(Boolean).join(" · "), tone: "neutral" };
   }
+  if (entry.kind === "rivalExp") return { label: "Expulsión rival", detail: "superioridad 2 min o hasta marcar", tone: "warning" };
   // acción de un jugador (con o sin zona, con o sin minuto)
-  const disc = entry.discId ? disciplineEvents.find((e) => e.id === entry.discId) : null;
-  const zone = disc && disc.zone ? PITCH_ZONE_LABEL[disc.zone] : null;
-  const when = disc && typeof disc.remaining === "number" ? fmtClock(disc.remaining) : null;
+  const ev = (entry.discId && disciplineEvents.find((e) => e.id === entry.discId)) || (entry.zoneId && zonedEvents.find((e) => e.id === entry.zoneId)) || null;
+  const zone = ev && ev.zone ? PITCH_ZONE_LABEL[ev.zone] : null;
+  const when = ev && typeof ev.remaining === "number" ? fmtClock(ev.remaining) : null;
   const tone = POSITIVE.has(entry.key) ? "positive" : NEGATIVE.has(entry.key) ? "negative" : WARNING.has(entry.key) ? "warning" : "neutral";
   return {
     label: ACTION_LABEL[entry.key] || entry.key,

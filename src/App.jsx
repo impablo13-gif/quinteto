@@ -17,7 +17,7 @@ import { TeamManagerModal } from "./features/home/TeamManagerModal.jsx";
 import { BackupModal } from "./features/backup/BackupModal.jsx";
 import { DraftRecoveryModal } from "./features/backup/DraftRecoveryModal.jsx";
 import { ClockAdjust, ClockDial, FoulsDots, PlayerCard, QuickActionBar, StatDrawer, TrainingPlayerCard } from "./live/controls.jsx";
-import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, GoalEditModal, GoalMouthPicker, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, SubstitutionPicker } from "./live/modals.jsx";
+import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, ActionEditModal, GoalEditModal, GoalMouthPicker, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, SubstitutionPicker } from "./live/modals.jsx";
 import { SummaryModal } from "./live/SummaryModal.jsx";
 import { HistoryView } from "./features/history/HistoryView.jsx";
 import { AppShell } from "./ui/AppShell.jsx";
@@ -216,6 +216,9 @@ export default function App() {
     trainingSeconds,
     trainingStats,
     undoLast,
+    editingAction,
+    setEditingAction,
+    saveActionEdit,
     undoNextHalf,
     undoStack,
     updateReady,
@@ -742,6 +745,18 @@ export default function App() {
         />
       )}
 
+      {editingAction && (() => {
+        const ev = (editingAction.zoneId && zonedEvents.find((e) => e.id === editingAction.zoneId)) || (editingAction.discId && disciplineEvents.find((e) => e.id === editingAction.discId)) || null;
+        const info = describeLastRecord(editingAction, { players, goalEvents, disciplineEvents, zonedEvents, timeouts });
+        return (
+          <ActionEditModal
+            title={info ? `${info.label} · ${info.detail}` : ""} event={ev ? { ...ev, key: editingAction.key } : { key: editingAction.key }}
+            playerId={editingAction.playerId} players={sortedPlayers.filter((p) => !convocados || convocados.includes(p.id))}
+            onSave={saveActionEdit} onClose={() => setEditingAction(null)}
+          />
+        );
+      })()}
+
       {editingGoal && (
         <GoalEditModal
           event={editingGoal} players={sortedPlayers} onSave={saveGoalEdit} onClose={() => setEditingGoal(null)}
@@ -806,7 +821,14 @@ export default function App() {
       {view === "partido" && (
         <QuickActionBar
           hasLastEvent={undoStack.length > 0}
-          lastRecord={describeLastRecord(undoStack[undoStack.length - 1], { players, goalEvents, disciplineEvents, timeouts })}
+          lastRecord={describeLastRecord(undoStack[undoStack.length - 1], { players, goalEvents, disciplineEvents, zonedEvents, timeouts })}
+          onCancelLast={undoStack.length ? undoLast : null}
+          onEditLast={(() => {
+            const entry = undoStack[undoStack.length - 1];
+            if (!entry) return null;
+            if (entry.kind === "goal") { const g = goalEvents.find((e) => e.id === entry.id); return g ? () => setEditingGoal(g) : null; }
+            return entry.kind === "action" && entry.playerId ? () => setEditingAction(entry) : null;
+          })()}
           onGoal={armGoal}
           onOpenActions={() => setActionsPopoverOpen(true)}
           onOpenCards={() => setCardsPopoverOpen(true)}

@@ -9,7 +9,7 @@ import { GK_ACTIONS, STAT_DEFS, Square } from "../ui/catalog.jsx";
 import { Avatar, MiniBadge } from "../ui/common.jsx";
 import { Overlay } from "../ui/kit.jsx";
 /* Bottom quick-action bar for the Partido tab: tap an action, then tap a player to record it. */
-export function QuickActionBar({ hasLastEvent, lastRecord, onGoal, onOpenActions, onOpenCards, onOpenSummary, onUndo, onFinish, compact = false }) {
+export function QuickActionBar({ hasLastEvent, lastRecord, onEditLast, onCancelLast, onGoal, onOpenActions, onOpenCards, onOpenSummary, onUndo, onFinish, compact = false }) {
   // En movil los 6 controles caben en UNA fila (antes saltaban a dos y la barra
   // fija se comia ~175 px de una pantalla de 844).
   return (
@@ -18,7 +18,9 @@ export function QuickActionBar({ hasLastEvent, lastRecord, onGoal, onOpenActions
         <div aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: 700, margin: "0 auto 8px", fontSize: 12, color: T.dim, minWidth: 0 }}>
           <span style={{ flexShrink: 0, fontSize: 10, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase" }}>Último</span>
           <span style={{ flexShrink: 0, borderRadius: 999, padding: "2px 9px", fontSize: 11, fontWeight: 700, color: T.ink, background: { accent: T.accent, positive: T.positive, negative: T.negative, warning: T.warning }[lastRecord.tone] || T.surface3, ...(lastRecord.tone === "neutral" ? { color: T.text } : {}) }}>{lastRecord.label}</span>
-          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: T.text }}>{lastRecord.detail}</span>
+          <span style={{ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: T.text }}>{lastRecord.detail}</span>
+          {onEditLast && <button type="button" onClick={onEditLast} style={{ flexShrink: 0, border: `1px solid ${T.line}`, background: "transparent", color: T.text, borderRadius: 8, padding: "4px 10px", minHeight: 32, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Editar</button>}
+          {onCancelLast && <button type="button" onClick={onCancelLast} style={{ flexShrink: 0, border: `1px solid ${T.line}`, background: "transparent", color: T.negative, borderRadius: 8, padding: "4px 10px", minHeight: 32, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Cancelar</button>}
         </div>
       )}
       <div style={{ display: "flex", alignItems: "center", justifyContent: compact ? "space-between" : "center", gap: compact ? 2 : 20, maxWidth: 700, margin: "0 auto", flexWrap: compact ? "nowrap" : "wrap" }}>

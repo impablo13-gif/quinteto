@@ -226,6 +226,52 @@ export function GoalMouthPicker({ title, subtitle, onPick }) {
   );
 }
 
+/* Corregir la última acción marcada: jugador, zona y (en tiros a puerta) zona
+ * de portería. El minuto no se toca. */
+export function ActionEditModal({ title, event, playerId, players, onSave, onClose }) {
+  const [player, setPlayer] = useState(playerId);
+  const [zone, setZone] = useState((event && event.zone) || "");
+  const [goalZone, setGoalZone] = useState((event && event.goalZone) || "");
+  const field = { display: "block", width: "100%", marginTop: 4, background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", minHeight: 44, fontSize: 14 };
+  const label = { display: "block", marginBottom: 12, fontSize: 12, color: T.dim };
+  return (
+    <Overlay onClose={onClose} label="Editar registro">
+      <div style={{ ...modalCard, maxWidth: 380 }} onClick={(e) => e.stopPropagation()} className="fadein">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+          <div className="display" style={{ fontSize: 17, fontWeight: 600 }}>Editar registro</div>
+          <button onClick={onClose} style={iconBtnSm} aria-label="Cerrar"><X size={16} /></button>
+        </div>
+        <div style={{ fontSize: 12, color: T.dim, marginBottom: 14 }}>{title}</div>
+        <label style={label}>Jugador
+          <select value={player} onChange={(e) => setPlayer(e.target.value)} style={field}>
+            {players.map((p) => <option key={p.id} value={p.id}>{p.number} · {p.name}</option>)}
+          </select>
+        </label>
+        {event && event.zone && (
+          <label style={label}>Zona del campo
+            <select value={zone} onChange={(e) => setZone(e.target.value)} style={field}>
+              {!PITCH_ZONES_FINE.some((z) => z.key === zone) && <option value={zone}>{PITCH_ZONE_LABEL[zone] || zone}</option>}
+              {PITCH_ZONES_FINE.map((z) => <option key={z.key} value={z.key}>{PITCH_ZONE_LABEL[z.key]}</option>)}
+            </select>
+          </label>
+        )}
+        {event && event.key === "shotsOn" && (
+          <label style={label}>Portería
+            <select value={goalZone} onChange={(e) => setGoalZone(e.target.value)} style={field}>
+              <option value="">Sin portería</option>
+              {GOAL_MOUTH_ZONES.map((z) => <option key={z.key} value={z.key}>{z.label}</option>)}
+            </select>
+          </label>
+        )}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={onClose} style={{ ...ghostBtn, flex: 1, justifyContent: "center", minHeight: 44 }}>Cerrar</button>
+          <button onClick={() => onSave({ playerId: player, zone, goalZone })} style={{ ...ghostBtn, flex: 1, justifyContent: "center", minHeight: 44, background: T.accent, borderColor: T.accent, color: T.ink, fontWeight: 700 }}>Guardar</button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+
 export function ConvocatoriaModal({ players, initialSelected, mode, onConfirm, onClose, onAddPlayer }) {
   const [selected, setSelected] = useState(() => new Set(initialSelected || players.map((p) => p.id)));
   // Alta rápida: un jugador que falta en la plantilla (fichaje de última hora,

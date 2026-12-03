@@ -990,6 +990,13 @@ export function useAppController() {
       showToast("Tiempo muerto deshecho");
       return;
     }
+    if (entry.kind === "rivalExp") {
+      setRivalShortHandedRestrictions((prev) => prev.filter((r) => r.id !== entry.id));
+      showToast("Expulsión del rival cancelada");
+      return;
+    }
+    // Sin esto la acción deshecha seguía en las zonas, el CSV, el Excel y los momentos.
+    if (entry.zoneId) setZonedEvents((prev) => prev.filter((e) => e.id !== entry.zoneId));
     if (entry.discId) {
       setDisciplineEvents((prev) => prev.filter((e) => e.id !== entry.discId));
       // Una roja deshecha tambien deja de servirse: la inferioridad nace con el
@@ -998,6 +1005,32 @@ export function useAppController() {
     }
     bump(entry.playerId, entry.key, -1, entry.half);
     showToast("Acción deshecha");
+  };
+
+  // «Editar» de la franja Último: corrige jugador, zona y zona de portería de la
+  // última acción sin perder su minuto. Mueve el contador de un jugador a otro.
+  const [editingAction, setEditingAction] = useState(null);
+  const saveActionEdit = ({ playerId, zone, goalZone }) => {
+    const entry = editingAction;
+    setEditingAction(null);
+    const player = players.find((p) => p.id === playerId);
+    if (!entry || !player) return;
+    if (playerId !== entry.playerId) {
+      setStatsByHalf((prev) => {
+        const halfMap = { ...(prev[entry.half] || {}) };
+        const from = halfMap[entry.playerId] || emptyStats();
+        const to = halfMap[playerId] || emptyStats();
+        halfMap[entry.playerId] = { ...from, [entry.key]: Math.max(0, (from[entry.key] || 0) - 1) };
+        halfMap[playerId] = { ...to, [entry.key]: (to[entry.key] || 0) + 1 };
+        return { ...prev, [entry.half]: halfMap };
+      });
+    }
+    const patch = (id) => (e) => (e.id === id ? { ...e, playerId, playerName: player.name, playerNumber: player.number, ...(zone ? { zone } : {}), ...(goalZone !== undefined && e.key === "shotsOn" ? { goalZone: goalZone || null } : {}) } : e);
+    if (entry.discId) setDisciplineEvents((prev) => prev.map(patch(entry.discId)));
+    if (entry.zoneId) setZonedEvents((prev) => prev.map(patch(entry.zoneId)));
+    setUndoStack((prev) => prev.map((e) => (e === entry ? { ...e, playerId } : e)));
+    showToast("Registro corregido");
+    saveDraftNow();
   };
 
   const savePlayerEdit = (id, patch) => {
@@ -1271,7 +1304,11 @@ export function useAppController() {
   const armRivalExpulsion = () => {
     const h = halfRef.current;
     const remainingNow = Math.max(0, halfMinutesFor(h, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
-    setRivalShortHandedRestrictions((prev) => [...prev, { id: `rexp-${Date.now()}`, half: h, startRemaining: remainingNow }]);
+    const id = `rexp-${Date.now()}`;
+    setRivalShortHandedRestrictions((prev) => [...prev, { id, half: h, startRemaining: remainingNow }]);
+    setLastGoalEvent(null);
+    setLastEvent({ rivalExpId: id });
+    pushUndo({ kind: "rivalExp", id });
     showToast("Expulsión del rival — jugáis con superioridad 2 min o hasta marcar");
   };
   const cancelPendingAction = () => setPendingAction(null);
@@ -1305,6 +1342,8 @@ export function useAppController() {
         ...(key === "shotsOn" ? { goalZone: goalZone || null } : {}),
       };
       setZonedEvents((prev) => [...prev, ev]);
+      // bump ya apiló la acción: se le apunta su evento de zona para poder deshacerlo o corregirlo.
+      setUndoStack((prev) => prev.map((e, i) => (i === prev.length - 1 ? { ...e, zoneId: ev.id } : e)));
     }
     showToast(`${label} — ${playerName} · ${PITCH_ZONE_LABEL[zoneKey]}`);
     setZonedActionWizard(null);
@@ -1876,6 +1915,9 @@ export function useAppController() {
     trainingSeconds,
     trainingStats,
     undoLast,
+    editingAction,
+    setEditingAction,
+    saveActionEdit,
     undoNextHalf,
     undoStack,
     updateReady,
