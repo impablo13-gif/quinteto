@@ -166,7 +166,7 @@ export function PlayerCard({ player, stats, onCourt, accumulatedSeconds, stintSe
   // abajo para que el tiempo y el nombre se lean). En el banquillo, como
   // siempre: foto pequeña y tarjeta apagada.
   const photo = onCourt ? safeImgSrc(player.photo) : "";
-  const photoBg = photo ? `linear-gradient(180deg, ${alpha(T.ink, 0)} 0%, ${alpha(T.ink, 0)} 42%, ${alpha(T.ink, 0.55)} 66%, ${alpha(T.ink, 0.88)} 100%), url("${photo}") center 15% / cover no-repeat` : null;
+  const photoBg = photo ? `linear-gradient(180deg, ${alpha(T.ink, 0)} 0%, ${alpha(T.ink, 0)} 30%, ${alpha(T.ink, 0.5)} 50%, ${alpha(T.ink, 0.85)} 70%, ${alpha(T.ink, 0.97)} 100%), url("${photo}") center 15% / cover no-repeat` : null;
   return (
     <div
       onClick={onTap}
