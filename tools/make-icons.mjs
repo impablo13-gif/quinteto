@@ -1,9 +1,8 @@
 /* Genera los iconos de la PWA sin depender de ninguna libreria de imagen:
  * dibuja los pixeles a mano y los empaqueta en PNG con el zlib de Node.
  *
- * Simbolo de Quinteto: cinco puntos, un portero (anillo) y cuatro jugadores en
- * rombo 1-2-1, con el pivot en el color de marca (paleta B, «Volt»). Ver
- * DISENO-TRANSFORMACION.md §6.2.
+ * Simbolo de Quinteto: una «Q» volt (anillo con rabo) con el balon dentro
+ * (paleta B, «Volt»).
  *
  *   npm run icons
  */
@@ -18,20 +17,13 @@ mkdirSync(OUT, { recursive: true });
 const BG = [0x0e, 0x11, 0x10];     // grafito
 const DOT = [0xee, 0xf2, 0xec];    // texto claro
 const ACCENT = [0xc6, 0xf4, 0x32]; // volt
-const LINK_ALPHA = 0.24;           // lineas del rombo: texto claro muy tenue
 
 /* ---- geometria del simbolo, en coordenadas 0..100 (igual que el SVG) ---- */
 const TILE_RX = 22;
-const DOTS = [
-  { x: 50, y: 24, r: 8.5, c: ACCENT }, // pivot
-  { x: 28, y: 45, r: 8.5, c: DOT },    // ala
-  { x: 72, y: 45, r: 8.5, c: DOT },    // ala
-  { x: 50, y: 62, r: 8.5, c: DOT },    // cierre
-];
-const GK = { x: 50, y: 81, r: 6.5, w: 3.5 }; // portero: anillo
-// lineas tenues que unen el rombo 1-2-1: se lee como «formacion», no como dado
-const LINKS = [[0, 1], [0, 2], [1, 3], [2, 3]];
-const LINK_W = 2.6;
+// «Q» de Quinteto: anillo volt con rabo diagonal y el balon dentro
+const RING = { x: 48, y: 48, r: 24, w: 10 };
+const TAIL = [{ x: 58, y: 58 }, { x: 77, y: 77 }]; // nace dentro del anillo: Q, no lupa
+const BALL = { x: 48, y: 48, r: 6 };
 
 function segDist(px, py, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -47,9 +39,9 @@ function inTile(px, py) {
 
 /* Devuelve [color, opacidad] de la figura en ese punto, o null si es fondo. */
 function shapeAt(px, py) {
-  for (const d of DOTS) if ((px - d.x) ** 2 + (py - d.y) ** 2 <= d.r ** 2) return [d.c, 1];
-  if (Math.abs(Math.hypot(px - GK.x, py - GK.y) - GK.r) <= GK.w / 2) return [DOT, 1];
-  for (const [i, j] of LINKS) if (segDist(px, py, DOTS[i], DOTS[j]) <= LINK_W / 2) return [DOT, LINK_ALPHA];
+  if (Math.hypot(px - BALL.x, py - BALL.y) <= BALL.r) return [DOT, 1];
+  if (Math.abs(Math.hypot(px - RING.x, py - RING.y) - RING.r) <= RING.w / 2) return [ACCENT, 1];
+  if (segDist(px, py, TAIL[0], TAIL[1]) <= RING.w / 2) return [ACCENT, 1];
   return null;
 }
 
@@ -152,9 +144,9 @@ for (const t of targets) {
 const hex = (c) => "#" + c.map((x) => x.toString(16).padStart(2, "0")).join("").toUpperCase();
 const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <rect width="100" height="100" rx="${TILE_RX}" fill="${hex(BG)}"/>
-  <path d="${LINKS.map(([i, j]) => `M${DOTS[i].x} ${DOTS[i].y}L${DOTS[j].x} ${DOTS[j].y}`).join("")}" stroke="${hex(DOT)}" stroke-opacity="${LINK_ALPHA}" stroke-width="${LINK_W}"/>
-${DOTS.map((d) => `  <circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="${hex(d.c)}"/>`).join("\n")}
-  <circle cx="${GK.x}" cy="${GK.y}" r="${GK.r}" fill="none" stroke="${hex(DOT)}" stroke-width="${GK.w}"/>
+  <circle cx="${RING.x}" cy="${RING.y}" r="${RING.r}" fill="none" stroke="${hex(ACCENT)}" stroke-width="${RING.w}"/>
+  <path d="M${TAIL[0].x} ${TAIL[0].y}L${TAIL[1].x} ${TAIL[1].y}" stroke="${hex(ACCENT)}" stroke-width="${RING.w}" stroke-linecap="round"/>
+  <circle cx="${BALL.x}" cy="${BALL.y}" r="${BALL.r}" fill="${hex(DOT)}"/>
 </svg>
 `;
 writeFileSync(join(OUT, "favicon.svg"), favicon);
