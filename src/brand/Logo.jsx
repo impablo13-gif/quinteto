@@ -8,6 +8,7 @@ export function LogoMark({ size = 28, tile = PALETTE.surface2 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
       <rect x="0" y="0" width="100" height="100" rx="22" fill={tile} />
+      <path d="M50 24L28 45M50 24L72 45M28 45L50 62M72 45L50 62" stroke={PALETTE.text} strokeOpacity="0.24" strokeWidth="2.6" />
       <circle cx="50" cy="24" r="8.5" fill={PALETTE.accent} />
       <circle cx="28" cy="45" r="8.5" fill={PALETTE.text} />
       <circle cx="72" cy="45" r="8.5" fill={PALETTE.text} />

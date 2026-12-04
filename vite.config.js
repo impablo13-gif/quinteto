@@ -42,7 +42,7 @@ export default defineConfig({
       // eso puede pasar en mitad de un partido. Aqui la version nueva espera y
       // solo se aplica cuando se pulsa "Actualizar ahora", con el reloj parado.
       registerType: "prompt",
-      includeAssets: ["favicon.svg", "apple-touch-icon-180.png", "icon-192.png", "icon-512.png", "icon-512-maskable.png"],
+      includeAssets: ["favicon.svg", "apple-touch-icon-180.png", "icon-192.png", "icon-512.png", "icon-512-maskable.png", "icon-512-monochrome.png"],
       manifest: {
         name: `${BRAND.name} — Futbol sala`,
         short_name: BRAND.shortName,
@@ -58,6 +58,7 @@ export default defineConfig({
           { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
           { src: "icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "icon-512-monochrome.png", sizes: "512x512", type: "image/png", purpose: "monochrome" },
         ],
       },
       workbox: {
