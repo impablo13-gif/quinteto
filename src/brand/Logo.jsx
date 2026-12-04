@@ -7,10 +7,12 @@ export function LogoMark({ size = 28, tile = PALETTE.surface2 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
       <rect x="0" y="0" width="100" height="100" rx="22" fill={tile} />
-      <rect x="16" y="28" width="68" height="44" rx="3" fill="none" stroke={PALETTE.accent} strokeWidth="6" />
-      <path d="M50 28V72" stroke={PALETTE.accent} strokeWidth="6" />
-      <circle cx="50" cy="50" r="10" fill="none" stroke={PALETTE.accent} strokeWidth="6" />
-      <circle cx="50" cy="50" r="3.5" fill={PALETTE.text} />
+      <g fill="none" stroke={PALETTE.accent} strokeWidth="4">
+        <rect x="14" y="26" width="72" height="48" rx="3" />
+        <path d="M50 26V74M14 38A12 12 0 0 1 14 62M86 38A12 12 0 0 0 86 62" />
+        <circle cx="50" cy="50" r="8" />
+      </g>
+      <circle cx="50" cy="50" r="3" fill={PALETTE.text} />
     </svg>
   );
 }

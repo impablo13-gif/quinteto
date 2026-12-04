@@ -2,7 +2,7 @@
  * dibuja los pixeles a mano y los empaqueta en PNG con el zlib de Node.
  *
  * Simbolo de Quinteto: la pista vista desde arriba (linea volt, circulo
- * central y balon) (paleta B, «Volt»).
+ * central, areas y balon) (paleta B, «Volt»).
  *
  *   npm run icons
  */
@@ -21,10 +21,11 @@ const ACCENT = [0xc6, 0xf4, 0x32]; // volt
 /* ---- geometria del simbolo, en coordenadas 0..100 (igual que el SVG) ---- */
 const TILE_RX = 22;
 // Pista vista desde arriba: rectangulo, linea de medio campo, circulo central y balon
-const W = 6; // grosor de linea
-const COURT = { x: 16, y: 28, w: 68, h: 44, r: 3 };
-const RING = { x: 50, y: 50, r: 10 };
-const BALL = { x: 50, y: 50, r: 3.5 };
+const W = 4; // grosor de linea
+const COURT = { x: 14, y: 26, w: 72, h: 48, r: 3 };
+const RING = { x: 50, y: 50, r: 8 };
+const AREA_R = 12; // areas: semicirculos centrados en cada linea de fondo
+const BALL = { x: 50, y: 50, r: 3 };
 
 function segDist(px, py, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -50,6 +51,9 @@ function shapeAt(px, py) {
   if (Math.hypot(px - BALL.x, py - BALL.y) <= BALL.r) return [DOT, 1];
   if (Math.abs(rrDist(px, py, COURT)) <= W / 2) return [ACCENT, 1];
   if (Math.abs(Math.hypot(px - RING.x, py - RING.y) - RING.r) <= W / 2) return [ACCENT, 1];
+  const xl = COURT.x, xr = COURT.x + COURT.w;
+  if (px >= xl && Math.abs(Math.hypot(px - xl, py - 50) - AREA_R) <= W / 2) return [ACCENT, 1];
+  if (px <= xr && Math.abs(Math.hypot(px - xr, py - 50) - AREA_R) <= W / 2) return [ACCENT, 1];
   if (Math.abs(px - 50) <= W / 2 && py >= COURT.y && py <= COURT.y + COURT.h) return [ACCENT, 1];
   return null;
 }
@@ -155,6 +159,7 @@ const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <rect width="100" height="100" rx="${TILE_RX}" fill="${hex(BG)}"/>
   <rect x="${COURT.x}" y="${COURT.y}" width="${COURT.w}" height="${COURT.h}" rx="${COURT.r}" fill="none" stroke="${hex(ACCENT)}" stroke-width="${W}"/>
   <path d="M50 ${COURT.y}V${COURT.y + COURT.h}" stroke="${hex(ACCENT)}" stroke-width="${W}"/>
+  <path d="M${COURT.x} ${50 - AREA_R}A${AREA_R} ${AREA_R} 0 0 1 ${COURT.x} ${50 + AREA_R}M${COURT.x + COURT.w} ${50 - AREA_R}A${AREA_R} ${AREA_R} 0 0 0 ${COURT.x + COURT.w} ${50 + AREA_R}" fill="none" stroke="${hex(ACCENT)}" stroke-width="${W}"/>
   <circle cx="${RING.x}" cy="${RING.y}" r="${RING.r}" fill="none" stroke="${hex(ACCENT)}" stroke-width="${W}"/>
   <circle cx="${BALL.x}" cy="${BALL.y}" r="${BALL.r}" fill="${hex(DOT)}"/>
 </svg>
