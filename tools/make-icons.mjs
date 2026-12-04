@@ -1,8 +1,8 @@
 /* Genera los iconos de la PWA sin depender de ninguna libreria de imagen:
  * dibuja los pixeles a mano y los empaqueta en PNG con el zlib de Node.
  *
- * Simbolo de Quinteto: una «Q» volt (anillo con rabo) con el balon dentro
- * (paleta B, «Volt»).
+ * Simbolo de Quinteto: la pista vista desde arriba (linea volt, circulo
+ * central y balon) (paleta B, «Volt»).
  *
  *   npm run icons
  */
@@ -20,10 +20,11 @@ const ACCENT = [0xc6, 0xf4, 0x32]; // volt
 
 /* ---- geometria del simbolo, en coordenadas 0..100 (igual que el SVG) ---- */
 const TILE_RX = 22;
-// «Q» de Quinteto: anillo volt con rabo diagonal y el balon dentro
-const RING = { x: 48, y: 48, r: 24, w: 10 };
-const TAIL = [{ x: 58, y: 58 }, { x: 77, y: 77 }]; // nace dentro del anillo: Q, no lupa
-const BALL = { x: 48, y: 48, r: 6 };
+// Pista vista desde arriba: rectangulo, linea de medio campo, circulo central y balon
+const W = 6; // grosor de linea
+const COURT = { x: 16, y: 28, w: 68, h: 44, r: 3 };
+const RING = { x: 50, y: 50, r: 10 };
+const BALL = { x: 50, y: 50, r: 3.5 };
 
 function segDist(px, py, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -38,10 +39,18 @@ function inTile(px, py) {
 }
 
 /* Devuelve [color, opacidad] de la figura en ese punto, o null si es fondo. */
+// distancia con signo al borde de un rectangulo redondeado
+function rrDist(px, py, R) {
+  const qx = Math.abs(px - R.x - R.w / 2) - (R.w / 2 - R.r);
+  const qy = Math.abs(py - R.y - R.h / 2) - (R.h / 2 - R.r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R.r;
+}
+
 function shapeAt(px, py) {
   if (Math.hypot(px - BALL.x, py - BALL.y) <= BALL.r) return [DOT, 1];
-  if (Math.abs(Math.hypot(px - RING.x, py - RING.y) - RING.r) <= RING.w / 2) return [ACCENT, 1];
-  if (segDist(px, py, TAIL[0], TAIL[1]) <= RING.w / 2) return [ACCENT, 1];
+  if (Math.abs(rrDist(px, py, COURT)) <= W / 2) return [ACCENT, 1];
+  if (Math.abs(Math.hypot(px - RING.x, py - RING.y) - RING.r) <= W / 2) return [ACCENT, 1];
+  if (Math.abs(px - 50) <= W / 2 && py >= COURT.y && py <= COURT.y + COURT.h) return [ACCENT, 1];
   return null;
 }
 
@@ -144,8 +153,9 @@ for (const t of targets) {
 const hex = (c) => "#" + c.map((x) => x.toString(16).padStart(2, "0")).join("").toUpperCase();
 const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <rect width="100" height="100" rx="${TILE_RX}" fill="${hex(BG)}"/>
-  <circle cx="${RING.x}" cy="${RING.y}" r="${RING.r}" fill="none" stroke="${hex(ACCENT)}" stroke-width="${RING.w}"/>
-  <path d="M${TAIL[0].x} ${TAIL[0].y}L${TAIL[1].x} ${TAIL[1].y}" stroke="${hex(ACCENT)}" stroke-width="${RING.w}" stroke-linecap="round"/>
+  <rect x="${COURT.x}" y="${COURT.y}" width="${COURT.w}" height="${COURT.h}" rx="${COURT.r}" fill="none" stroke="${hex(ACCENT)}" stroke-width="${W}"/>
+  <path d="M50 ${COURT.y}V${COURT.y + COURT.h}" stroke="${hex(ACCENT)}" stroke-width="${W}"/>
+  <circle cx="${RING.x}" cy="${RING.y}" r="${RING.r}" fill="none" stroke="${hex(ACCENT)}" stroke-width="${W}"/>
   <circle cx="${BALL.x}" cy="${BALL.y}" r="${BALL.r}" fill="${hex(DOT)}"/>
 </svg>
 `;

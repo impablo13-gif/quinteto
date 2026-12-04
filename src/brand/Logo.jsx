@@ -1,4 +1,4 @@
-/* Símbolo y logotipo de Quinteto: «Q» volt con el balón dentro. Misma
+/* Símbolo y logotipo de Quinteto: la pista vista desde arriba. Misma
  * geometría que los iconos de la PWA (tools/make-icons.mjs). */
 import { PALETTE } from "./tokens.js";
 import { BRAND } from "./brand.js";
@@ -7,9 +7,10 @@ export function LogoMark({ size = 28, tile = PALETTE.surface2 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
       <rect x="0" y="0" width="100" height="100" rx="22" fill={tile} />
-      <circle cx="48" cy="48" r="24" fill="none" stroke={PALETTE.accent} strokeWidth="10" />
-      <path d="M58 58L77 77" stroke={PALETTE.accent} strokeWidth="10" strokeLinecap="round" />
-      <circle cx="48" cy="48" r="6" fill={PALETTE.text} />
+      <rect x="16" y="28" width="68" height="44" rx="3" fill="none" stroke={PALETTE.accent} strokeWidth="6" />
+      <path d="M50 28V72" stroke={PALETTE.accent} strokeWidth="6" />
+      <circle cx="50" cy="50" r="10" fill="none" stroke={PALETTE.accent} strokeWidth="6" />
+      <circle cx="50" cy="50" r="3.5" fill={PALETTE.text} />
     </svg>
   );
 }
