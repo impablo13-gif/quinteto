@@ -12,6 +12,9 @@ import { Avatar, CrestAvatar, PhotoCropEditor, ScoreColumn } from "./ui/common.j
 import { MatchReportView } from "./features/reports/MatchReportView.jsx";
 import { ReportMetaModal } from "./features/reports/ReportMetaModal.jsx";
 import { FirstTeamScreen } from "./features/home/FirstTeamScreen.jsx";
+import { useEffect, useState } from "react";
+import { useCuenta } from "./features/team/CuentaNube.jsx";
+import { alLlegarDatos, iniciarSincronizacion, pararSincronizacion } from "./nube.js";
 import { UpdateBanner } from "./features/home/HomeView.jsx";
 import { TeamManagerModal } from "./features/home/TeamManagerModal.jsx";
 import { BackupModal } from "./features/backup/BackupModal.jsx";
@@ -229,11 +232,24 @@ export default function App() {
     zonedEvents,
   } = useAppController();
 
+  // Cuenta y sincronizacion entre dispositivos. Tras bajar datos nuevos se recarga la pantalla,
+  // pero nunca en mitad de un partido o entrenamiento: espera a que termine.
+  const cuenta = useCuenta();
+  const [datosNuevos, setDatosNuevos] = useState(false);
+  const ocupado = matchInProgress || trainingSeconds > 0;
+  useEffect(() => {
+    if (loading || !cuenta.usuario) return undefined;
+    iniciarSincronizacion();
+    const off = alLlegarDatos(() => setDatosNuevos(true));
+    return () => { off(); pararSincronizacion(); };
+  }, [loading, cuenta.usuario?.uid]);
+  useEffect(() => { if (datosNuevos && !ocupado) window.location.reload(); }, [datosNuevos, ocupado]);
+
   if (loading) {
     return <div style={{ background: T.bg, color: T.dim, minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONTS.ui }}>Cargando…</div>;
   }
 
-  if (teams.length === 0) return <FirstTeamScreen onCreate={createFirstTeam} />;
+  if (teams.length === 0) return <FirstTeamScreen onCreate={createFirstTeam} cuenta={cuenta} />;
 
   return (
     <div style={{
@@ -541,6 +557,7 @@ export default function App() {
             onExport={() => exportClubDataToExcel(savedMatches, savedTrainings, activeTeam.name)}
             onOpenBackup={() => setBackupOpen(true)}
             lastBackupAt={lastBackupAt}
+            cuenta={cuenta}
             maintenance={{
               canInstall: !!installPrompt, onInstall: doInstall, standalone, updateReady, onApplyUpdate: applyUpdate,
               onCheckUpdate: checkForUpdateNow, matchInProgress,

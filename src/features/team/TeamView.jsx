@@ -8,13 +8,14 @@ import { CrestAvatar } from "../../ui/common.jsx";
 import { RosterEditor } from "../roster/RosterEditor.jsx";
 import { AppMaintenance } from "./AppMaintenance.jsx";
 import { ClubColors } from "./ClubColors.jsx";
+import { CuentaNube } from "./CuentaNube.jsx";
 import { TeamRules } from "./TeamRules.jsx";
 import { RosterImport } from "../roster/RosterImport.jsx";
 
 export function TeamView({
   team, teamCount, onOpenTeams, onPickCrest, onReframeCrest, onRemoveCrest, onChangeColors, onChangeConfig, matches,
   roster, onImportRoster, rosterLocked, hasHistory, onExport, onOpenBackup, lastBackupAt,
-  maintenance,
+  maintenance, cuenta,
 }) {
   const backupText = !lastBackupAt ? "Todavía no hay ninguna copia de seguridad en este dispositivo."
     : `Última copia: ${new Date(lastBackupAt).toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" })}.`;
@@ -38,12 +39,19 @@ export function TeamView({
 
         <Card style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <Eyebrow>Datos</Eyebrow>
-          <div style={{ fontSize: 13, color: T.dim, lineHeight: 1.5 }}>Los datos viven solo en este dispositivo. {backupText}</div>
+          <div style={{ fontSize: 13, color: T.dim, lineHeight: 1.5 }}>{cuenta?.usuario ? "Tus datos se sincronizan con tu cuenta." : "Los datos viven solo en este dispositivo."} {backupText}</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <Button size="sm" variant="primary" icon={DatabaseBackup} onClick={onOpenBackup}>Copia de seguridad</Button>
             <Button size="sm" variant="ghost" icon={FileSpreadsheet} onClick={onExport} disabled={!hasHistory} title={hasHistory ? "Descarga todas las estadísticas" : "Disponible cuando haya datos guardados"}>Exportar a Excel</Button>
           </div>
         </Card>
+
+        {cuenta && (
+          <Card style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <Eyebrow>Cuenta</Eyebrow>
+            <CuentaNube usuario={cuenta.usuario} estado={cuenta.estado} />
+          </Card>
+        )}
       </div>
 
       {onChangeConfig && team.id && <TeamRules team={team} matches={matches} onChange={onChangeConfig} />}

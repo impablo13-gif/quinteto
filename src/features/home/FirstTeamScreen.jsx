@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { findLegacyData, importLegacyData } from "../../data/migrate.js";
 import { T } from "../../theme/theme.js";
 import { FONTS } from "../../brand/tokens.js";
+import { CuentaNube } from "../team/CuentaNube.jsx";
 /* ==================================================================== */
 
 /* Primera vez (o sin equipos): no hay equipo predeterminado, hay que crearlo. */
-export function FirstTeamScreen({ onCreate }) {
+export function FirstTeamScreen({ onCreate, cuenta }) {
   const [name, setName] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,7 +32,7 @@ export function FirstTeamScreen({ onCreate }) {
   const ok = name.trim().length > 0 && !busy;
   const input = { width: "100%", background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "10px 12px", fontSize: 15, boxSizing: "border-box" };
   return (
-    <div style={{ background: T.bg, color: T.text, minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FONTS.ui, padding: 20 }}>
+    <div style={{ background: T.bg, color: T.text, minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 24, fontFamily: FONTS.ui, padding: 20 }}>
       <form onSubmit={async (e) => { e.preventDefault(); if (!ok) return; setBusy(true); await onCreate(name.trim(), subtitle.trim()); }} style={{ width: "100%", maxWidth: 380, display: "grid", gap: 12 }}>
         {legacy && (
           <div style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 10, padding: 14, display: "flex", flexDirection: "column", gap: 8, marginBottom: 6 }}>
@@ -53,6 +54,12 @@ export function FirstTeamScreen({ onCreate }) {
         <label style={{ fontSize: 12, color: T.dim }}>Competición o categoría (opcional)<input value={subtitle} maxLength={60} onChange={(e) => setSubtitle(e.target.value)} style={{ ...input, marginTop: 4 }} /></label>
         <button type="submit" disabled={!ok} style={{ background: ok ? T.accent : T.surface3, color: ok ? T.ink : T.dim, border: "none", borderRadius: 8, padding: "12px 14px", fontSize: 15, fontWeight: 600, cursor: ok ? "pointer" : "default" }}>Crear equipo</button>
       </form>
+      {cuenta && !cuenta.usuario && (
+        <div style={{ width: "100%", maxWidth: 380, borderTop: `1px solid ${T.line}`, paddingTop: 16 }}>
+          <div className="display" style={{ fontSize: 17, fontWeight: 600, marginBottom: 8 }}>¿Ya usas Quinteto en otro dispositivo?</div>
+          <CuentaNube usuario={cuenta.usuario} estado={cuenta.estado} />
+        </div>
+      )}
     </div>
   );
 }

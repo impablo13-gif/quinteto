@@ -122,6 +122,9 @@ export const storage = {
   },
 };
 
+// false si se esta usando la memoria (IndexedDB no disponible): no se sincroniza desde ahi.
+storage.persistent = () => fallback === null;
+
 /* Vuelca todo el contenido de una vez, para las copias de seguridad.
    Las claves y los valores se leen en la MISMA transaccion: si se leyeran por
    separado, un guardado automatico entre medias podria descuadrarlos. */
