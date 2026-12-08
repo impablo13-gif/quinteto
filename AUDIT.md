@@ -74,3 +74,27 @@ Hallazgos de estadistica:
 | Media | T3 (sin migraciones), E2 (quintetos sin minutos), T6 (sin pruebas del flujo en directo), T7/F2 |
 | Baja | E1, T2, T5 |
 | Hipotesis | E4, T4 (clave Firebase y reglas), rendimiento real de T1 |
+
+## 6.4 Mapa de pantallas [V] (recorrido real en navegador, equipo demo, 2026-12-08)
+
+Barra principal (8 destinos): Inicio | Directo | Partidos | Jugadores | Análisis | Informes | Entrenos | Equipo.
+Por dentro son 5 vistas (`inicio`, `partido`, `plantilla`, `entrenamiento`, `historial`); "Partidos/Jugadores/Análisis/Informes/Entrenos" son pestañas del historial (`useAppController.jsx:1710-1728`).
+
+| Destino | Contenido verificado | Salidas / acciones |
+|---|---|---|
+| Inicio | Resumen de temporada (balance, últimos 5), "Continuar partido a medias", aviso sin copia de seguridad, instalar PWA | Nuevo partido, Nuevo entrenamiento, Gestionar equipos |
+| Directo (modo foco) | Reloj, marcador, faltas, 5 en pista + banquillo, acciones rápidas, modales de gol/zona/tarjeta | Salir |
+| Partidos | Lista de partidos guardados con filtros y tarjeta | Exportar a Excel, informe por partido (con "Explorar datos") |
+| Jugadores | Tabla de temporada, ficha por jugador | Exportar CSV, Comparar jugadores |
+| Análisis | Subvistas: Temporada, Fases de gol, Zonas, y 5 visiones por perfil (Entrenador, Analista, Dirección, Físico, Anotador) | Descargar memoria (PDF) |
+| Informes | Paquetes y exportaciones | Paquete .json, PDF completo / resumido / entrenador, CSV eventos, CSV jugadores, JSON |
+| Entrenos | Lista de entrenamientos (vacía en demo) | Nuevo entrenamiento |
+| Equipo | Plantilla, reglas del equipo, colores, cuenta en la nube, mantenimiento | Editar equipos, Copia de seguridad, Excel, Importar jugadores (.json), Buscar/forzar actualización |
+
+Hallazgos del mapa:
+- M1 [V] Las 5 visiones por perfil (Entrenador, Analista, Dirección, Físico, Anotador) existen dentro de Análisis, pero no hay vista de **porteros** ni de **preparador/psicólogo/fisio**. Prioridad: media; depende de qué perfiles usa Pablo (pendiente de confirmar con él).
+- M2 [V] Exportaciones repartidas en 4 sitios: Partidos (Excel), Jugadores (CSV), Informes (PDF/CSV/JSON/paquete) y Equipo (Excel, copia de seguridad). Un entrenador no sabe dónde mirar. Prioridad: media.
+- M3 [V] "Informes" y "Partidos" se solapan: el informe individual de un partido se abre desde la tarjeta del partido y, además, hay una pestaña Informes. Prioridad: baja.
+- M4 [V] En Inicio avisa de que no hay copia de seguridad; los datos solo viven en el dispositivo. Es correcto, pero es el riesgo de datos más importante de toda la app (un borrado del navegador pierde la temporada). Prioridad: alta como riesgo, ya mitigado con el aviso y la copia manual.
+- M5 [V] `src/nubeConfig.js` contiene una `apiKey` de Firebase real en un repo público. Una apiKey web de Firebase no es un secreto por diseño, pero la seguridad depende por completo de las reglas de Firestore, que **no he podido verificar** desde el código. [H] Hasta revisarlas, tratar la sincronización como "no confirmada segura". Prioridad: alta hasta comprobar reglas.
+- M6 [H] No he probado la pantalla en tablet ni en móvil en esta fase (solo escritorio).
