@@ -3,14 +3,14 @@ import { T, ghostBtn } from "../../theme/theme.js";
 import { PROVEEDORES, buildContext, clearConfig, getConfig, preguntarIA, saveConfig } from "../../ia.js";
 
 /* IA libre opcional: clave propia y gratuita del usuario, guardada solo en este dispositivo. */
-export function ConsultaIA({ matches }) {
+export function ConsultaIA({ matches, contexto = null, titulo = "Preguntar a una IA (opcional)" }) {
   const [cfg, setCfg] = useState(null); // configuracion guardada
   const [draft, setDraft] = useState({ provider: "gemini", model: PROVEEDORES.gemini.modelo, key: "" });
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(null);
   const [error, setError] = useState("");
-  const ctx = useMemo(() => JSON.stringify(buildContext(matches), null, 1), [matches]);
+  const ctx = useMemo(() => JSON.stringify(contexto || buildContext(matches), null, 1), [matches, contexto]);
 
   useEffect(() => { getConfig().then((c) => { if (c) { setCfg(c); setDraft(c); } }); }, []);
 
@@ -19,16 +19,16 @@ export function ConsultaIA({ matches }) {
   const ask = async (e) => {
     e.preventDefault();
     setBusy(true); setError(""); setRes(null);
-    try { setRes(await preguntarIA(q, matches, cfg)); } catch (err) { setError(err.message || "Error"); }
+    try { setRes(await preguntarIA(q, matches, cfg, fetch, contexto)); } catch (err) { setError(err.message || "Error"); }
     setBusy(false);
   };
   const input = { padding: "8px 10px", borderRadius: 8, border: `1px solid ${T.line}`, background: T.bg, color: T.text, fontSize: 13, minWidth: 0 };
 
   return (
     <section aria-label="IA libre" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Preguntar a una IA (opcional)</div>
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>{titulo}</div>
       <div style={{ fontSize: 11, color: T.dim, marginBottom: 8 }}>
-        Usa tu propia clave de un plan gratuito. Se guarda solo en este dispositivo y no entra en copias ni en la nube. Se envían únicamente medias y métricas de los últimos partidos, sin nombres de jugadores ni de rivales. El plan gratuito tiene límites y condiciones del proveedor que debes revisar tú.
+        Usa tu propia clave de un plan gratuito. Se guarda solo en este dispositivo y no entra en copias ni en la nube. Se envían únicamente cifras agregadas (medias y métricas; en el informe, los datos de este partido con los jugadores solo por dorsal), sin nombres de jugadores ni de rivales. El plan gratuito tiene límites y condiciones del proveedor que debes revisar tú.
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>

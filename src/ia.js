@@ -76,11 +76,11 @@ export function cifrasNoVerificadas(texto, contexto) {
   return [...new Set(numsOf(texto))].filter((v) => !ok(v));
 }
 
-export async function preguntarIA(pregunta, matches, cfg, fetchImpl = fetch) {
+export async function preguntarIA(pregunta, matches, cfg, fetchImpl = fetch, contextoExtra = null) {
   const p = PROVEEDORES[cfg && cfg.provider];
   if (!p || !cfg.key || !cfg.model) throw new Error("Falta configurar proveedor, modelo y clave.");
   if (!matches || !matches.length) throw new Error("No hay partidos guardados.");
-  const contexto = buildContext(matches);
+  const contexto = contextoExtra || buildContext(matches);
   const user = `CONTEXTO (JSON):\n${JSON.stringify(contexto)}\n\nPREGUNTA: ${String(pregunta).slice(0, 500)}`;
   const { url, headers, body } = p.req(cfg, SYSTEM, user);
   const res = await fetchImpl(url, { method: "POST", headers, body: JSON.stringify(body) });

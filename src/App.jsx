@@ -924,7 +924,7 @@ export default function App() {
       )}
 
       {viewingReport && (
-        <MatchReportView html={viewingReport.html} title={viewingReport.title} fileName={viewingReport.fileName} matchData={viewingReport.matchData} teamName={viewingReport.teamName} onExportError={() => showToast("No se pudo exportar el PDF — prueba con Imprimir")} onClose={() => setViewingReport(null)} />
+        <MatchReportView html={viewingReport.html} title={viewingReport.title} fileName={viewingReport.fileName} matchData={viewingReport.matchData} teamName={viewingReport.teamName} historial={savedMatches} onExportError={() => showToast("No se pudo exportar el PDF — prueba con Imprimir")} onClose={() => setViewingReport(null)} />
       )}
 
       {confirmEndTraining && (

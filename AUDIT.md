@@ -186,3 +186,15 @@ Interprete por palabras clave: preguntas complejas o con varias metricas no se e
 - **Botones:** barra inferior en tablet/escritorio con circulos de 58 px, iconos de 26 y etiquetas de 12 px con mas contraste (movil igual que antes).
 - **Ya existia y no se ha tocado:** Deshacer, Editar/Cancelar el ultimo, correccion de goles guardados desde Partidos, ajuste del reloj, marcador/faltas/pista en pantalla, aviso de tiempo largo en pista.
 - **No hecho:** gol en 1-2 toques (punto 1.1), modo dos dispositivos (7), aviso de reloj parado. No validado en tablet ni partido real. Se probo en navegador: indicador de guardado y resumen de cierre; el aviso de inactividad y "hace N s" solo con tests/lectura.
+
+### Analisis ampliado del informe + IA sobre el informe (2026-12-09)
+Boton **"Análisis e IA"** en la barra del informe de un partido (Partidos > Crear informe). `src/informeAvanzado.js` (determinista, sin IA):
+- **Contexto por cifra:** cada metrica frente a la media de los otros partidos, con aviso de "muestra pequena" (<5 partidos) y color mejor/peor.
+- **Segun el marcador:** tiempo, goles a favor/en contra y ritmo por 40' ganando, empatando o perdiendo (solo con >=5' en el estado; goles sin minuto se excluyen y se avisa).
+- **Tras un gol:** en 2 min, cuantas veces encajamos tras marcar y respondemos/encajamos tras encajar.
+- **Jugador x fase de gol:** goles y asistencias por fase.
+- **Fiabilidad:** nivel y huecos (sin rotaciones, zonas, minutos, fases) que hacen enganosa una comparacion.
+- **Glosario:** definicion de cada metrica (tambien al pasar el cursor).
+- **IA sobre el informe:** mismo panel de clave propia gratuita, pero el contexto es el de ese partido (jugadores solo por dorsal, sin nombres ni rival) con su glosario; las cifras de la respuesta se validan contra ese contexto.
+- **Ya existia:** ritmo por 40' por jugador con aviso de muestra baja (Jugadores), CSV de eventos y JSON en bruto, quintetos por 40', hechos destacados.
+- **No hecho:** minutos de banquillo/cargas en el informe, rendimiento 5x4/inferioridad y por faltas del rival, tendencias entre temporadas. Probado en navegador con el partido demo (1 solo partido, sin referencia); la IA solo con fetch simulado.
