@@ -235,6 +235,7 @@ export function ActionEditModal({ title, event, playerId, players, onSave, onClo
   const [player, setPlayer] = useState(playerId);
   const [zone, setZone] = useState((event && event.zone) || "");
   const [goalZone, setGoalZone] = useState((event && event.goalZone) || "");
+  const [ago, setAgo] = useState("");
   const field = { display: "block", width: "100%", marginTop: 4, background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", minHeight: 44, fontSize: 14 };
   const label = { display: "block", marginBottom: 12, fontSize: 12, color: T.dim };
   return (
@@ -266,9 +267,12 @@ export function ActionEditModal({ title, event, playerId, players, onSave, onClo
             </select>
           </label>
         )}
+        <label style={label}>Ocurrió hace (segundos)
+          <input type="number" inputMode="numeric" min="0" max="600" value={ago} onChange={(e) => setAgo(e.target.value)} placeholder="0 = el minuto anotado" style={field} />
+        </label>
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={onClose} style={{ ...ghostBtn, flex: 1, justifyContent: "center", minHeight: 44 }}>Cerrar</button>
-          <button onClick={() => onSave({ playerId: player, zone, goalZone })} style={{ ...ghostBtn, flex: 1, justifyContent: "center", minHeight: 44, background: T.accent, borderColor: T.accent, color: T.ink, fontWeight: 700 }}>Guardar</button>
+          <button onClick={() => onSave({ playerId: player, zone, goalZone, secondsAgo: Math.max(0, Math.min(600, Number(ago) || 0)) })} style={{ ...ghostBtn, flex: 1, justifyContent: "center", minHeight: 44, background: T.accent, borderColor: T.accent, color: T.ink, fontWeight: 700 }}>Guardar</button>
         </div>
       </div>
     </Overlay>

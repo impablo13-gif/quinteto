@@ -177,3 +177,12 @@ Interprete por palabras clave: preguntas complejas o con varias metricas no se e
 - **Control de alucinaciones:** prompt de sistema que obliga a usar solo el contexto; despues se validan las cifras de la respuesta y se avisa de las que no constan en los datos enviados. Es un control parcial: no detecta afirmaciones sin numeros que sean falsas.
 - **No verificado:** limites y condiciones de los planes gratuitos (fuentes contradictorias, no hay cifras fiables); nombres de modelo por defecto (editables); que cada proveedor permita llamadas desde el navegador (CORS). Probado solo con `fetch` simulado y la interfaz; **ninguna llamada real**, porque requiere una clave de Pablo.
 - **Riesgo conocido:** los planes gratuitos de algunos proveedores pueden usar los datos enviados para mejorar sus modelos; hay que leer sus condiciones antes de activarlo. 4 tests nuevos (172 en total).
+
+### Mejoras de captura en directo (2026-12-09, pedidas por Pablo)
+- **Guardado visible:** junto a "Salir" aparece "Guardado HH:MM" (verde) o "No se pudo guardar: descarga una copia" (rojo) segun si el borrador llego a IndexedDB. Ya existia autoguardado cada 5 s y al minimizar; ahora se ve.
+- **Avisos en directo** (`domain/avisosDirecto.js`): 4 min sin anotar nada con el reloj en marcha, goles sin fase, marcador distinto de los goles anotados. Solo avisan.
+- **Evento retrasado:** "Editar" del ultimo registro admite "Ocurrio hace N segundos" (solo acciones con zona/tarjetas; los goles ya permitian cambiar el minuto exacto).
+- **Resumen al finalizar:** "Esto es lo que tengo" (marcador, goles con detalle, tiros a puerta, perdidas/recuperaciones, faltas, jugadores con minutos) encima de los avisos de coherencia que ya existian.
+- **Botones:** barra inferior en tablet/escritorio con circulos de 58 px, iconos de 26 y etiquetas de 12 px con mas contraste (movil igual que antes).
+- **Ya existia y no se ha tocado:** Deshacer, Editar/Cancelar el ultimo, correccion de goles guardados desde Partidos, ajuste del reloj, marcador/faltas/pista en pantalla, aviso de tiempo largo en pista.
+- **No hecho:** gol en 1-2 toques (punto 1.1), modo dos dispositivos (7), aviso de reloj parado. No validado en tablet ni partido real. Se probo en navegador: indicador de guardado y resumen de cierre; el aviso de inactividad y "hace N s" solo con tests/lectura.

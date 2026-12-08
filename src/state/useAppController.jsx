@@ -11,6 +11,7 @@ import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, PITCH_ZONE_LABEL, ZONED_KEYS
 import { OT_HALF_MIN } from "../domain/match.js";
 import { applyConfig, normalizeConfig, isDefaultConfig } from "../domain/config.js";
 import { matchChecks } from "../domain/checks.js";
+import { avisosDirecto } from "../domain/avisosDirecto.js";
 import { dateLabelOf, fileToDataUrl, isStandaloneApp, sanitizeFileName } from "../lib/files.js";
 import { exportSingleMatchToExcel } from "../reports/excel.js";
 import { buildMatchReportHtml, matchReportTitle } from "../reports/matchReport.js";
@@ -411,15 +412,18 @@ export function useAppController() {
   // instantes el estado en pantalla y el equipo activo pueden no corresponderse,
   // y un guardado automatico ahi dejaria un borrador falso.
   const autosaveSuspended = useRef(false);
+  const [saveStatus, setSaveStatus] = useState(null); // "HH:MM" del ultimo guardado correcto, o "error"
 
   const saveDraftNow = useCallback(async () => {
     if (autosaveSuspended.current) return;
     const { teamId, match, training } = draftRef.current;
     if (!teamId) return;
     try {
-      if (match) await storage.set(matchDraftKey(teamId), JSON.stringify(match));
-      if (training) await storage.set(trainingDraftKey(teamId), JSON.stringify(training));
-    } catch (e) { /* sin espacio o almacenamiento bloqueado: se reintenta en 5 s */ }
+      let ok = true; // storage.set devuelve false si IndexedDB falla y solo guardo en memoria
+      if (match) ok = (await storage.set(matchDraftKey(teamId), JSON.stringify(match))) !== false && ok;
+      if (training) ok = (await storage.set(trainingDraftKey(teamId), JSON.stringify(training))) !== false && ok;
+      if (match || training) setSaveStatus(ok ? new Date().toTimeString().slice(0, 5) : "error");
+    } catch (e) { setSaveStatus("error"); /* sin espacio o almacenamiento bloqueado: se reintenta en 5 s */ }
   }, []);
 
   const clearMatchDraft = useCallback(async (teamId) => {
@@ -428,6 +432,16 @@ export function useAppController() {
   const clearTrainingDraft = useCallback(async (teamId) => {
     try { await storage.del(trainingDraftKey(teamId)); } catch (e) {}
   }, []);
+
+  // Minutos sin ninguna anotacion (para el aviso de inactividad). Granularidad de 1 min: casi no re-renderiza.
+  const lastActivityRef = useRef(Date.now());
+  const [idleSeconds, setIdleSeconds] = useState(0);
+  useEffect(() => { lastActivityRef.current = Date.now(); setIdleSeconds(0); }, [undoStack.length, goalEvents.length, running]);
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(() => setIdleSeconds(Math.floor((Date.now() - lastActivityRef.current) / 60000) * 60), 15000);
+    return () => clearInterval(id);
+  }, [running]);
 
   useEffect(() => {
     if (loading) return;
@@ -1010,7 +1024,7 @@ export function useAppController() {
   // «Editar» de la franja Último: corrige jugador, zona y zona de portería de la
   // última acción sin perder su minuto. Mueve el contador de un jugador a otro.
   const [editingAction, setEditingAction] = useState(null);
-  const saveActionEdit = ({ playerId, zone, goalZone }) => {
+  const saveActionEdit = ({ playerId, zone, goalZone, secondsAgo = 0 }) => {
     const entry = editingAction;
     setEditingAction(null);
     const player = players.find((p) => p.id === playerId);
@@ -1025,7 +1039,10 @@ export function useAppController() {
         return { ...prev, [entry.half]: halfMap };
       });
     }
-    const patch = (id) => (e) => (e.id === id ? { ...e, playerId, playerName: player.name, playerNumber: player.number, ...(zone ? { zone } : {}), ...(goalZone !== undefined && e.key === "shotsOn" ? { goalZone: goalZone || null } : {}) } : e);
+    // «Ocurrio hace N s»: el reloj cuenta hacia atras, asi que un momento anterior tiene MAS tiempo restante.
+    const maxRem = halfMinutesFor(entry.half, halfLenRef.current, otLenRef.current) * 60;
+    const shift = (e) => (secondsAgo > 0 && typeof e.remaining === "number" ? { remaining: Math.min(maxRem, e.remaining + secondsAgo) } : {});
+    const patch = (id) => (e) => (e.id === id ? { ...e, ...shift(e), playerId, playerName: player.name, playerNumber: player.number, ...(zone ? { zone } : {}), ...(goalZone !== undefined && e.key === "shotsOn" ? { goalZone: goalZone || null } : {}) } : e);
     if (entry.discId) setDisciplineEvents((prev) => prev.map(patch(entry.discId)));
     if (entry.zoneId) setZonedEvents((prev) => prev.map(patch(entry.zoneId)));
     setUndoStack((prev) => prev.map((e) => (e === entry ? { ...e, playerId } : e)));
@@ -1680,6 +1697,7 @@ export function useAppController() {
   const halfProgress = remaining / totalHalfSeconds;
   const durationLocked = running || seconds > 0 || half > 1;
   // Avisos de comprobación al pedir finalizar (solo informan; no impiden guardar).
+  const liveAvisos = avisosDirecto({ running, idleSeconds, goalEvents, teamGoals, rivalScore });
   const endChecks = confirmEnd ? matchChecks({ goalEvents, teamGoals, rivalScore, players, convocados, stats, statsByHalf, teamFouls }) : [];
   const onCourtCount = onCourt.length;
 
@@ -1781,6 +1799,8 @@ export function useAppController() {
     doSubstitution,
     durationLocked,
     endChecks,
+    saveStatus,
+    liveAvisos,
     editTeamField,
     editingGoal,
     editingSavedGoal,

@@ -40,10 +40,10 @@ export function QuickActionBar({ hasLastEvent, lastRecord, onEditLast, onCancelL
 export function QuickActionButton({ icon: Icon, label, onClick, accent, disabled, compact = false }) {
   return (
     <button onClick={onClick} disabled={disabled} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, background: "none", border: "none", cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.4 : 1, padding: compact ? "2px 1px" : "4px 6px", minWidth: 0 }}>
-      <div style={{ width: 46, height: 46, borderRadius: "50%", background: T.surface3, display: "flex", alignItems: "center", justifyContent: "center", border: `1.5px solid ${accent || T.line}` }}>
-        <Icon size={20} color={accent || T.text} />
+      <div style={{ width: compact ? 46 : 58, height: compact ? 46 : 58, borderRadius: "50%", background: T.surface3, display: "flex", alignItems: "center", justifyContent: "center", border: `1.5px solid ${accent || T.line}` }}>
+        <Icon size={compact ? 20 : 26} color={accent || T.text} />
       </div>
-      <span style={{ fontSize: 9, color: T.dim, fontWeight: 600 }}>{label}</span>
+      <span style={{ fontSize: compact ? 10 : 12, color: T.text, fontWeight: 600 }}>{label}</span>
     </button>
   );
 }

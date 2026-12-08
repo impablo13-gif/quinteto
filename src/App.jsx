@@ -22,6 +22,7 @@ import { DraftRecoveryModal } from "./features/backup/DraftRecoveryModal.jsx";
 import { ClockAdjust, ClockDial, FoulsDots, PlayerCard, QuickActionBar, StatDrawer, TrainingPlayerCard } from "./live/controls.jsx";
 import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, ActionEditModal, GoalEditModal, GoalMouthPicker, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, SubstitutionPicker } from "./live/modals.jsx";
 import { SummaryModal } from "./live/SummaryModal.jsx";
+import { resumenCierre } from "./domain/avisosDirecto.js";
 import { HistoryView } from "./features/history/HistoryView.jsx";
 import { AppShell } from "./ui/AppShell.jsx";
 import { Button } from "./ui/kit.jsx";
@@ -83,6 +84,8 @@ export default function App() {
     doSubstitution,
     durationLocked,
     endChecks,
+    saveStatus,
+    liveAvisos,
     editTeamField,
     editingGoal,
     editingSavedGoal,
@@ -294,6 +297,12 @@ export default function App() {
             <div style={{ display: "flex", flexDirection: "column", gap: narrow ? 10 : 14 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: 12, color: T.dim }}>
                 <Button size="sm" variant="ghost" icon={ChevronLeft} onClick={() => setView("inicio")} title="Volver a la app (el partido se sigue guardando)">Salir</Button>
+                {saveStatus && <span role="status" style={{ fontSize: 11, fontWeight: 700, color: saveStatus === "error" ? T.negative : T.positive }}>{saveStatus === "error" ? "No se pudo guardar: descarga una copia" : `Guardado ${saveStatus}`}</span>}
+                {liveAvisos.length > 0 && (
+                  <div role="status" style={{ flexBasis: "100%", border: `1px solid ${T.warning}`, borderRadius: 10, padding: "6px 10px", display: "flex", flexDirection: "column", gap: 2, color: T.text }}>
+                    {liveAvisos.map((a) => <span key={a.key} style={{ fontSize: 12 }}><AlertTriangle size={12} aria-hidden="true" color={T.warning} style={{ marginRight: 6, verticalAlign: "-2px" }} />{a.text}</span>)}
+                  </div>
+                )}
                 {!isFullscreen && (
                   <>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Clock3 size={13} aria-hidden="true" />{matchStartTime ? `Inicio: ${matchStartTime}` : "Inicio: pendiente de empezar"}</span>
@@ -868,6 +877,12 @@ export default function App() {
           <div style={{ ...modalCard, maxWidth: endChecks.length ? 460 : 340, maxHeight: "86vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
             <div className="display" style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>¿Finalizar partido?</div>
             <div style={{ fontSize: 13, color: T.dim, marginBottom: endChecks.length ? 12 : 18 }}>Se guardará el resultado y las estadísticas de cada jugador en el historial de {activeTeam.name}. El marcador y los minutos se reiniciarán.</div>
+            <div style={{ border: `1px solid ${T.line}`, borderRadius: 12, padding: "10px 12px", marginBottom: 12 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Esto es lo que tengo</div>
+              {resumenCierre({ players, stats, teamGoals, rivalScore, goalEvents }).map(([k, v]) => (
+                <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, padding: "2px 0" }}><span style={{ color: T.dim }}>{k}</span><span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{v}</span></div>
+              ))}
+            </div>
             {endChecks.length > 0 && (
               <div role="status" style={{ border: `1px solid ${T.line}`, borderRadius: 12, padding: "10px 12px", marginBottom: 16, display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ fontSize: 12, fontWeight: 700 }}>Antes de guardar, revisa:</div>
