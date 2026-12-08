@@ -1539,6 +1539,8 @@ export function useAppController() {
     setConfirmEnd(false);
     if (saved) resetMatch();
     loadHistoryFor(activeTeamId); setHistorySubTab("partidos"); setView("historial");
+    // Recordatorio de copia: los datos solo viven en este dispositivo (AUDIT M4). Se ofrece, no se impone.
+    if (saved && (!lastBackupAt || Date.now() - new Date(lastBackupAt).getTime() > 7 * 86400000)) setBackupOpen(true);
     autosaveSuspended.current = false;
   };
 

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { storage } from "../../storage.js";
 import { seasonTable, selectMatches } from "../../jugadores.js";
-import { BUCKET_OPTIONS, goalsByMinute, goalsByPhase, quintetBalance, seasonSummary } from "../../analisis.js";
+import { BUCKET_OPTIONS, goalsByMinute, goalsByPhase, quintetBalance, quintetPerformance, seasonSummary } from "../../analisis.js";
 import { buildSeasonReportHtml } from "../../memoriaHtml.js";
 import { T, ghostBtn } from "../../theme/theme.js";
 import { periodFromValue, periodLabelOf } from "../../domain/match.js";
@@ -125,6 +125,37 @@ function SpecialSituations({ matches }) {
         ))}
       </div>
       <div style={{ fontSize: 10.5, color: T.dim, marginTop: 8 }}>Cifras: a favor – en contra.</div>
+    </section>
+  );
+}
+
+/* Quintetos con minutos reales juntos (rotaciones) y goles con ese grupo en pista. */
+function QuintetMinutes({ matches }) {
+  const rows = useMemo(() => quintetPerformance(matches).slice(0, 8), [matches]);
+  if (!rows.length) return null;
+  const per = (v) => (v === null ? "—" : String(Math.round(v * 10) / 10).replace(".", ","));
+  const th = { textAlign: "right", padding: "4px 6px", fontSize: 10, color: T.dim, fontWeight: 700 };
+  const td = { textAlign: "right", padding: "6px", fontVariantNumeric: "tabular-nums", fontSize: 12 };
+  return (
+    <section aria-label="Quintetos con minutos" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Quintetos: minutos juntos y goles</div>
+      <div style={{ fontSize: 11, color: T.dim, marginBottom: 8 }}>Minutos reales con exactamente esos 5 en pista. Los goles por 40' solo salen con 5 minutos o más juntos; «sin min.» = partidos sin rotaciones registradas.</div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><th style={{ ...th, textAlign: "left" }}>Quinteto</th><th style={th}>Min</th><th style={th}>GF</th><th style={th}>GC</th><th style={th}>Dif</th><th style={th}>GF/40'</th><th style={th}>GC/40'</th></tr></thead>
+          <tbody>
+            {rows.map((q) => (
+              <tr key={q.key} style={{ borderTop: `1px solid ${T.line}` }}>
+                <td style={{ ...td, textAlign: "left" }}>{[...q.players].sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999)).map((p) => p.number !== undefined ? p.number : p.name).join(" · ")}</td>
+                <td style={td}>{q.noMinutes ? "sin min." : Math.round(q.seconds / 60)}</td>
+                <td style={td}>{q.favor}</td><td style={td}>{q.contra}</td>
+                <td style={{ ...td, color: q.diff > 0 ? T.positive : q.diff < 0 ? T.negative : T.dim }}>{q.diff > 0 ? `+${q.diff}` : q.diff}</td>
+                <td style={td}>{per(q.favorPer40)}</td><td style={td}>{per(q.contraPer40)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

@@ -80,6 +80,13 @@ export const METRICS = [
   { key: "fouls", label: "Faltas cometidas", better: "low" },
   { key: "foulsReceived", label: "Faltas recibidas", better: "high" },
   { key: "gaLate", label: "Goles en contra en los últimos 5' de cada parte", better: "low" },
+  { key: "gfLate", label: "Goles a favor en los últimos 5' de cada parte", better: "high" },
+  { key: "gfEarly", label: "Goles a favor en los primeros 5' de cada parte", better: "high" },
+  { key: "gaEarly", label: "Goles en contra en los primeros 5' de cada parte", better: "low" },
+  { key: "shotsOff", label: "Tiros fuera", better: "low" },
+  { key: "shotsPost", label: "Tiros al palo", better: "high" },
+  { key: "yellow", label: "Tarjetas amarillas", better: "low" },
+  { key: "red", label: "Tarjetas rojas", better: "low" },
   { key: "savePct", label: "Porcentaje de paradas", better: "high", pct: true },
 ];
 export const metricDef = (k) => METRICS.find((x) => x.key === k);

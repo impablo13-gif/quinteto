@@ -105,3 +105,57 @@ export function goalsByPhase(matches) {
   }));
   return map;
 }
+
+/* Rendimiento por quinteto: minutos reales juntos (desde las rotaciones) + goles
+ * a favor/en contra con ese grupo exacto en pista (foto `onCourt` de cada gol).
+ * Los minutos solo cuentan tramos con exactamente `size` jugadores en pista, asi
+ * que un quinteto en inferioridad o superioridad no se mezcla con el de 5.
+ * Un gol cuyo grupo no tiene minutos (partido antiguo sin rotaciones o sin id)
+ * aparece con seconds = 0 y `noMinutes`; nunca se inventan minutos.
+ * Los goles por 40' solo se dan con >= MIN_QUINTET_SECONDS juntos. */
+export const MIN_QUINTET_SECONDS = 5 * 60;
+
+function quintetSegments(m, size) {
+  const byHalf = new Map();
+  (m.rotations || []).forEach((r) => {
+    if (!r || r.playerId === undefined || r.playerId === null) return;
+    const s = Number(r.startRemaining), e = Number(r.endRemaining);
+    if (!isFinite(s) || !isFinite(e) || e >= s) return;
+    const h = Number(r.half) || 1;
+    if (!byHalf.has(h)) byHalf.set(h, []);
+    byHalf.get(h).push({ id: String(r.playerId), s, e });
+  });
+  const out = [];
+  byHalf.forEach((ivs) => {
+    const cuts = [...new Set(ivs.flatMap((i) => [i.s, i.e]))].sort((a, b) => b - a);
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const hi = cuts[i], lo = cuts[i + 1];
+      const ids = [...new Set(ivs.filter((v) => v.s >= hi && v.e <= lo).map((v) => v.id))];
+      if (ids.length === size) out.push({ key: ids.sort().join("|"), seconds: hi - lo });
+    }
+  });
+  return out;
+}
+
+export function quintetPerformance(matches, size = 5) {
+  const map = new Map();
+  const get = (key, players) => {
+    if (!map.has(key)) map.set(key, { key, size, seconds: 0, favor: 0, contra: 0, players });
+    return map.get(key);
+  };
+  (matches || []).forEach((m) => {
+    const byId = new Map((m.players || []).map((p) => [String(p.id), p]));
+    quintetSegments(m, size).forEach((seg) => {
+      const players = seg.key.split("|").map((id) => { const p = byId.get(id); return { key: id, name: p ? p.name : "?", number: p ? p.number : undefined }; });
+      get(seg.key, players).seconds += seg.seconds;
+    });
+  });
+  quintetBalance(matches).filter((q) => q.size === size).forEach((q) => {
+    const d = get(q.key, q.players);
+    d.favor += q.favor; d.contra += q.contra;
+  });
+  return [...map.values()].map((q) => {
+    const rate = q.seconds >= MIN_QUINTET_SECONDS ? (v) => (v * 40 * 60) / q.seconds : () => null;
+    return { ...q, diff: q.favor - q.contra, noMinutes: q.seconds === 0, favorPer40: rate(q.favor), contraPer40: rate(q.contra) };
+  }).sort((a, b) => b.seconds - a.seconds || (b.favor + b.contra) - (a.favor + a.contra));
+}

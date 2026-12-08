@@ -12,7 +12,7 @@ import { T, alpha, overlayStyle } from "../theme/theme.js";
  * Sin `onClose` (decisiones obligatorias) ni Escape ni tocar fuera cierran. */
 const overlayStack = [];
 
-export function Overlay({ onClose, style, label, children }) {
+export function Overlay({ onClose, style, label, children, closeOnBackdrop = true }) {
   const ref = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -47,7 +47,7 @@ export function Overlay({ onClose, style, label, children }) {
       aria-label={label}
       tabIndex={-1}
       style={{ ...overlayStyle, ...(style || {}), outline: "none" }}
-      onClick={typeof onClose === "function" ? (e) => { if (e.target === e.currentTarget || !e.currentTarget.contains(e.target)) onClose(); } : undefined}
+      onClick={closeOnBackdrop && typeof onClose === "function" ? (e) => { if (e.target === e.currentTarget || !e.currentTarget.contains(e.target)) onClose(); } : undefined}
     >
       {children}
     </div>

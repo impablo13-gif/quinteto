@@ -70,7 +70,7 @@ export function CardsPopover({ onPick, onClose }) {
 export function GoalPhasePopover({ goalWizard, onPick, onClose }) {
   const isFor = goalWizard.type === "for";
   return (
-    <Overlay onClose={onClose}>
+    <Overlay onClose={onClose} closeOnBackdrop={false}>
       <div style={{ ...modalCard, maxWidth: 460 }} onClick={(e) => e.stopPropagation()} className="fadein">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
           <div>
@@ -98,7 +98,7 @@ export function GoalPhasePopover({ goalWizard, onPick, onClose }) {
 // falta un jugador de relleno para poder seguir.
 export function AssistPopover({ goalWizard, players, onPick, onClose }) {
   return (
-    <Overlay onClose={onClose}>
+    <Overlay onClose={onClose} closeOnBackdrop={false}>
       <div style={{ ...modalCard, maxWidth: 460 }} onClick={(e) => e.stopPropagation()} className="fadein">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
           <div>
@@ -145,7 +145,7 @@ export function PitchZonePicker({ wizard, onPick, onClose, onSkip }) {
   const yFor = (courtRow) => pad + courtRow * rowH;
 
   return (
-    <Overlay onClose={onClose}>
+    <Overlay onClose={onClose} closeOnBackdrop={false}>
       <div style={{ ...modalCard, maxWidth: 360, maxHeight: "94vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()} className="fadein">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
           <div>
