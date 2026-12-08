@@ -2,7 +2,9 @@
  * contexto por cifra, rendimiento segun el marcador, respuesta tras un gol,
  * cruce jugador x fase de gol, fiabilidad de los datos y glosario de metricas.
  * Tambien arma el contexto ANONIMO que recibe la IA para preguntas sobre el informe. */
-import { METRICS, matchMetrics, averageMetrics, matchDurationSeconds, dataHealth } from "./domain/insights.js";
+import { METRICS, matchMetrics, averageMetrics, matchDurationSeconds, dataHealth, stintProfile } from "./domain/insights.js";
+import { SPECIAL_PHASES, seasonOf } from "./domain/filters.js";
+import { goalsByPhase } from "./analisis.js";
 import { halfMinutesFor } from "./domain/match.js";
 
 export const MIN_PARTIDOS_REF = 5; // por debajo, la media de referencia es orientativa
@@ -96,6 +98,55 @@ export function fiabilidad(m) {
   return { nivel: h.level, avisos };
 }
 
+/* 2. Carga y banquillo: minutos jugados, minutos fuera, rachas seguidas en pista. */
+export function cargasYBanquillo(m) {
+  const dur = matchDurationSeconds(m);
+  const st = new Map(stintProfile(m).map((s) => [String(s.playerId), s]));
+  const called = Array.isArray(m.convocados) && m.convocados.length ? new Set(m.convocados.map((c) => c.id).filter(Boolean)) : null;
+  const rows = (m.players || []).filter((p) => n(p.seconds) > 0 || (called && called.has(p.id))).map((p) => {
+    const s = st.get(String(p.id));
+    const played = n(p.seconds);
+    return { number: p.number !== undefined ? p.number : null, name: p.name || "", played, bench: Math.max(0, dur - played),
+      stints: s ? s.count : null, longest: s ? s.max : null, mean: s ? s.mean : null, longStints: s ? s.longStints : null, restMean: s ? s.restMean : null };
+  }).sort((a, b) => b.played - a.played);
+  return { rows, duracion: dur, sinRotaciones: !(m.rotations || []).length };
+}
+
+/* Faltas por parte (solo contadores: no hay minuto de las faltas del rival). */
+export const LIMITE_FALTAS = 6; // por defecto; el partido guardado no incluye la regla del equipo
+export function faltasPorParte(m) {
+  const halves = [...new Set([...Object.keys(m.teamFouls || {}), ...Object.keys(m.rivalTeamFouls || {})].map(Number).filter((h) => h > 0))].sort((a, b) => a - b);
+  return halves.map((h) => ({ parte: h, nuestras: n((m.teamFouls || {})[h]), rival: n((m.rivalTeamFouls || {})[h]),
+    nosotrosLimite: n((m.teamFouls || {})[h]) >= LIMITE_FALTAS, rivalLimite: n((m.rivalTeamFouls || {})[h]) >= LIMITE_FALTAS }));
+}
+
+/* Situaciones numericas. Fases especiales: goles anotados con esa fase.
+ * Inferioridad: ESTIMADA con nuestras rojas (2' despues). La superioridad por roja rival no se guarda. */
+export function situacionesNumericas(m) {
+  const ph = goalsByPhase([m]);
+  const fases = SPECIAL_PHASES.map((k) => { const p = ph.get(k) || { favor: 0, contra: 0 }; return { fase: k, favor: p.favor, contra: p.contra }; }).filter((x) => x.favor || x.contra);
+  const reds = (m.disciplineEvents || []).filter((d) => d.type === "red" && typeof d.remaining === "number");
+  const golesContraTrasRoja = reds.map((r) => (m.goalEvents || []).filter((g) => g.type === "against" && Number(g.half) === Number(r.half) && typeof g.remaining === "number" && r.remaining - g.remaining >= 0 && r.remaining - g.remaining <= 120).length);
+  return { fases, rojasPropias: reds.length, golesContraEn2minTrasRoja: golesContraTrasRoja.reduce((a, b) => a + b, 0) };
+}
+
+/* 8. Tendencia entre temporadas: media por partido de cada metrica en cada temporada. */
+export function tendenciaTemporadas(matches) {
+  const by = new Map();
+  (matches || []).forEach((m) => { const s = seasonOf(m); if (!by.has(s)) by.set(s, []); by.get(s).push(m); });
+  const temporadas = [...by.keys()].sort().map((s) => ({ season: s, n: by.get(s).length, avg: averageMetrics(by.get(s)) }));
+  const rows = METRICS.map((d) => {
+    const values = temporadas.map((t) => t.avg[d.key]);
+    const a = values[values.length - 2], b = values[values.length - 1];
+    const delta = temporadas.length < 2 || a === null || a === undefined || b === null || b === undefined ? null : b - a;
+    const rel = delta === null ? 0 : Math.abs(delta) / Math.max(Math.abs(a), d.pct ? 0.05 : 1);
+    const dir = delta === null || rel < 0.1 ? "igual" : delta > 0 ? "sube" : "baja";
+    return { key: d.key, label: d.label, values, delta, dir, good: dir === "igual" ? null : (dir === "sube") === (d.better === "high") };
+  });
+  const ult = temporadas.slice(-2);
+  return { temporadas: temporadas.map(({ season, n: k }) => ({ season, n: k })), rows, pequena: ult.some((t) => t.n < MIN_PARTIDOS_REF) };
+}
+
 /* 7. Definicion de cada metrica (que cuenta y que no). */
 export const GLOSARIO = {
   gf: "Goles marcados por el equipo (marcador).",
@@ -134,6 +185,9 @@ export function contextoInforme(m, others = []) {
     segun_marcador: rendimientoPorMarcador(m).rows.map((x) => ({ estado: x.estado, minutos: Math.round(x.seconds / 6) / 10, goles_favor: x.gf, goles_contra: x.ga })),
     tras_un_gol: golesTrasGol(m),
     goles_y_asistencias_por_dorsal: crucePlayerFase([m]).slice(0, 10).map((p) => ({ jugador: dorsal(p), goles: p.goles, asistencias: p.asistencias, fases: p.fases })),
+    carga_y_banquillo: cargasYBanquillo(m).rows.slice(0, 14).map((r) => ({ jugador: dorsal(r), minutos_jugados: Math.round(r.played / 6) / 10, minutos_fuera: Math.round(r.bench / 6) / 10, racha_maxima_seg: r.longest })),
+    faltas_por_parte: faltasPorParte(m),
+    situaciones_numericas: situacionesNumericas(m),
     fiabilidad_datos: fiabilidad(m),
     definiciones: GLOSARIO,
   };

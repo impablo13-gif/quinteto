@@ -198,3 +198,10 @@ Boton **"Análisis e IA"** en la barra del informe de un partido (Partidos > Cre
 - **IA sobre el informe:** mismo panel de clave propia gratuita, pero el contexto es el de ese partido (jugadores solo por dorsal, sin nombres ni rival) con su glosario; las cifras de la respuesta se validan contra ese contexto.
 - **Ya existia:** ritmo por 40' por jugador con aviso de muestra baja (Jugadores), CSV de eventos y JSON en bruto, quintetos por 40', hechos destacados.
 - **No hecho:** minutos de banquillo/cargas en el informe, rendimiento 5x4/inferioridad y por faltas del rival, tendencias entre temporadas. Probado en navegador con el partido demo (1 solo partido, sin referencia); la IA solo con fetch simulado.
+
+### Completado el analisis ampliado (2026-12-09)
+- **Carga y banquillo** (informe > Analisis e IA): minutos jugados, minutos fuera (duracion - jugado), racha maxima y media en pista, rachas de 4' o mas. Sin rotaciones no hay rachas (se avisa).
+- **Faltas por parte y situaciones numericas:** contadores de faltas por parte con limite (6 por defecto, no se guarda la regla del equipo); goles en ABP/5x4/4x5/etc.; rojas propias y goles en contra en los 2 min siguientes (**estimado**).
+- **Evolucion entre temporadas** (Analisis > Temporada, solo con 2+ temporadas): media por partido de cada metrica por temporada y sentido del ultimo cambio; avisa si alguna tiene <5 partidos.
+- **Limites que siguen:** no se puede medir rendimiento segun faltas acumuladas del rival (solo hay contadores por parte, sin minuto) ni la superioridad por expulsion rival (no se guarda en el partido). Para poder hacerlo habria que registrar esos datos en directo (cambio de datos nuevo y aditivo, no hecho).
+- Verificado en navegador con partido demo y uno clonado de otra temporada; 183 tests.

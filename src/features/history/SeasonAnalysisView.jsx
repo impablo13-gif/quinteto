@@ -11,6 +11,8 @@ import { GOAL_PHASES } from "../../domain/catalog.js";
 import { sanitizeFileName } from "../../lib/files.js";
 import { specialSituations } from "../../domain/filters.js";
 import { ConsultaIA } from "./ConsultaIA.jsx";
+import { tendenciaTemporadas } from "../../informeAvanzado.js";
+import { fmtMetric } from "../../domain/insights.js";
 import { preguntar, EJEMPLOS } from "../../asistente.js";
 import { exportReportToPdf } from "../../reports/pdf.js";
 /* Jugadores: totales de la plantilla en el periodo elegido y ficha individual
@@ -96,6 +98,7 @@ export function SeasonAnalysisView({ matches, teamId, teamName, teamColors, scop
       <SpecialSituations matches={chosen} />
       <QuintetMinutes matches={chosen} />
       <Consulta matches={chosen} />
+      <TendenciaTemporadas matches={matches} />
       <ConsultaIA matches={chosen} />
       <div style={{ overflowX: "auto", borderRadius: 12 }}>
         <div dangerouslySetInnerHTML={{ __html: html }} />
@@ -135,6 +138,31 @@ function SpecialSituations({ matches }) {
 }
 
 /* Quintetos con minutos reales juntos (rotaciones) y goles con ese grupo en pista. */
+function TendenciaTemporadas({ matches }) {
+  const t = useMemo(() => tendenciaTemporadas(matches), [matches]);
+  if (t.temporadas.length < 2) return null;
+  const th = { textAlign: "right", padding: "4px 6px", fontSize: 10, color: T.dim, fontWeight: 700 };
+  const td = { textAlign: "right", padding: "5px 6px", fontSize: 12, fontVariantNumeric: "tabular-nums" };
+  const col = (r) => (r.good === null ? T.dim : r.good ? T.positive : T.negative);
+  return (
+    <section aria-label="Tendencia entre temporadas" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Evolución entre temporadas (media por partido)</div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><th style={{ ...th, textAlign: "left" }}>Métrica</th>{t.temporadas.map((s) => <th key={s.season} style={th}>{s.season} ({s.n})</th>)}<th style={th}>Último cambio</th></tr></thead>
+          <tbody>{t.rows.map((r) => (
+            <tr key={r.key} style={{ borderTop: `1px solid ${T.line}` }}>
+              <td style={{ ...td, textAlign: "left" }}>{r.label}</td>
+              {r.values.map((v, i) => <td key={i} style={td}>{fmtMetric(r.key, v)}</td>)}
+              <td style={{ ...td, color: col(r) }}>{r.dir === "igual" ? "igual" : r.dir === "sube" ? "sube" : "baja"}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div style={{ fontSize: 11, color: T.dim, marginTop: 6 }}>Entre paréntesis, los partidos de cada temporada.{t.pequena ? " Alguna de las dos últimas tiene menos de 5 partidos: comparación orientativa." : ""} Compara temporadas con el mismo tipo de rivales y de datos registrados con cuidado.</div>
+    </section>
+  );
+}
+
 function Consulta({ matches }) {
   const [q, setQ] = useState("");
   const [res, setRes] = useState(null);

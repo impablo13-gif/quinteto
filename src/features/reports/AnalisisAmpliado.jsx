@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { T } from "../../theme/theme.js";
 import { fmtMetric, keyFacts } from "../../domain/insights.js";
-import { GLOSARIO, contextoInforme, contextoMetricas, crucePlayerFase, fiabilidad, golesTrasGol, rendimientoPorMarcador } from "../../informeAvanzado.js";
+import { GLOSARIO, LIMITE_FALTAS, cargasYBanquillo, contextoInforme, contextoMetricas, crucePlayerFase, faltasPorParte, situacionesNumericas, fiabilidad, golesTrasGol, rendimientoPorMarcador } from "../../informeAvanzado.js";
 import { ConsultaIA } from "../history/ConsultaIA.jsx";
 
 const th = { textAlign: "right", padding: "4px 6px", fontSize: 10, color: T.dim, fontWeight: 700 };
@@ -19,6 +19,9 @@ export function AnalisisAmpliado({ match, historial = [] }) {
   const tras = useMemo(() => golesTrasGol(match), [match]);
   const cruce = useMemo(() => crucePlayerFase([match]).slice(0, 8), [match]);
   const fiab = useMemo(() => fiabilidad(match), [match]);
+  const carga = useMemo(() => cargasYBanquillo(match), [match]);
+  const faltas = useMemo(() => faltasPorParte(match), [match]);
+  const sit = useMemo(() => situacionesNumericas(match), [match]);
   const hechos = useMemo(() => keyFacts(match, historial, 3), [match, historial]);
   const contexto = useMemo(() => contextoInforme(match, historial), [match, historial]);
   const n = ctx[0] ? ctx[0].n : 0;
@@ -73,6 +76,37 @@ export function AnalisisAmpliado({ match, historial = [] }) {
             </div>))}
         </section>
       )}
+
+      <section style={card} aria-label="Carga y banquillo">
+        <div style={h}>Carga y banquillo</div>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead><tr><th style={{ ...th, textAlign: "left" }}>Jugador</th><th style={th}>Jugado</th><th style={th}>Fuera</th><th style={th}>Racha máx.</th><th style={th}>Racha media</th><th style={th}>Rachas ≥4'</th></tr></thead>
+            <tbody>{carga.rows.map((r) => (
+              <tr key={`${r.number}|${r.name}`} style={{ borderTop: `1px solid ${T.line}` }}>
+                <td style={{ ...td, textAlign: "left" }}>{r.number !== null ? `${r.number} ` : ""}{r.name}</td><td style={td}>{mins(r.played)}</td><td style={td}>{mins(r.bench)}</td>
+                <td style={td}>{r.longest === null ? "—" : `${String(Math.round(r.longest / 6) / 10).replace(".", ",")}'`}</td><td style={td}>{r.mean === null ? "—" : `${String(Math.round(r.mean / 6) / 10).replace(".", ",")}'`}</td><td style={td}>{r.longStints === null ? "—" : r.longStints}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+        <div style={note}>«Fuera» = duración del partido menos minutos jugados.{carga.sinRotaciones ? " Sin rotaciones registradas: no hay rachas." : ""}</div>
+      </section>
+
+      <section style={card} aria-label="Faltas y situaciones numéricas">
+        <div style={h}>Faltas por parte y situaciones numéricas</div>
+        {faltas.length ? faltas.map((f) => (
+          <div key={f.parte} style={{ fontSize: 12, padding: "2px 0" }}>
+            {f.parte <= 2 ? `${f.parte}ª parte` : `Prórroga ${f.parte - 2}`}: nuestras {f.nuestras}{f.nosotrosLimite ? " (límite alcanzado)" : ""} · rival {f.rival}{f.rivalLimite ? " (límite alcanzado)" : ""}
+          </div>)) : <div style={{ fontSize: 12 }}>Sin faltas de equipo registradas.</div>}
+        <div style={note}>Límite de faltas: {LIMITE_FALTAS} (valor por defecto). Solo hay contadores por parte: no se sabe en qué minuto el rival llegó al límite, así que no se puede medir qué pasó después.</div>
+        <div style={{ fontSize: 12, marginTop: 8 }}>
+          {sit.fases.length ? sit.fases.map((x) => `${x.fase}: ${x.favor} a favor, ${x.contra} en contra`).join(" · ") : "Sin goles en ABP, 5x4 ni otras situaciones especiales."}
+        </div>
+        <div style={{ fontSize: 12, marginTop: 4 }}>
+          Rojas propias: {sit.rojasPropias}{sit.rojasPropias ? `; goles en contra en los 2 min siguientes: ${sit.golesContraEn2minTrasRoja} (estimado)` : ""}.
+        </div>
+        <div style={note}>La superioridad por expulsión del rival no se guarda en el partido, así que no puede analizarse.</div>
+      </section>
 
       <section style={card} aria-label="Fiabilidad de los datos">
         <div style={h}>Fiabilidad de los datos: {fiab.nivel}</div>

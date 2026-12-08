@@ -49,3 +49,36 @@ test("el contexto de la IA es anonimo y trae glosario completo", () => {
   METRICS.forEach((d) => assert.ok(GLOSARIO[d.key], d.key));
   assert.ok(Array.isArray(fiabilidad(m).avisos));
 });
+
+import { cargasYBanquillo, faltasPorParte, situacionesNumericas, tendenciaTemporadas } from "../src/informeAvanzado.js";
+
+test("carga y banquillo: fuera = duracion - jugado", () => {
+  const mm = { ...m, players: [{ id: "a", name: "A", number: 7, seconds: 600 }, { id: "b", name: "B", number: 9, seconds: 0 }], convocados: [{ id: "a" }, { id: "b" }] };
+  const c = cargasYBanquillo(mm);
+  assert.equal(c.duracion, 2400);
+  assert.equal(c.rows.find((r) => r.number === 7).bench, 1800);
+  assert.equal(c.rows.length, 2);
+  assert.equal(c.sinRotaciones, true);
+});
+
+test("faltas por parte y limite", () => {
+  const f = faltasPorParte({ teamFouls: { 1: 6, 2: 2 }, rivalTeamFouls: { 1: 3 } });
+  assert.deepEqual(f.map((x) => [x.parte, x.nuestras, x.rival, x.nosotrosLimite, x.rivalLimite]), [[1, 6, 3, true, false], [2, 2, 0, false, false]]);
+});
+
+test("situaciones: goles en contra en 2' tras roja propia", () => {
+  const s = situacionesNumericas({ ...m, disciplineEvents: [{ type: "red", half: 1, remaining: 900 }], goalEvents: [{ type: "against", half: 1, remaining: 840 }, { type: "against", half: 1, remaining: 600 }] });
+  assert.equal(s.rojasPropias, 1);
+  assert.equal(s.golesContraEn2minTrasRoja, 1);
+});
+
+test("tendencia entre temporadas: agrupa por temporada y compara las dos ultimas", () => {
+  const a = { ...m, date: "2025-10-01T10:00:00Z", teamGoals: 2 };
+  const b = { ...m, date: "2026-10-01T10:00:00Z", teamGoals: 4 };
+  const t = tendenciaTemporadas([a, b]);
+  assert.deepEqual(t.temporadas.map((x) => x.season), ["2025-26", "2026-27"]);
+  const gf = t.rows.find((r) => r.key === "gf");
+  assert.equal(gf.dir, "sube");
+  assert.equal(t.pequena, true);
+  assert.equal(tendenciaTemporadas([a]).rows[0].delta, null);
+});
