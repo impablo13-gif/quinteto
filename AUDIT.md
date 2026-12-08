@@ -25,3 +25,52 @@ Alcance: flujo de registro durante el partido (`src/live/*`, `src/state/useAppCo
 ## Pendiente de verificar
 - Tiempos y errores de registro en un partido real, en tablet.
 - Funcionamiento sin conexión (la app guarda en IndexedDB; no se ha probado el corte de red).
+
+---
+
+# FASE 6 - Auditoria global (solo lectura, 2026-12-08)
+
+Leyenda: [V] verificado leyendo codigo o ejecutando; [H] hipotesis sin comprobar.
+No se ha cambiado codigo en esta fase. Bloques cubiertos: estadisticas y tecnica.
+Pendientes: mapa de pantallas con uso real y necesidades por perfil (requieren abrir la app y hablar con Pablo).
+
+## 6.1 Inventario de estadisticas [V]
+
+Origen unico: eventos y contadores guardados por parte (`statsByHalf`, `goalEvents`, `zonedEvents`, `disciplineEvents`, `rotations`). Los totales se suman desde las partes.
+
+| Familia | Metricas | Donde se calcula | Agregable entre partidos |
+|---|---|---|---|
+| Contadores por jugador | seconds, goals, assists, fouls, foulsReceived, yellow, red, saves, turnovers, recoveries, shotsOn, shotsOff, shotsPost | `match.js` emptyStats, `jugadores.js` | Si (suma) |
+| Porteros | gkOneVsOne, gkInterceptions, gkDistOk, gkDistBad, paradas, goles encajados | `emptyStats`, `insights.goalkeeperRows` | Si, partidos antiguos cuentan 0 |
+| Derivadas por jugador | finalizaciones (goles+tiros), eficacia, ritmos por 40' (goles, asist., finalizaciones, recup., perdidas, faltas) | `jugadores.aggregate` | Ritmos solo con >= 20' jugados; orientativo < 60' |
+| +/- | balance por jugador, por parte, quintetos | `balancePartido.js`, `analisis.quintetBalance` | Si; usa la foto de pista (`onCourt`) de cada gol y se contrasta con rotaciones |
+| Equipo por partido | gf, ga, finalizaciones, tiros a puerta, eficacia, perdidas/recup. por mitad de campo, % paradas, goles tardios/tempranos (5'), perdidas peligrosas (<=20"), recuperaciones que acaban en tiro (<=10") | `insights.matchMetrics` y `METRICS` (15 claves) | Media y tendencia (`averageMetrics`, `trend`) |
+| Zonas | finalizaciones, goles, recup., perdidas, faltas por zona (gruesa y fina), porteria | `zonas.js`, `insights.zoneEfficiency`, `goalMouthCounts` | Si |
+| Tiempo | goles por tramo de minutos, por fase de juego, momentos del partido, carga por ventanas | `analisis.js`, `insights.momentsOf`, `loadWindows` | Si |
+| Resumen por partes | 1a / 2a / prorrogas / total / 2a-1a | `resumenPartes.js` | Solo dentro del partido |
+
+Hallazgos de estadistica:
+- E1 [V] `METRICS` tiene 15 claves, pero `matchMetrics` calcula mas (gfLate, gaLate, gfEarly, gaEarly, yellow, red, shotsOff, shotsPost, conceded). No son tendenciables ni usables como objetivo. Prioridad: baja.
+- E2 [V] El filtro por quintetos del informe interactivo solo filtra goles; no hay minutos ni estadisticas por quinteto porque no existen: solo existe la foto de pista en cada gol. Un "rendimiento por quinteto" completo exigiria derivarlo de `rotations` (los datos estan, el calculo no). Prioridad: media.
+- E3 [V] Los ritmos por 40' devuelven null por debajo de 20' jugados. Es correcto, pero en la tabla de temporada de un jugador con pocos minutos solo se ve "—". No es un fallo.
+- E4 [H] No hay comparativa con el rival (todo es del equipo propio); si el entrenador quiere "nosotros vs ellos" por partido hay que ver si se registran tiros del rival. Sin comprobar.
+
+## 6.2 Revision tecnica
+
+- T1 [V] `src/state/useAppController.jsx`: 1930 lineas, 71 `useState` y unas 107 llamadas a hooks en un unico hook. Cualquier cambio de estado re-renderiza la app entera. Riesgo de mantenimiento ALTO, de rendimiento [H] (no medido). Camino seguro: extraer por dominios (wizard de gol, temporizador, entrenamientos) sin cambiar comportamiento, con los tests actuales como red.
+- T2 [V] Bundle principal 685 KB (sin comprimir). Las librerias pesadas (xlsx, jspdf, html2canvas, firebase) ya se cargan bajo demanda con `import()`. Correcto. Nota: hay dos xlsx (`xlsx` y `xlsx-js-style`); el segundo solo se usa en `excel.js:376`. Prioridad: baja.
+- T3 [V] Persistencia: IndexedDB con plan B en memoria, borrador autoguardado cada 5 s (`useAppController:434`) y copia de seguridad (`backup.js`). `DB_VERSION = 1` y no hay rutina de migracion: si el esquema cambia, no hay camino previsto. Prioridad: media (preparar antes de la fase 8).
+- T4 [V] Sin llamadas de red en el codigo salvo `nube.js` (Firebase, plan gratuito) que se importa bajo demanda y se activa solo si hay `apiKey` en `nubeConfig`. Cumple "cero coste" mientras no se active. [H] No he comprobado si `nubeConfig` lleva una clave real ni que haya reglas de seguridad en Firestore.
+- T5 [V] Dependencia `xlsx` desde `cdn.sheetjs.com` (tgz): si esa URL cae, `npm install` falla. Prioridad: baja.
+- T6 [V] Pruebas: 19 ficheros de test en `npm test`, 158 pruebas pasando en el ultimo commit. No hay pruebas de la interfaz ni del flujo en directo; el flujo en directo solo se ha probado a mano (fase 5).
+- T7 [H] Un tap fuera del modal cancela el asistente de gol (F2 de la fase 5): sigue sin validar en partido real.
+
+## 6.3 Clasificacion
+
+| Gravedad | Hallazgo |
+|---|---|
+| Critica | Ninguna encontrada |
+| Alta | T1 (controlador monolitico) |
+| Media | T3 (sin migraciones), E2 (quintetos sin minutos), T6 (sin pruebas del flujo en directo), T7/F2 |
+| Baja | E1, T2, T5 |
+| Hipotesis | E4, T4 (clave Firebase y reglas), rendimiento real de T1 |
