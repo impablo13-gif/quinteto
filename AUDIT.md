@@ -98,3 +98,33 @@ Hallazgos del mapa:
 - M4 [V] En Inicio avisa de que no hay copia de seguridad; los datos solo viven en el dispositivo. Es correcto, pero es el riesgo de datos más importante de toda la app (un borrado del navegador pierde la temporada). Prioridad: alta como riesgo, ya mitigado con el aviso y la copia manual.
 - M5 [V] `src/nubeConfig.js` contiene una `apiKey` de Firebase real en un repo público. Una apiKey web de Firebase no es un secreto por diseño, pero la seguridad depende por completo de las reglas de Firestore, que **no he podido verificar** desde el código. [H] Hasta revisarlas, tratar la sincronización como "no confirmada segura". Prioridad: alta hasta comprobar reglas.
 - M6 [H] No he probado la pantalla en tablet ni en móvil en esta fase (solo escritorio).
+
+---
+
+# FASE 7 - Propuestas de mejora priorizadas (2026-12-08)
+
+Solo propuestas: nada implementado. Cada una cita el hallazgo que la origina. Esfuerzo: S (horas), M (1-2 sesiones), L (varias). Todas son locales y de coste cero. Ninguna toca datos historicos salvo P6 (migraciones), que exige copia previa.
+
+| # | Propuesta | Origen | Impacto | Esfuerzo | Riesgo | Estado |
+|---|---|---|---|---|---|---|
+| P1 | Comprobar reglas de Firestore (Pablo, en consola Firebase). Si no se usa la nube, desactivarla quitando la `apiKey` | M5 | Alto (seguridad) | S | Bajo | Pendiente de Pablo |
+| P2 | Recordatorio de copia de seguridad: tras cada partido guardado, ofrecer descargar el .json (sin automatismos ocultos) | M4 | Alto (perdida de datos) | S | Bajo | Propuesta |
+| P3 | Validar F2/F3 en un partido real y, segun resultado, evitar que un toque fuera cancele el gol (pedir confirmacion si ya hay autor) | F2, F3, T7 | Alto en directo | S | Bajo | Hipotesis: falta partido real |
+| P4 | Centro unico de exportaciones (una pantalla con todo: PDF, Excel, CSV, JSON, copia) y quitar los botones sueltos | M2, M3 | Medio | M | Bajo | Propuesta |
+| P5 | Rendimiento por quinteto (minutos juntos, goles a favor/en contra por 40', balance) derivado de `rotations` | E2 | Medio-alto para el entrenador | M | Medio: hay que cuadrar con el +/- existente y probarlo | Propuesta |
+| P6 | Sistema de migraciones de IndexedDB (`DB_VERSION` + funciones por version), con copia automatica previa en memoria | T3 | Medio, bloquea cambios futuros de esquema | M | Medio (toca datos): hacer copia primero | Propuesta |
+| P7 | Vista de porteros (paradas, % paradas, 1c1, interceptaciones, distribucion) con los datos que ya se guardan | M1 | Medio | S-M | Bajo | Confirmar que Pablo la quiere |
+| P8 | Trocear `useAppController.jsx` por dominios (asistente de gol, reloj, entrenos), sin cambiar comportamiento, con los 158 tests como red | T1 | Alto a largo plazo | L | Medio-alto: es el centro de la app | Hacer despues de P3 y con prueba manual de directo |
+| P9 | Pruebas del flujo en directo (asistente de gol y reloj) como test de logica pura | T6 | Medio | M | Bajo | Propuesta, mejor junto a P8 |
+| P10 | Completar `METRICS` con tarjetas, tiros fuera/palo, goles tempranos/tardios a favor | E1 | Bajo | S | Bajo | Propuesta |
+| P11 | Informe interactivo: filtro por tipo de accion e intervalos de tiempo; exportar la vista filtrada | Fase 4 | Medio | M | Bajo | Pendiente de Pablo |
+| P12 | Probar en tablet real y movil (diseno tactil, 20-42 px de foto circular) | M6 | Medio | S | Bajo | Hipotesis |
+
+## Orden recomendado
+1. **Ya (horas, bajo riesgo):** P2, P3 (tras un partido real), P10.
+2. **Pablo debe hacer o decidir:** P1, P7, P11.
+3. **Siguiente bloque:** P5, P4, P6.
+4. **Estructural (solo con red de pruebas):** P9 y luego P8.
+
+## Fuera de alcance deliberado
+Nada de servicios de pago, ni subir datos a ningun sitio, ni cambios en el formato de los partidos ya guardados.
