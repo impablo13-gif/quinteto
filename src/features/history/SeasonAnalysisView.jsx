@@ -10,6 +10,7 @@ import { periodFromValue, periodLabelOf } from "../../domain/match.js";
 import { GOAL_PHASES } from "../../domain/catalog.js";
 import { sanitizeFileName } from "../../lib/files.js";
 import { specialSituations } from "../../domain/filters.js";
+import { ConsultaIA } from "./ConsultaIA.jsx";
 import { preguntar, EJEMPLOS } from "../../asistente.js";
 import { exportReportToPdf } from "../../reports/pdf.js";
 /* Jugadores: totales de la plantilla en el periodo elegido y ficha individual
@@ -95,6 +96,7 @@ export function SeasonAnalysisView({ matches, teamId, teamName, teamColors, scop
       <SpecialSituations matches={chosen} />
       <QuintetMinutes matches={chosen} />
       <Consulta matches={chosen} />
+      <ConsultaIA matches={chosen} />
       <div style={{ overflowX: "auto", borderRadius: 12 }}>
         <div dangerouslySetInnerHTML={{ __html: html }} />
       </div>

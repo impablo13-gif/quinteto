@@ -169,3 +169,11 @@ No he consultado documentacion oficial ni precios actuales en esta sesion, asi q
 
 ### Limites conocidos
 Interprete por palabras clave: preguntas complejas o con varias metricas no se entienden. Sin pruebas con Pablo usando el panel en uso real.
+
+### Fase 8b - IA libre con APIs gratuitas (2026-12-08, pedida por Pablo)
+- **Que es:** panel opcional "Preguntar a una IA" (Analisis > Temporada). Proveedores en `src/ia.js`: Google Gemini (AI Studio), Groq y OpenRouter (modelos `:free`). Cada usuario pega **su propia clave gratuita**; no hay ninguna clave en el codigo ni en el repo.
+- **Donde queda la clave:** IndexedDB del dispositivo (`ia:config`), excluida de copias, migracion y nube (`isTransientKey`). Va en cabecera, no en la URL. Aun asi esta en el cliente: no usar en dispositivos compartidos; hay boton "Borrar clave".
+- **Que se envia (opt-in, visible en "Ver exactamente que se envia"):** medias por partido y metricas de los ultimos 5 partidos. Sin nombres de jugadores ni de rivales (test lo comprueba). Esos datos salen del dispositivo hacia el proveedor elegido.
+- **Control de alucinaciones:** prompt de sistema que obliga a usar solo el contexto; despues se validan las cifras de la respuesta y se avisa de las que no constan en los datos enviados. Es un control parcial: no detecta afirmaciones sin numeros que sean falsas.
+- **No verificado:** limites y condiciones de los planes gratuitos (fuentes contradictorias, no hay cifras fiables); nombres de modelo por defecto (editables); que cada proveedor permita llamadas desde el navegador (CORS). Probado solo con `fetch` simulado y la interfaz; **ninguna llamada real**, porque requiere una clave de Pablo.
+- **Riesgo conocido:** los planes gratuitos de algunos proveedores pueden usar los datos enviados para mejorar sus modelos; hay que leer sus condiciones antes de activarlo. 4 tests nuevos (172 en total).

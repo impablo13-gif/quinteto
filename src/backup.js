@@ -14,7 +14,7 @@ export { BACKUP_FORMAT, BACKUP_VERSION };
 
 // Los borradores son un partido a medias de ESTE dispositivo: llevarselos a
 // otra tablet solo generaria confusion. La copia guarda lo consolidado.
-export const isTransientKey = (k) => String(k).startsWith("draft:") || k === "activeTeamId" || k === "lastBackupAt" || k === "schemaVersion" || k === "premigration:backup" || k === "migrationError";
+export const isTransientKey = (k) => String(k).startsWith("draft:") || k === "activeTeamId" || k === "lastBackupAt" || k === "schemaVersion" || k === "premigration:backup" || k === "migrationError" || k === "ia:config";
 
 export async function buildBackup() {
   const all = await storage.all();
