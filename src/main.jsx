@@ -2,6 +2,8 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App.jsx";
+import { storage } from "./storage.js";
+import { runMigrations } from "./migraciones.js";
 import "./index.css";
 import { appEvent } from "./brand/brand.js";
 import { cssVariables } from "./brand/tokens.js";
@@ -79,8 +81,11 @@ window.addEventListener(appEvent("apply-update"), () => {
   if (refreshPending) updateSW(true);
 });
 
-createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+// Las migraciones van antes de pintar: nunca lanzan, y si fallan la app abre con los datos como estaban.
+runMigrations(storage).catch(() => {}).then(() => {
+  createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+});

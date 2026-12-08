@@ -92,6 +92,7 @@ export function SeasonAnalysisView({ matches, teamId, teamName, teamColors, scop
       </div>
       {exportError && <div style={{ color: T.negative, fontSize: 12, marginBottom: 10 }}>{exportError}</div>}
       <SpecialSituations matches={chosen} />
+      <QuintetMinutes matches={chosen} />
       <div style={{ overflowX: "auto", borderRadius: 12 }}>
         <div dangerouslySetInnerHTML={{ __html: html }} />
       </div>

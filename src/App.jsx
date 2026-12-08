@@ -595,6 +595,7 @@ export default function App() {
             rosterPlayers={players}
             subTab={historySubTab} onSubTabChange={setHistorySubTab}
             onExport={() => exportClubDataToExcel(savedMatches, savedTrainings, activeTeam.name)}
+            onOpenBackup={() => setBackupOpen(true)}
             onDeleteMatch={setConfirmDeleteMatch}
             onCreateReport={setReportMetaFor}
             onEditGoal={(match, event) => setEditingSavedGoal({ match, event })}

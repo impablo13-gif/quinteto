@@ -128,3 +128,16 @@ Solo propuestas: nada implementado. Cada una cita el hallazgo que la origina. Es
 
 ## Fuera de alcance deliberado
 Nada de servicios de pago, ni subir datos a ningun sitio, ni cambios en el formato de los partidos ya guardados.
+
+## Estado de ejecucion de las propuestas (2026-12-08)
+
+| # | Estado | Verificacion |
+|---|---|---|
+| P2 | Hecho: al guardar un partido, si no hay copia en 7 dias, se abre el dialogo de copia (se puede cerrar) | Solo por lectura de codigo y build; no probado guardando un partido real |
+| P3 | Hecho: en las ventanas fase/asistencia/zona del gol, un toque fuera ya no cancela (solo la X o Esc) | Build; no probado en tablet ni partido real |
+| P4 | Hecho: bloque "Todo el club" en Informes (Excel, CSV jugadores, copia). Los botones antiguos siguen donde estaban | Visto en navegador |
+| P5 | Hecho: tabla "Quintetos: minutos juntos y goles" en Analisis > Temporada. 3 tests nuevos | Visto en navegador con partido de prueba (minutos y goles coherentes) |
+| P6 | Hecho: `src/migraciones.js` con linea base v1, copia previa y parada ante fallo. 4 tests nuevos | Visto: `schemaVersion = 1` tras arrancar, datos intactos |
+| P10 | Hecho: 7 metricas mas en `METRICS` | Tests (165 pasan) |
+
+Nota: un primer intento de P5 dejo la tabla definida pero sin colocar en pantalla; se detecto al verificar en navegador y se corrigio.

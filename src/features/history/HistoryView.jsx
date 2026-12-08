@@ -17,7 +17,7 @@ import { DirectionView } from "./visiones/DirectionView.jsx";
 import { PhysicalView } from "./visiones/PhysicalView.jsx";
 import { ScorerView } from "./visiones/ScorerView.jsx";
 import { ALL, NO_COMPETITION, filterMatches } from "../../domain/filters.js";
-export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, trainings, teamId, teamName, teamCrest, teamColors, rosterPlayers, subTab, onSubTabChange, onExport, onDeleteMatch, onCreateReport, onEditGoal, onNewTraining }) {
+export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, trainings, teamId, teamName, teamCrest, teamColors, rosterPlayers, subTab, onSubTabChange, onExport, onOpenBackup, onDeleteMatch, onCreateReport, onEditGoal, onNewTraining }) {
   const [open, setOpen] = useState(null);
   // Temporada / competición / rival. Por defecto todo: se ve lo de siempre.
   const [filters, setFilters] = useState({ season: ALL, competition: ALL, rival: ALL });
@@ -145,7 +145,7 @@ export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, tr
 
       {subTab === "jugadores" && !hideEmpty && <SeasonPlayersView matches={matches} teamId={teamId} teamName={teamName} teamColors={teamColors} scopeLabel={scopeLabel} />}
 
-      {subTab === "informes" && !hideEmpty && <MatchReportsView matches={matches} teamId={teamId} teamName={teamName} teamCrest={teamCrest} teamColors={teamColors} rosterPlayers={rosterPlayers} trainings={trainings} />}
+      {subTab === "informes" && !hideEmpty && <MatchReportsView onExportExcel={onExport} onOpenBackup={onOpenBackup} matches={matches} teamId={teamId} teamName={teamName} teamCrest={teamCrest} teamColors={teamColors} rosterPlayers={rosterPlayers} trainings={trainings} />}
 
       {subTab === "v-entrenador" && !hideEmpty && matches.length > 0 && <CoachView matches={matches} teamId={teamId} />}
       {subTab === "v-analista" && !hideEmpty && matches.length > 0 && <AnalystView matches={matches} teamName={teamName} />}

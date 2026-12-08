@@ -7,7 +7,7 @@
  *     análisis de vídeo y de planificación compatibles)
  * y un paquete con todos los partidos filtrados en un solo .json. */
 import { useState } from "react";
-import { Braces, FileDown, FileText, Package, Table, UserRound } from "lucide-react";
+import { Braces, FileDown, FileSpreadsheet, FileText, HardDriveDownload, Package, Table, UserRound } from "lucide-react";
 import { T } from "../../theme/theme.js";
 import { Button } from "../../ui/kit.jsx";
 import { buildMatchReportHtml, buildMatchJsonPayload } from "../../reports/matchReport.js";
@@ -18,9 +18,10 @@ import { BACKUP_FORMAT, BACKUP_VERSION } from "../../data/formats.js";
 import { BRAND } from "../../brand/brand.js";
 import { competitionOf, seasonOf } from "../../domain/filters.js";
 import { ROLES, buildRoleReportHtml } from "../../reports/roleReport.js";
+import { seasonTable, tableToCsv } from "../../jugadores.js";
 import { useObjectives } from "./visiones/CoachView.jsx";
 
-export function MatchReportsView({ matches, teamId, teamName, teamCrest, teamColors, rosterPlayers, trainings = [] }) {
+export function MatchReportsView({ onExportExcel, onOpenBackup, matches, teamId, teamName, teamCrest, teamColors, rosterPlayers, trainings = [] }) {
   const [role, setRole] = useState("entrenador");
   const [objectives] = useObjectives(teamId);
   const roleDef = ROLES.find((r) => r.key === role);
@@ -67,6 +68,12 @@ export function MatchReportsView({ matches, teamId, teamName, teamCrest, teamCol
   const chip = { fontSize: 11, color: T.dim, border: `1px solid ${T.line}`, borderRadius: 999, padding: "1px 8px", whiteSpace: "nowrap" };
   return (
     <div className="fadein" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: "10px 12px" }}>
+        <span style={{ fontSize: 12, fontWeight: 700, marginRight: 4 }}>Todo el club</span>
+        {onExportExcel && <Button size="sm" variant="ghost" icon={FileSpreadsheet} onClick={onExportExcel}>Excel de la temporada</Button>}
+        <Button size="sm" variant="ghost" icon={Table} onClick={() => downloadTextFile(tableToCsv(seasonTable(matches)), `${sanitizeFileName(teamName) || "equipo"}_jugadores_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8")}>CSV de jugadores</Button>
+        {onOpenBackup && <Button size="sm" variant="ghost" icon={HardDriveDownload} onClick={onOpenBackup}>Copia de seguridad</Button>}
+      </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 12 }}>
         <div style={{ fontSize: 12.5, color: T.dim, lineHeight: 1.5, flex: "1 1 260px" }}>
           Cada partido con su informe en PDF (completo o resumido), sus datos en CSV y su archivo <b style={{ color: T.text }}>.json</b> para cargarlo en tu herramienta de análisis de vídeo (cortes) o de planificación.
