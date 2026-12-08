@@ -10,6 +10,7 @@ import { periodFromValue, periodLabelOf } from "../../domain/match.js";
 import { GOAL_PHASES } from "../../domain/catalog.js";
 import { sanitizeFileName } from "../../lib/files.js";
 import { specialSituations } from "../../domain/filters.js";
+import { preguntar, EJEMPLOS } from "../../asistente.js";
 import { exportReportToPdf } from "../../reports/pdf.js";
 /* Jugadores: totales de la plantilla en el periodo elegido y ficha individual
    (pantalla + PDF + CSV). La logica vive en jugadores.js y el HTML de la ficha
@@ -93,6 +94,7 @@ export function SeasonAnalysisView({ matches, teamId, teamName, teamColors, scop
       {exportError && <div style={{ color: T.negative, fontSize: 12, marginBottom: 10 }}>{exportError}</div>}
       <SpecialSituations matches={chosen} />
       <QuintetMinutes matches={chosen} />
+      <Consulta matches={chosen} />
       <div style={{ overflowX: "auto", borderRadius: 12 }}>
         <div dangerouslySetInnerHTML={{ __html: html }} />
       </div>
@@ -131,6 +133,38 @@ function SpecialSituations({ matches }) {
 }
 
 /* Quintetos con minutos reales juntos (rotaciones) y goles con ese grupo en pista. */
+function Consulta({ matches }) {
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState(null);
+  const ask = (text) => { setQ(text); setRes(preguntar(text, matches)); };
+  const th = { textAlign: "left", padding: "4px 6px", fontSize: 10, color: T.dim, fontWeight: 700 };
+  const td = { padding: "6px", fontSize: 12, fontVariantNumeric: "tabular-nums" };
+  return (
+    <section aria-label="Consulta de datos" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Consultar los datos</div>
+      <div style={{ fontSize: 11, color: T.dim, marginBottom: 8 }}>Responde solo con estadísticas guardadas; no usa IA externa ni envía nada fuera del dispositivo.</div>
+      <form onSubmit={(e) => { e.preventDefault(); ask(q); }} style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej.: recuperaciones en los últimos 5 partidos" aria-label="Pregunta" style={{ flex: 1, minWidth: 0, padding: "8px 10px", borderRadius: 8, border: `1px solid ${T.line}`, background: T.bg, color: T.text, fontSize: 13 }} />
+        <button type="submit" style={ghostBtn}>Consultar</button>
+      </form>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+        {EJEMPLOS.map((x) => <button key={x} type="button" onClick={() => ask(x)} style={{ ...ghostBtn, fontSize: 11 }}>{x}</button>)}
+      </div>
+      {res && !res.ok && <div style={{ fontSize: 12, color: T.dim }}>{res.error}</div>}
+      {res && res.ok && (
+        <div style={{ overflowX: "auto" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>{res.title}</div>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead><tr>{res.columns.map((c) => <th key={c} style={th}>{c}</th>)}</tr></thead>
+            <tbody>{res.rows.map((r, i) => <tr key={i} style={{ borderTop: `1px solid ${T.line}` }}>{r.map((v, j) => <td key={j} style={td}>{v}</td>)}</tr>)}</tbody>
+          </table>
+          {res.notes.map((n) => <div key={n} style={{ fontSize: 11, color: T.dim, marginTop: 6 }}>{n}</div>)}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function QuintetMinutes({ matches }) {
   const rows = useMemo(() => quintetPerformance(matches).slice(0, 8), [matches]);
   if (!rows.length) return null;

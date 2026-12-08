@@ -141,3 +141,31 @@ Nada de servicios de pago, ni subir datos a ningun sitio, ni cambios en el forma
 | P10 | Hecho: 7 metricas mas en `METRICS` | Tests (165 pasan) |
 
 Nota: un primer intento de P5 dejo la tabla definida pero sin colocar en pantalla; se detecto al verificar en navegador y se corrigio.
+
+## FASE 8 - IA sin APIs de pago (2026-12-08)
+
+### Decision
+Reglas del proyecto: coste cero, nada a la nube sin permiso, la IA no es fuente de verdad. Por eso la primera capa **no usa modelo de lenguaje**: `src/asistente.js` interpreta la peticion con reglas (sinonimos en espanol), la convierte en una **herramienta cerrada** (`TOOLS`: metrica por partido, participacion, quintetos, resumen del ultimo partido) y ejecuta las funciones deterministas que ya existen (`matchMetrics`, `minutesShare`, `quintetPerformance`). Devuelve tabla + limites ("solo hay 3 partidos", "asociacion no es causalidad"). Si no entiende, lo dice; no inventa. Nunca ejecuta consultas libres (12.3.F). Visible en Analisis > Temporada > "Consultar los datos". 3 tests nuevos (168 en total); visto en navegador con el partido demo.
+
+### Capas (12.4)
+UI (`Consulta`) -> interprete (`interpretar`) -> herramientas (`TOOLS`) -> calculo determinista (`domain/insights.js`, `analisis.js`) -> presentacion de tabla y notas. El modelo de lenguaje, si se anade, solo ocupara un hueco opcional entre las herramientas y la presentacion: redactar en prosa los datos ya calculados.
+
+### Comparativa de alternativas (NO verificada hoy)
+No he consultado documentacion oficial ni precios actuales en esta sesion, asi que no afirmo limites ni costes de ningun proveedor. Lo que si es estructural:
+
+| Opcion | Coste | Privacidad | Dependencia | Encaje |
+|---|---|---|---|---|
+| Reglas + herramientas (hecho) | 0 | Datos no salen del dispositivo | Ninguna | Cubre consultas A, F, H basicas |
+| Modelo local (p. ej. Ollama en el ordenador de Pablo) | 0 en licencia, usa su hardware | Local | Instalar y mantener; no funciona en el movil/PWA sin servidor | Redactar resumenes de datos ya calculados. Calidad y velocidad: por probar |
+| API con nivel gratuito | "Gratis" con limites y condiciones por comprobar | Los datos salen a un tercero | Alta (limites, cambios) | Solo con datos agregados y anonimos, con permiso expreso |
+| API de pago | No permitido | - | - | Descartado |
+
+### Siguiente paso recomendado (no hecho)
+1. Interfaz `proveedor.redactar(hechos) -> texto` con el proveedor "reglas" por defecto y uno local opcional (solo `localhost`, sin claves en el cliente).
+2. Validador: rechazar cualquier cifra del texto que no este en los hechos enviados (control de alucinaciones, 12.7).
+3. Enviar siempre hechos agregados, sin nombres de jugadores salvo decision de Pablo.
+4. RAG: no hace falta; un glosario fijo de metricas (`METRICS`) cubre las definiciones.
+5. Mas herramientas: comparar partes (`resumenPartes.js`), comparar dos partidos, ficha de jugador (`jugadores.js`).
+
+### Limites conocidos
+Interprete por palabras clave: preguntas complejas o con varias metricas no se entienden. Sin pruebas con Pablo usando el panel en uso real.
