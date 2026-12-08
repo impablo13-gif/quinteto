@@ -643,7 +643,7 @@ export default function App() {
       )}
 
       {goalWizard && goalWizard.type === "for" && goalWizard.assistChosen && !goalWizard.mouthPending && (
-        <PitchZonePicker wizard={{ label: "Gol", playerName: goalWizard.authorName }} onPick={finalizeGoalZone} onClose={cancelGoalWizard} />
+        <PitchZonePicker wizard={{ label: "Gol", playerName: goalWizard.authorName }} onPick={finalizeGoalZone} onSkip={() => finalizeGoalZone(null)} onClose={cancelGoalWizard} />
       )}
 
       {zonedActionWizard && zonedActionWizard.playerId && zonedActionWizard.zone === undefined && (

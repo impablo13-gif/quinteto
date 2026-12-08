@@ -136,7 +136,7 @@ export function AssistPopover({ goalWizard, players, onPick, onClose }) {
    de pie en la banda. Dieciocho zonas (6 filas x 3 carriles, ~6,7 m de lado):
    más fino que las 9 de antes, y cada celda sigue siendo de unos 87x63 px en el
    móvil, suficiente para tocar con el dedo sin apuntar en mitad de un partido. */
-export function PitchZonePicker({ wizard, onPick, onClose }) {
+export function PitchZonePicker({ wizard, onPick, onClose, onSkip }) {
   const W = 300, H = 420, pad = 20;
   const ROWS = 6;
   const courtW = W - pad * 2, courtH = H - pad * 2;
@@ -158,7 +158,7 @@ export function PitchZonePicker({ wizard, onPick, onClose }) {
 
         {/* maxHeight: en una pantalla baja el campo se escala (manteniendo la
             proporción) en vez de obligar a hacer scroll para llegar a las filas de abajo. */}
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", maxHeight: "calc(94vh - 130px)", display: "block", touchAction: "manipulation" }}>
+        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", maxHeight: "calc(94vh - 190px)", display: "block", touchAction: "manipulation" }}>
           <rect x={pad} y={pad} width={courtW} height={courtH} fill="none" stroke={T.line} strokeWidth="2" rx="4" />
           <line x1={pad} y1={H / 2} x2={W - pad} y2={H / 2} stroke={T.line} strokeWidth="2" />
           <circle cx={W / 2} cy={H / 2} r="26" fill="none" stroke={T.line} strokeWidth="2" />
@@ -184,6 +184,9 @@ export function PitchZonePicker({ wizard, onPick, onClose }) {
             );
           })}
         </svg>
+        {/* Solo en el gol: cerrar esta ventana cancela el gol entero, así que hace
+            falta una salida que lo guarde igual (sin zona), como «Sin portería». */}
+        {onSkip && <button type="button" onClick={onSkip} style={{ ...ghostBtn, width: "100%", justifyContent: "center", marginTop: 10, minHeight: 44 }}>Sin zona</button>}
       </div>
     </Overlay>
   );
