@@ -3,6 +3,7 @@ import { REPORT, contrastRatio } from "../brand/tokens.js";
 import { fmtClock, fmtMin, groupRotations, halfLabel, halfScore, halvesOf, hasActivity, matchHalvesPresent } from "../domain/match.js";
 import { DISCIPLINE_LABEL, GOAL_PHASES, GOAL_PHASE_GROUPS, PITCH_ZONE_LABEL, ZONED_LABEL } from "../domain/catalog.js";
 import { dateLabelOf, sanitizeFileName } from "../lib/files.js";
+import { resumenPartesRows } from "../resumenPartes.js";
 /* Excel export ------------------------------------------------------ */
 
 // Excel rechaza los nombres de hoja con : \ / ? * [ ] y los de mas de 31
@@ -153,6 +154,9 @@ export async function exportClubDataToExcel(matches, trainings, teamName) {
       const rows = m.players.filter(hasActivity).map(playerRow);
       addSheet(XLSX, wb, rows, `P ${dateLabel}${m.rivalName ? " vs " + m.rivalName : ""}`, `Partido ${idx + 1}`);
 
+      const porPartes = resumenPartesRows(m);
+      if (porPartes.length) addSheet(XLSX, wb, porPartes, `T ${dateLabel}`, `Por partes ${idx + 1}`);
+
       // Una sola hoja por partido con las partes apiladas: separarlas en varias
       // hojas dispararia el numero de pestañas de una temporada entera.
       const byHalfRows = [];
@@ -215,6 +219,9 @@ export async function exportSingleMatchToExcel(match, teamName) {
     "Duración parte (min)": match.halfLength,
   }];
   addSheet(XLSX, wb, summary, "Resumen");
+
+  const porPartes = resumenPartesRows(match);
+  if (porPartes.length) addSheet(XLSX, wb, porPartes, "Por partes y total");
 
   addSheet(XLSX, wb, match.players.filter(hasActivity).map(playerRow), "Total partido");
 

@@ -1,4 +1,5 @@
 /* Movido desde src/App.jsx sin cambios de logica (fase 3, DISENO-TRANSFORMACION.md §8.2). */
+import { resumenPartesHtml } from "../resumenPartes.js";
 import { buildBalanceBody } from "../balanceHtml.js";
 import { MATCH_FORMAT, MATCH_VERSION } from "../data/formats.js";
 import { POSITIONS, POS_LABEL, fmtClock, fmtMin, groupRotations, halfLabel, halfMinutesFor, halfScore, matchHalvesPresent, resolveRosterPlayer, safeImgSrc, topCombosTogether, withCoarseZones } from "../domain/match.js";
@@ -679,6 +680,7 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
     <div style="font-family:${REPORT_FONT}; color:${R.ink}; padding:24px; max-width:900px; margin:0 auto; background:${R.bg};">
       ${headerHtml}
       ${contentsHtml}
+      ${resumenPartesHtml(match)}
       ${summary ? `
       ${minutesRankingHtml}
       ${goalsHtml}

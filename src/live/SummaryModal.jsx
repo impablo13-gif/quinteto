@@ -5,6 +5,44 @@ import { halfLabel, halvesPresent } from "../domain/match.js";
 import { SectionHeading } from "../ui/common.jsx";
 import { DisciplineSection, GoalLine, RotationsSection, StatsTable, TeamTotalsStrip, ZonedEventsSection } from "../ui/matchSections.jsx";
 import { Overlay } from "../ui/kit.jsx";
+import { resumenPartes, diff21, halfName } from "../resumenPartes.js";
+/* Tabla única 1ª | 2ª | TOTAL (misma lógica que el informe: src/resumenPartes.js). */
+function ResumenPartesTable({ match }) {
+  const r = resumenPartes(match);
+  if (!r.rows.length) return null;
+  const showDiff = r.hasHalves && r.halves.includes(1) && r.halves.includes(2);
+  const fmt = (x, v) => (v === null || v === undefined ? "—" : x.pct ? `${Math.round(v)}%` : v);
+  const cell = { padding: "5px 8px", textAlign: "right", borderBottom: `1px solid ${T.line}`, fontSize: 12 };
+  const head = { ...cell, color: T.dim, fontSize: 10, fontWeight: 800, textTransform: "uppercase" };
+  return (
+    <div style={{ marginBottom: 22 }}>
+      <SectionHeading title="Por partes y total" />
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <thead><tr>
+          <th style={{ ...head, textAlign: "left" }}>Estadística</th>
+          {r.halves.map((h) => <th key={h} style={head}>{halfName(h)}</th>)}
+          <th style={{ ...head, color: T.accent }}>Total</th>
+          {showDiff && <th style={head}>2ª − 1ª</th>}
+        </tr></thead>
+        <tbody>
+          {r.rows.map((x) => {
+            const d = diff21(x, r.hasHalves);
+            return (
+              <tr key={x.key}>
+                <td style={{ ...cell, textAlign: "left", fontStyle: x.derived ? "italic" : "normal" }}>{x.label}</td>
+                {r.halves.map((h) => <td key={h} style={cell}>{r.hasHalves ? fmt(x, x.per[h]) : "—"}</td>)}
+                <td style={{ ...cell, fontWeight: 800, fontSize: 14, color: T.text }}>{fmt(x, x.total)}</td>
+                {showDiff && <td style={{ ...cell, color: T.dim }}>{d === null ? "—" : `${d > 0 ? "+" : ""}${x.pct ? `${Math.round(d)} pp` : d}`}</td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {r.checks.length > 0 && <div style={{ fontSize: 11, color: T.warning, marginTop: 6 }}>⚠ Revisar: {r.checks.join(" · ")}</div>}
+    </div>
+  );
+}
+
 /* Resumen en tres bloques: 1ª parte, 2ª parte y total del partido. Cada parte
    lleva su propio marcador y sus goles, que es como se lee un partido de
    fútbol sala: casi siempre importa en qué mitad pasó cada cosa. */
@@ -39,6 +77,11 @@ export function SummaryModal({ players, stats, statsByHalf, goalEvents, discipli
           <div className="display" style={{ fontSize: 17, fontWeight: 600 }}>Resumen del partido</div>
           <button onClick={onClose} style={iconBtnSm} aria-label="Cerrar"><X size={16} /></button>
         </div>
+
+        <ResumenPartesTable match={{
+          halves: halves.map((h) => ({ half: h, players: Object.values(statsByHalf[h] || {}) })),
+          players: Object.values(stats), goalEvents,
+        }} />
 
         {halves.map((h) => {
           const goalsThisHalf = (goalEvents || []).filter((ev) => Number(ev.half) === h);

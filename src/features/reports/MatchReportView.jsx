@@ -3,6 +3,7 @@ import { T, PAPER, alpha } from "../../theme/theme.js";
 import { useState } from "react";
 import { downloadMatchDataJson } from "../../reports/matchReport.js";
 import { exportReportToPdf } from "../../reports/pdf.js";
+import { InformeInteractivo } from "./InformeInteractivo.jsx";
 // Muestra el informe a pantalla completa DENTRO de la propia app -- una PWA
 // instalada (sin barra de pestañas) no puede fiarse de window.open(): en
 // modo standalone, la mayoría de navegadores lo ignoran o lo bloquean sin
@@ -13,6 +14,7 @@ import { exportReportToPdf } from "../../reports/pdf.js";
 // no deja guardar como PDF de forma sencilla.
 export function MatchReportView({ html, title, fileName, matchData, teamName, onExportError, onClose }) {
   const [exporting, setExporting] = useState(false);
+  const [explorando, setExplorando] = useState(false);
   const handleExportPdf = async () => {
     if (exporting) return;
     setExporting(true);
@@ -42,6 +44,9 @@ export function MatchReportView({ html, title, fileName, matchData, teamName, on
       <div className="report-toolbar" style={{ position: "sticky", top: 0, zIndex: 1, background: T.bg, color: T.text, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, fontFamily: "Arial, Helvetica, sans-serif" }}>
         <span style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
         <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+          {matchData && (
+            <button onClick={() => setExplorando((v) => !v)} title="Filtrar por periodo, jugador o quinteto, comparar y ver gráficos" style={{ background: explorando ? T.text : "transparent", color: explorando ? T.bg : T.text, border: `1px solid ${alpha(T.white, 0.35)}`, borderRadius: 6, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{explorando ? "Ver informe" : "Explorar datos"}</button>
+          )}
           <button onClick={handleExportPdf} disabled={exporting} style={{ background: T.accent, color: T.ink, border: "none", borderRadius: 6, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: exporting ? "default" : "pointer", opacity: exporting ? 0.7 : 1 }}>{exporting ? "Generando…" : "Exportar a PDF"}</button>
           {matchData && (
             <button onClick={handleDownloadJson} title="Datos del partido en JSON, para usarlos en otras herramientas" style={{ background: "transparent", color: T.text, border: `1px solid ${alpha(T.white, 0.35)}`, borderRadius: 6, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Descargar datos (JSON)</button>
@@ -50,7 +55,7 @@ export function MatchReportView({ html, title, fileName, matchData, teamName, on
           <button onClick={onClose} style={{ background: "transparent", color: T.text, border: `1px solid ${alpha(T.white, 0.35)}`, borderRadius: 6, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Cerrar</button>
         </div>
       </div>
-      <div dangerouslySetInnerHTML={{ __html: html }} />
+      {explorando && matchData ? <InformeInteractivo match={matchData} /> : <div dangerouslySetInnerHTML={{ __html: html }} />}
     </div>
   );
 }
