@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   matchMetrics, trend, dangerousTurnovers, recoveryToShot, zoneEfficiency, concededBreakdown, stintProfile,
-  loadWindows, minutesShare, disciplineTable, playerSeasons, goalkeeperRows, dataHealth, compareWithActa,
+  loadWindows, minutesShare, disciplineTable, playerSeasons, goalkeeperRows, goalkeeperSeason, dataHealth, compareWithActa,
   evaluateObjectives, keyFacts, matchDurationSeconds, isOwnHalfZone,
 } from "../src/domain/insights.js";
 import { ALL as FIXTURES } from "./fixtures/partidos.js";
@@ -254,4 +254,16 @@ test("portería en 9 zonas: tiros a puerta y goles de cada lado", () => {
   assert.deepEqual(f, { "b-der": { shots: 1, goals: 1 } });
   assert.deepEqual(goalMouthCounts([m], "against"), { "a-izq": { shots: 0, goals: 1 } });
   assert.deepEqual(goalMouthCounts([base()], "for"), {}, "sin datos, vacío");
+});
+
+test("goalkeeperSeason suma paradas y encajados de varios partidos", () => {
+  const a = base(); const b = base(); b.date = "2026-10-17T18:00:00.000Z";
+  const gk = goalkeeperSeason([a, b]);
+  assert.equal(gk.length, 1);
+  assert.equal(gk[0].matches, 2);
+  assert.equal(gk[0].saves, 12);
+  assert.equal(gk[0].conceded, 2 * goalkeeperRows(a)[0].conceded);
+  assert.equal(gk[0].savePct, 12 / (12 + gk[0].conceded));
+  assert.equal(gk[0].distPct, 0.75);
+  assert.deepEqual(goalkeeperSeason([]), []);
 });

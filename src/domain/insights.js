@@ -329,6 +329,26 @@ export function goalkeeperRows(m) {
   });
 }
 
+/* Portero en la temporada: suma de goalkeeperRows por portero. Los partidos
+ * antiguos sin acciones de portero cuentan 0 (no se pueden reconstruir). */
+export function goalkeeperSeason(matches) {
+  const by = new Map();
+  [...matches].sort((a, b) => new Date(a.date) - new Date(b.date)).forEach((m) => goalkeeperRows(m).forEach((g) => {
+    const k = `${String(g.name).trim().toLowerCase()}#${g.number}`;
+    const e = by.get(k) || { name: g.name, number: g.number, matches: 0, seconds: 0, saves: 0, conceded: 0, oneVsOne: 0, interceptions: 0, distOk: 0, distBad: 0, last: [] };
+    e.matches += 1; e.seconds += g.seconds; e.saves += g.saves; e.conceded += g.conceded;
+    e.oneVsOne += g.oneVsOne; e.interceptions += g.interceptions; e.distOk += g.distOk; e.distBad += g.distBad;
+    e.last.push({ date: m.date, rival: m.rivalName, saves: g.saves, conceded: g.conceded, savePct: g.savePct });
+    by.set(k, e);
+  }));
+  return [...by.values()].map((e) => ({
+    ...e, last: e.last.slice(-5),
+    savePct: e.saves + e.conceded ? e.saves / (e.saves + e.conceded) : null,
+    distPct: e.distOk + e.distBad ? e.distOk / (e.distOk + e.distBad) : null,
+    concededPer40: e.seconds >= 1200 ? (e.conceded / e.seconds) * 2400 : null,
+  })).sort((a, b) => b.seconds - a.seconds);
+}
+
 /* ---------- Anotador: calidad del dato ---------- */
 
 export function dataHealth(m) {
