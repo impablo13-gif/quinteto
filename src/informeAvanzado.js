@@ -113,11 +113,47 @@ export function cargasYBanquillo(m) {
 }
 
 /* Faltas por parte (solo contadores: no hay minuto de las faltas del rival). */
-export const LIMITE_FALTAS = 6; // por defecto; el partido guardado no incluye la regla del equipo
+export const LIMITE_FALTAS = 5; // con 5 acumuladas ya hay "bonus": la 6ª falta de la parte es doble penalti (10 m)
 export function faltasPorParte(m) {
   const halves = [...new Set([...Object.keys(m.teamFouls || {}), ...Object.keys(m.rivalTeamFouls || {})].map(Number).filter((h) => h > 0))].sort((a, b) => a - b);
   return halves.map((h) => ({ parte: h, nuestras: n((m.teamFouls || {})[h]), rival: n((m.rivalTeamFouls || {})[h]),
     nosotrosLimite: n((m.teamFouls || {})[h]) >= LIMITE_FALTAS, rivalLimite: n((m.rivalTeamFouls || {})[h]) >= LIMITE_FALTAS }));
+}
+
+/* Faltas de equipo con minuto (solo partidos con foulEvents): cuando se llega al limite y que pasa hasta el final de la parte. */
+export function faltasEnElTiempo(m) {
+  const evs = m.foulEvents || [];
+  const goals = (m.goalEvents || []).filter((g) => typeof g.remaining === "number");
+  const rows = [];
+  ["rival", "us"].forEach((side) => {
+    new Set(evs.filter((e) => e.side === side).map((e) => e.half)).forEach((h) => {
+      const list = evs.filter((e) => e.side === side && e.half === h).sort((a, b) => b.remaining - a.remaining);
+      if (list.length < LIMITE_FALTAS) return;
+      const lim = list[LIMITE_FALTAS - 1];
+      const after = goals.filter((g) => Number(g.half) === h && g.remaining <= lim.remaining);
+      rows.push({ side, half: h, segundosHastaFinal: lim.remaining, faltasTrasLimite: list.length - LIMITE_FALTAS,
+        gf: after.filter((g) => g.type === "for").length, ga: after.filter((g) => g.type === "against").length,
+        dobles: after.filter((g) => g.type === (side === "rival" ? "for" : "against") && /10M/.test(g.phase || "")).length });
+    });
+  });
+  return { tieneMinutos: evs.length > 0, rows };
+}
+
+/* Superioridad por expulsion del rival (2' o hasta marcar). */
+export function superioridadRival(m) {
+  const ex = m.rivalExpulsionEvents || [];
+  const goals = (m.goalEvents || []).filter((g) => typeof g.remaining === "number");
+  let seconds = 0, gf = 0, ga = 0, resueltas = 0;
+  ex.forEach((e) => {
+    const inWin = goals.filter((g) => Number(g.half) === Number(e.half) && g.remaining <= e.remaining && e.remaining - g.remaining <= 120).sort((a, b) => b.remaining - a.remaining);
+    const first = inWin.find((g) => g.type === "for");
+    const end = first ? first.remaining : Math.max(0, e.remaining - 120);
+    seconds += e.remaining - Math.max(0, end);
+    const upto = inWin.filter((g) => g.remaining >= end);
+    gf += upto.filter((g) => g.type === "for").length; ga += upto.filter((g) => g.type === "against").length;
+    if (first) resueltas += 1;
+  });
+  return { n: ex.length, seconds, gf, ga, resueltas };
 }
 
 /* Situaciones numericas. Fases especiales: goles anotados con esa fase.
@@ -187,6 +223,8 @@ export function contextoInforme(m, others = []) {
     goles_y_asistencias_por_dorsal: crucePlayerFase([m]).slice(0, 10).map((p) => ({ jugador: dorsal(p), goles: p.goles, asistencias: p.asistencias, fases: p.fases })),
     carga_y_banquillo: cargasYBanquillo(m).rows.slice(0, 14).map((r) => ({ jugador: dorsal(r), minutos_jugados: Math.round(r.played / 6) / 10, minutos_fuera: Math.round(r.bench / 6) / 10, racha_maxima_seg: r.longest })),
     faltas_por_parte: faltasPorParte(m),
+    faltas_en_el_tiempo: faltasEnElTiempo(m),
+    superioridad_por_expulsion_rival: superioridadRival(m),
     situaciones_numericas: situacionesNumericas(m),
     fiabilidad_datos: fiabilidad(m),
     definiciones: GLOSARIO,

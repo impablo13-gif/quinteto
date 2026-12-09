@@ -82,3 +82,26 @@ test("tendencia entre temporadas: agrupa por temporada y compara las dos ultimas
   assert.equal(t.pequena, true);
   assert.equal(tendenciaTemporadas([a]).rows[0].delta, null);
 });
+
+import { faltasEnElTiempo, superioridadRival } from "../src/informeAvanzado.js";
+
+test("faltas con minuto: el rival llega a 5 y se mide lo que pasa despues", () => {
+  const ev = [1100, 1000, 900, 800, 700, 600, 500].map((remaining, i) => ({ id: "f" + i, side: "rival", half: 1, remaining }));
+  const r = faltasEnElTiempo({ foulEvents: ev, goalEvents: [
+    { type: "for", half: 1, remaining: 800, phase: "ABP" },
+    { type: "for", half: 1, remaining: 650, phase: "10M (Doble penalti)" },
+    { type: "against", half: 1, remaining: 300 },
+  ] });
+  assert.equal(r.tieneMinutos, true);
+  assert.deepEqual(r.rows[0], { side: "rival", half: 1, segundosHastaFinal: 700, faltasTrasLimite: 2, gf: 1, ga: 1, dobles: 1 });
+  assert.equal(faltasEnElTiempo({ foulEvents: ev.slice(0, 4) }).rows.length, 0);
+  assert.equal(faltasEnElTiempo({}).tieneMinutos, false);
+});
+
+test("superioridad por expulsion rival: dura 2' o hasta marcar", () => {
+  const s = superioridadRival({ rivalExpulsionEvents: [{ id: "x", half: 1, remaining: 900 }], goalEvents: [
+    { type: "against", half: 1, remaining: 880 }, { type: "for", half: 1, remaining: 840 }, { type: "against", half: 1, remaining: 800 },
+  ] });
+  assert.deepEqual(s, { n: 1, seconds: 60, gf: 1, ga: 1, resueltas: 1 });
+  assert.equal(superioridadRival({}).n, 0);
+});

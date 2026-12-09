@@ -59,6 +59,11 @@ export function useAppController() {
   // también se pueden ajustar a mano.
   const [teamFouls, setTeamFouls] = useState({});
   const [rivalTeamFouls, setRivalTeamFouls] = useState({});
+  // Minuto de cada falta de equipo (nuestra o del rival) y de cada expulsion rival. Se deducen de los
+  // contadores, asi cubren faltas manuales, automaticas y deshacer sin tocar cada sitio.
+  const [foulEvents, setFoulEvents] = useState([]); // { id, side: "us" | "rival", half, remaining }
+  const [rivalExpulsionEvents, setRivalExpulsionEvents] = useState([]); // { id, half, remaining }
+  const prevFoulsRef = useRef({ us: {}, rival: {} });
   const [statPlayer, setStatPlayer] = useState(null);
   const [lastEvent, setLastEvent] = useState(null);
   const [savedMatches, setSavedMatches] = useState([]);
@@ -400,7 +405,7 @@ export function useAppController() {
           seconds, half, halfLength, overtimeLength, rivalName, rivalScore, rivalCrest, venue, competition, matchStartTime,
           teamFouls, rivalTeamFouls, onCourt, convocados, goalEvents, disciplineEvents, zonedEvents, statsByHalf,
           rotations, openStints: [...stintsRef.current.entries()], chosenGoalkeeperId, shortHandedRestrictions,
-          rivalShortHandedRestrictions, timeouts,
+          rivalShortHandedRestrictions, timeouts, foulEvents, rivalExpulsionEvents,
         }
       : null,
     training: trainingInProgress
@@ -413,6 +418,27 @@ export function useAppController() {
   // y un guardado automatico ahi dejaria un borrador falso.
   const autosaveSuspended = useRef(false);
   const [saveStatus, setSaveStatus] = useState(null); // "HH:MM" del ultimo guardado correcto, o "error"
+
+  useEffect(() => {
+    const prev = prevFoulsRef.current, next = { us: teamFouls, rival: rivalTeamFouls };
+    prevFoulsRef.current = next;
+    setFoulEvents((evs) => {
+      let out = evs;
+      ["us", "rival"].forEach((side) => {
+        new Set([...Object.keys(prev[side]), ...Object.keys(next[side])]).forEach((hk) => {
+          const h = Number(hk), d = (next[side][hk] || 0) - (prev[side][hk] || 0);
+          if (d > 0) {
+            const rem = Math.max(0, halfMinutesFor(h, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
+            out = [...out, ...Array.from({ length: d }, (_, i) => ({ id: "ff-" + Date.now() + "-" + side + "-" + h + "-" + i, side, half: h, remaining: rem }))];
+          } else if (d < 0) {
+            let k = -d;
+            out = [...out].reverse().filter((e) => (e.side === side && e.half === h && k > 0 ? (k--, false) : true)).reverse();
+          }
+        });
+      });
+      return out;
+    });
+  }, [teamFouls, rivalTeamFouls]);
 
   const saveDraftNow = useCallback(async () => {
     if (autosaveSuspended.current) return;
@@ -685,6 +711,9 @@ export function useAppController() {
     setVenue(d.venue || "");
     setCompetition(d.competition || "");
     setMatchStartTime(d.matchStartTime || null);
+    prevFoulsRef.current = { us: d.teamFouls || {}, rival: d.rivalTeamFouls || {} }; // antes de los contadores: no son faltas nuevas
+    setFoulEvents(Array.isArray(d.foulEvents) ? d.foulEvents : []);
+    setRivalExpulsionEvents(Array.isArray(d.rivalExpulsionEvents) ? d.rivalExpulsionEvents : []);
     setTeamFouls(d.teamFouls || {});
     setRivalTeamFouls(d.rivalTeamFouls || {});
     setConvocados(d.convocados || null);
@@ -1006,6 +1035,7 @@ export function useAppController() {
     }
     if (entry.kind === "rivalExp") {
       setRivalShortHandedRestrictions((prev) => prev.filter((r) => r.id !== entry.id));
+      setRivalExpulsionEvents((prev) => prev.filter((r) => r.id !== entry.id));
       showToast("Expulsión del rival cancelada");
       return;
     }
@@ -1323,6 +1353,7 @@ export function useAppController() {
     const remainingNow = Math.max(0, halfMinutesFor(h, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
     const id = `rexp-${Date.now()}`;
     setRivalShortHandedRestrictions((prev) => [...prev, { id, half: h, startRemaining: remainingNow }]);
+    setRivalExpulsionEvents((prev) => [...prev, { id, half: h, remaining: remainingNow }]);
     setLastGoalEvent(null);
     setLastEvent({ rivalExpId: id });
     pushUndo({ kind: "rivalExp", id });
@@ -1458,7 +1489,7 @@ export function useAppController() {
     setLastEvent(null);
     setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setUndoStack([]);
     setShortHandedRestrictions([]);
-    setRivalShortHandedRestrictions([]);
+    setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocados(null);
     clearMatchDraft(activeTeamId);
   };
@@ -1503,7 +1534,7 @@ export function useAppController() {
     setLastEvent(null);
     setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setUndoStack([]);
     setShortHandedRestrictions([]);
-    setRivalShortHandedRestrictions([]);
+    setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocatoriaMode(null);
     setView("partido");
   };
@@ -1524,6 +1555,7 @@ export function useAppController() {
     }));
     const record = {
       date: new Date().toISOString(), rivalName, teamGoals, rivalScore, teamFouls, rivalTeamFouls, halfLength, venue, startTime: matchStartTime,
+      ...(foulEvents.length ? { foulEvents } : {}), ...(rivalExpulsionEvents.length ? { rivalExpulsionEvents } : {}), // additive: minuto de cada falta de equipo y expulsion rival
       // additive: solo si la prórroga no es la de siempre (3'), para no cambiar los partidos de antes
       ...(overtimeLength !== OT_HALF_MIN ? { overtimeLength } : {}),
       ...(competition.trim() ? { competition: competition.trim() } : {}), // additive: el informe ya la usaba
@@ -1629,7 +1661,7 @@ export function useAppController() {
     setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setUndoStack([]);
     setChosenGoalkeeperId(null);
     setShortHandedRestrictions([]);
-    setRivalShortHandedRestrictions([]);
+    setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setTrainingSeconds(0);
     setLoading(true);
     setActiveTeamId(id);

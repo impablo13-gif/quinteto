@@ -750,6 +750,7 @@ export function buildMatchJsonPayload(match, teamName) {
       timeouts: match.timeouts || [],
       teamFouls: match.teamFouls || {},
       rivalTeamFouls: match.rivalTeamFouls || {},
+      ...(match.foulEvents ? { foulEvents: match.foulEvents } : {}), ...(match.rivalExpulsionEvents ? { rivalExpulsionEvents: match.rivalExpulsionEvents } : {}),
       reportGeneratedAt: match.reportGeneratedAt || new Date().toISOString(),
     },
   };

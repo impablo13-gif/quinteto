@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { T } from "../../theme/theme.js";
 import { fmtMetric, keyFacts } from "../../domain/insights.js";
-import { GLOSARIO, LIMITE_FALTAS, cargasYBanquillo, contextoInforme, contextoMetricas, crucePlayerFase, faltasPorParte, situacionesNumericas, fiabilidad, golesTrasGol, rendimientoPorMarcador } from "../../informeAvanzado.js";
+import { GLOSARIO, LIMITE_FALTAS, cargasYBanquillo, faltasEnElTiempo, superioridadRival, contextoInforme, contextoMetricas, crucePlayerFase, faltasPorParte, situacionesNumericas, fiabilidad, golesTrasGol, rendimientoPorMarcador } from "../../informeAvanzado.js";
 import { ConsultaIA } from "../history/ConsultaIA.jsx";
 
 const th = { textAlign: "right", padding: "4px 6px", fontSize: 10, color: T.dim, fontWeight: 700 };
@@ -22,6 +22,8 @@ export function AnalisisAmpliado({ match, historial = [] }) {
   const carga = useMemo(() => cargasYBanquillo(match), [match]);
   const faltas = useMemo(() => faltasPorParte(match), [match]);
   const sit = useMemo(() => situacionesNumericas(match), [match]);
+  const fT = useMemo(() => faltasEnElTiempo(match), [match]);
+  const sup = useMemo(() => superioridadRival(match), [match]);
   const hechos = useMemo(() => keyFacts(match, historial, 3), [match, historial]);
   const contexto = useMemo(() => contextoInforme(match, historial), [match, historial]);
   const n = ctx[0] ? ctx[0].n : 0;
@@ -98,14 +100,20 @@ export function AnalisisAmpliado({ match, historial = [] }) {
           <div key={f.parte} style={{ fontSize: 12, padding: "2px 0" }}>
             {f.parte <= 2 ? `${f.parte}ª parte` : `Prórroga ${f.parte - 2}`}: nuestras {f.nuestras}{f.nosotrosLimite ? " (límite alcanzado)" : ""} · rival {f.rival}{f.rivalLimite ? " (límite alcanzado)" : ""}
           </div>)) : <div style={{ fontSize: 12 }}>Sin faltas de equipo registradas.</div>}
-        <div style={note}>Límite de faltas: {LIMITE_FALTAS} (valor por defecto). Solo hay contadores por parte: no se sabe en qué minuto el rival llegó al límite, así que no se puede medir qué pasó después.</div>
+        <div style={note}>Con {LIMITE_FALTAS} faltas acumuladas en la parte, la siguiente es doble penalti (10 m).</div>
+        {fT.rows.map((r) => (
+          <div key={r.side + r.half} style={{ fontSize: 12, marginTop: 4 }}>
+            {r.side === "rival" ? "El rival" : "Nosotros"} llegó a {LIMITE_FALTAS} faltas en la {r.half <= 2 ? r.half + "ª parte" : "prórroga " + (r.half - 2)} con {mins(r.segundosHastaFinal)} por jugar: desde ahí, {r.gf} gol(es) a favor y {r.ga} en contra; faltas posteriores: {r.faltasTrasLimite}; goles de doble penalti: {r.dobles}.
+          </div>))}
+        {!fT.tieneMinutos && <div style={note}>Este partido no tiene el minuto de las faltas (se registra desde la versión nueva): solo hay contadores por parte.</div>}
+        {sup.n > 0 && <div style={{ fontSize: 12, marginTop: 4 }}>Superioridad por expulsión del rival: {sup.n} vez/veces, {mins(sup.seconds)} en total; {sup.gf} gol(es) a favor y {sup.ga} en contra; resuelta con gol {sup.resueltas}.</div>}
         <div style={{ fontSize: 12, marginTop: 8 }}>
           {sit.fases.length ? sit.fases.map((x) => `${x.fase}: ${x.favor} a favor, ${x.contra} en contra`).join(" · ") : "Sin goles en ABP, 5x4 ni otras situaciones especiales."}
         </div>
         <div style={{ fontSize: 12, marginTop: 4 }}>
           Rojas propias: {sit.rojasPropias}{sit.rojasPropias ? `; goles en contra en los 2 min siguientes: ${sit.golesContraEn2minTrasRoja} (estimado)` : ""}.
         </div>
-        <div style={note}>La superioridad por expulsión del rival no se guarda en el partido, así que no puede analizarse.</div>
+        {sup.n === 0 && <div style={note}>Sin expulsiones del rival registradas (se anotan desde la versión nueva con «Expulsión rival»).</div>}
       </section>
 
       <section style={card} aria-label="Fiabilidad de los datos">
