@@ -3,6 +3,7 @@
  * moviendo el código tal cual y en el mismo orden (fase 6). App.jsx queda
  * solo con lo que se pinta. Partirlo por dominios (partido, entrenamiento,
  * equipos) es el siguiente paso de mantenimiento. */
+import { aPapelera } from "../papelera.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestPersistence, storage } from "../storage.js";
 import { appEvent } from "../brand/brand.js";
@@ -607,9 +608,9 @@ export function useAppController() {
   }, []);
 
   const deleteMatch = async (date) => {
-    try { await storage.del(`matches:${activeTeamId}:${date}`); } catch (e) {}
+    const movido = await aPapelera(storage, `matches:${activeTeamId}:${date}`).catch(() => false);
     setConfirmDeleteMatch(null);
-    showToast("Partido borrado");
+    showToast(movido ? "Partido movido a la papelera" : "No se pudo borrar el partido");
     loadHistoryFor(activeTeamId);
   };
 
@@ -1823,6 +1824,7 @@ export function useAppController() {
     currentRivalTeamFouls,
     currentTeamFouls,
     deleteMatch,
+    loadHistoryFor,
     discardMatchDraft,
     discardTrainingDraft,
     disciplineEvents,

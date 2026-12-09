@@ -5,6 +5,7 @@ import { T, ghostBtn } from "../../theme/theme.js";
 import { fmtMin } from "../../domain/match.js";
 import { Button, SectionHeader, Segmented } from "../../ui/kit.jsx";
 import { SavedMatchCard } from "./SavedMatchCard.jsx";
+import { Papelera } from "./Papelera.jsx";
 import { SeasonGoalStatsView } from "./SeasonGoalStatsView.jsx";
 import { SeasonAnalysisView } from "./SeasonAnalysisView.jsx";
 import { SeasonPlayersView } from "./SeasonPlayersView.jsx";
@@ -18,7 +19,7 @@ import { PhysicalView } from "./visiones/PhysicalView.jsx";
 import { GoalkeeperView } from "./visiones/GoalkeeperView.jsx";
 import { ScorerView } from "./visiones/ScorerView.jsx";
 import { ALL, NO_COMPETITION, filterMatches } from "../../domain/filters.js";
-export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, trainings, teamId, teamName, teamCrest, teamColors, rosterPlayers, subTab, onSubTabChange, onExport, onOpenBackup, onDeleteMatch, onCreateReport, onEditGoal, onNewTraining }) {
+export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, trainings, teamId, teamName, teamCrest, teamColors, rosterPlayers, subTab, onSubTabChange, onExport, onOpenBackup, onDeleteMatch, onRestoreMatch, onCreateReport, onEditGoal, onNewTraining }) {
   const [open, setOpen] = useState(null);
   // Temporada / competición / rival. Por defecto todo: se ve lo de siempre.
   const [filters, setFilters] = useState({ season: ALL, competition: ALL, rival: ALL });
@@ -89,6 +90,8 @@ export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, tr
           </div>
         )
       )}
+
+      {subTab === "partidos" && <Papelera teamId={teamId} matches={allMatches} onRestored={onRestoreMatch} />}
 
       {subTab === "entrenamientos" && (
         !trainings.length ? (

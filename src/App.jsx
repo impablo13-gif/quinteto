@@ -76,6 +76,7 @@ export default function App() {
     currentRivalTeamFouls,
     currentTeamFouls,
     deleteMatch,
+    loadHistoryFor,
     discardMatchDraft,
     discardTrainingDraft,
     disciplineEvents,
@@ -606,6 +607,7 @@ export default function App() {
             onExport={() => exportClubDataToExcel(savedMatches, savedTrainings, activeTeam.name)}
             onOpenBackup={() => setBackupOpen(true)}
             onDeleteMatch={setConfirmDeleteMatch}
+            onRestoreMatch={() => loadHistoryFor(activeTeamId)}
             onCreateReport={setReportMetaFor}
             onEditGoal={(match, event) => setEditingSavedGoal({ match, event })}
             onNewTraining={() => { resetTraining(); setView("entrenamiento"); }}
@@ -909,7 +911,7 @@ export default function App() {
             <div className="display" style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>¿Borrar este partido?</div>
             <div style={{ fontSize: 13, color: T.dim, marginBottom: 18 }}>
               {confirmDeleteMatch.rivalName || "Rival"} · {new Date(confirmDeleteMatch.date).toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" })}.
-              Se borrará del historial de {activeTeam.name}, junto con sus estadísticas y goles. <strong style={{ color: T.negative }}>No se puede deshacer.</strong>
+              Se borrará del historial de {activeTeam.name}, junto con sus estadísticas y goles. Podrás recuperarlo desde la Papelera, al final de la lista de partidos.
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={() => setConfirmDeleteMatch(null)} style={{ ...ghostBtn, flex: 1, justifyContent: "center" }}>Cancelar</button>
