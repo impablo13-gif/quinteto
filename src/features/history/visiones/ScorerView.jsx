@@ -14,6 +14,7 @@ import { Empty, MatchPicker, Section, Table, labelStyle, matchLabel, pickMatch, 
 const LEVEL = { verde: ["Bien", T.positive], ambar: ["Revisar", T.warning], rojo: ["Incompleto", T.negative] };
 const KEY_LABEL = { ...ZONED_LABEL, ...DISCIPLINE_LABEL };
 const ADDABLE = ["turnovers", "recoveries", "shotsOn", "shotsOff", "shotsPost", "fouls", "foulsReceived", "yellow", "red"];
+const ordenar = (l) => [...l].sort((a, b) => (a.half - b.half) || (b.remaining - a.remaining));
 const pct = (v) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 
 function Badge({ level }) {
@@ -36,6 +37,28 @@ export function ScorerView({ matches, onUpdateMatch }) {
   const health = work ? dataHealth(work) : null;
   const zoneOptions = [{ key: "", label: "Sin zona" }, ...PITCH_ZONES_FINE.map((z) => ({ key: z.key, label: z.label.replace("\n", " ") }))];
   const playerIdxOf = (ev) => players.findIndex((p) => (p.id && ev.playerId ? p.id === ev.playerId : p.name === ev.playerName && String(p.number) === String(ev.playerNumber)));
+  const [addT, setAddT] = useState({ kind: "rival", half: 1, mm: "", ss: "" });
+  const teamLists = { us: "foulEvents", rival: "foulEvents", exp: "rivalExpulsionEvents" };
+  const timeline = work ? [
+    ...(work.foulEvents || []).map((e) => ({ ...e, kind: e.side })),
+    ...(work.rivalExpulsionEvents || []).map((e) => ({ ...e, kind: "exp" })),
+  ].sort((a, b) => (a.half - b.half) || (b.remaining - a.remaining)) : [];
+  const KIND_LABEL = { us: "Falta nuestra", rival: "Falta del rival", exp: "Expulsión del rival" };
+  const patchTimeline = (ev, patch) => {
+    const list = teamLists[ev.kind];
+    setDraft({ ...work, [list]: ordenar((work[list] || []).map((e) => (e.id === ev.id ? { ...e, ...patch } : e))) });
+  };
+  const dropTimeline = (ev) => {
+    const list = teamLists[ev.kind];
+    setDraft({ ...work, [list]: (work[list] || []).filter((e) => e.id !== ev.id) });
+  };
+  const addTimeline = () => {
+    const max = halfMinutesFor(addT.half, Number(work.halfLength) || 20, work.overtimeLength) * 60;
+    const remaining = Math.min(max, (Number(addT.mm) || 0) * 60 + (Number(addT.ss) || 0));
+    const list = teamLists[addT.kind];
+    const ev = { id: `t${Date.now()}${Math.random().toString(36).slice(2, 6)}`, half: addT.half, remaining, ...(addT.kind === "exp" ? {} : { side: addT.kind }) };
+    setDraft({ ...work, [list]: ordenar([...(work[list] || []), ev]) });
+  };
   const actaCmp = work ? compareWithActa(work, acta) : [];
 
   return (
@@ -95,6 +118,39 @@ export function ScorerView({ matches, onUpdateMatch }) {
               const remaining = Math.min(max, (Number(add.mm) || 0) * 60 + (Number(add.ss) || 0));
               setDraft(addEvent(work, { key: add.key, player: players[add.playerIdx], half: add.half, remaining, zone: add.zone || null }));
             }}>Añadir</Button>
+          </div>
+
+          <div style={{ fontWeight: 700, fontSize: 13, marginTop: 16, marginBottom: 4 }}>Faltas de equipo y expulsiones del rival, con minuto</div>
+          <div style={{ fontSize: 11.5, color: T.dim, marginBottom: 8 }}>Sirven para saber cuándo se llegó a 5 faltas y cuánto duró la superioridad. Corregir aquí el minuto no cambia los contadores de faltas del partido.</div>
+          {!timeline.length ? <Empty>Sin faltas de equipo ni expulsiones con minuto en este partido.</Empty> : (
+            <div style={{ maxHeight: 260, overflowY: "auto", border: `1px solid ${T.line}`, borderRadius: 10 }}>
+              {timeline.map((ev) => {
+                const [mm, ss] = [Math.floor(ev.remaining / 60), ev.remaining % 60];
+                const setClock = (nm, ns) => patchTimeline(ev, { remaining: Math.max(0, Math.min(halfMinutesFor(ev.half, Number(work.halfLength) || 20, work.overtimeLength) * 60, nm * 60 + ns)) });
+                return (
+                  <div key={ev.id} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "6px 8px", borderTop: `1px solid ${T.line}`, fontSize: 12 }}>
+                    <span style={{ fontWeight: 600, minWidth: 130 }}>{KIND_LABEL[ev.kind] || ev.kind}</span>
+                    <select aria-label="Parte" value={ev.half} onChange={(e) => patchTimeline(ev, { half: Number(e.target.value) })} style={{ ...selectStyle, minHeight: 34, padding: "4px 6px" }}>{[1, 2, 3, 4].map((h) => <option key={h} value={h}>{halfLabel(h)}</option>)}</select>
+                    <input aria-label="Minutos" inputMode="numeric" value={mm} onChange={(e) => setClock(Number(e.target.value.replace(/D/g, "").slice(0, 2)) || 0, ss)} style={{ ...selectStyle, width: 48, minHeight: 34 }} />
+                    <input aria-label="Segundos" inputMode="numeric" value={ss} onChange={(e) => setClock(mm, Math.min(59, Number(e.target.value.replace(/D/g, "").slice(0, 2)) || 0))} style={{ ...selectStyle, width: 48, minHeight: 34 }} />
+                    <span style={{ color: T.dim }}>(tiempo que quedaba)</span>
+                    <button type="button" onClick={() => dropTimeline(ev)} aria-label="Borrar" style={{ marginLeft: "auto", width: 36, height: 36, borderRadius: 8, border: `1px solid ${T.line}`, background: "transparent", color: T.negative, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Trash2 size={14} /></button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-end", marginTop: 10 }}>
+            <label><span style={labelStyle}>Añadir</span>
+              <select value={addT.kind} onChange={(e) => setAddT({ ...addT, kind: e.target.value })} style={selectStyle}>{Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label><span style={labelStyle}>Parte</span>
+              <select value={addT.half} onChange={(e) => setAddT({ ...addT, half: Number(e.target.value) })} style={selectStyle}>{[1, 2, 3, 4].map((h) => <option key={h} value={h}>{halfLabel(h)}</option>)}</select></label>
+            <label><span style={labelStyle}>Reloj (mm:ss)</span>
+              <span style={{ display: "flex", gap: 4 }}>
+                <input aria-label="Minutos" inputMode="numeric" value={addT.mm} onChange={(e) => setAddT({ ...addT, mm: e.target.value.replace(/D/g, "").slice(0, 2) })} placeholder="mm" style={{ ...selectStyle, width: 48 }} />
+                <input aria-label="Segundos" inputMode="numeric" value={addT.ss} onChange={(e) => setAddT({ ...addT, ss: e.target.value.replace(/D/g, "").slice(0, 2) })} placeholder="ss" style={{ ...selectStyle, width: 48 }} />
+              </span></label>
+            <Button size="sm" variant="secondary" icon={Plus} onClick={addTimeline}>Añadir</Button>
           </div>
 
           <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
