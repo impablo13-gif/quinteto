@@ -93,6 +93,33 @@ export function GoalPhasePopover({ goalWizard, onPick, onClose }) {
   );
 }
 
+const RIVAL_RESULTS = [["out", "Fuera"], ["post", "Al palo"], ["save", "A puerta: parada"], ["goal", "A puerta: gol"]];
+
+// Ocasión del rival en dos toques: cómo acabó y de qué fase venía.
+export function RivalChancePopover({ chance, onResult, onPhase, onClose }) {
+  const result = RIVAL_RESULTS.find(([k]) => k === chance.result);
+  const btn = (color) => ({ background: "transparent", border: `1.5px solid ${color}`, color, borderRadius: 10, padding: "14px 10px", fontSize: 13, fontWeight: 700, cursor: "pointer" });
+  return (
+    <Overlay onClose={onClose} closeOnBackdrop={false}>
+      <div style={{ ...modalCard, maxWidth: 460 }} onClick={(e) => e.stopPropagation()} className="fadein">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <div>
+            <div style={{ fontSize: 11, color: T.dim }}>Ocasión rival{result ? ` · ${result[1]}` : ""}</div>
+            <div className="display" style={{ fontSize: 17, fontWeight: 600 }}>{result ? "¿De qué fase viene?" : "¿Cómo acabó?"}</div>
+          </div>
+          <button onClick={onClose} style={iconBtnSm} aria-label="Cerrar"><X size={16} /></button>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          {result
+            ? selectablePhases().map((ph) => <button key={ph.key} onClick={() => onPhase(ph.key)} style={btn(ph.color)}>{ph.label}</button>)
+            : RIVAL_RESULTS.map(([k, label]) => <button key={k} onClick={() => onResult(k)} style={btn(k === "goal" ? T.negative : T.warning)}>{label}</button>)}
+        </div>
+        {result && <div style={{ fontSize: 11, color: T.dim, marginTop: 12 }}>Si cierras, se anota sin fase.</div>}
+      </div>
+    </Overlay>
+  );
+}
+
 // Tras la fase, se pregunta quién dio la asistencia — con un botón dedicado
 // para "Sin asistencia" porque muchos goles no la llevan, y no debe hacer
 // falta un jugador de relleno para poder seguir.

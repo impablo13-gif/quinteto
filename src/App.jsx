@@ -20,7 +20,7 @@ import { TeamManagerModal } from "./features/home/TeamManagerModal.jsx";
 import { BackupModal } from "./features/backup/BackupModal.jsx";
 import { DraftRecoveryModal } from "./features/backup/DraftRecoveryModal.jsx";
 import { ClockAdjust, ClockDial, FoulsDots, PlayerCard, QuickActionBar, StatDrawer, TrainingPlayerCard } from "./live/controls.jsx";
-import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, ActionEditModal, GoalEditModal, GoalMouthPicker, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, SubstitutionPicker } from "./live/modals.jsx";
+import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, ActionEditModal, GoalEditModal, GoalMouthPicker, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, RivalChancePopover, SubstitutionPicker } from "./live/modals.jsx";
 import { SummaryModal } from "./live/SummaryModal.jsx";
 import { resumenCierre } from "./domain/avisosDirecto.js";
 import { HistoryView } from "./features/history/HistoryView.jsx";
@@ -141,7 +141,11 @@ export default function App() {
     pendingDrafts,
     players,
     registerRivalOwnGoal,
-    registerRivalShot,
+    armRivalChance,
+    pickRivalResult,
+    finishRivalChance,
+    rivalChance,
+    setRivalChance,
     registerTimeout,
     adjustClock,
     remaining,
@@ -421,7 +425,7 @@ export default function App() {
                       );
                     })}
                     <ClockAdjust onAdjust={adjustClock} />
-                    <button onClick={registerRivalShot} style={{ ...ghostBtn, minHeight: 40, borderColor: T.warning, color: T.warning, fontWeight: 700 }} title="Tiro del rival fuera, al palo o bloqueado. Las paradas del portero ya cuentan solas.">Tiro rival fuera</button>
+                    <button onClick={() => armRivalChance()} style={{ ...ghostBtn, minHeight: 40, borderColor: T.warning, color: T.warning, fontWeight: 700 }} title="Anota una ocasión del rival: cómo acabó y de qué fase venía">Ocasión rival</button>
                     <button onClick={armRivalExpulsion} style={{ ...ghostBtn, minHeight: 40, borderColor: T.negative, color: T.negative }}><AlertTriangle size={13} /> Expulsión rival</button>
                   </div>
                 </div>
@@ -633,6 +637,10 @@ export default function App() {
 
       {cardsPopoverOpen && (
         <CardsPopover onPick={armCardAction} onClose={() => setCardsPopoverOpen(false)} />
+      )}
+
+      {rivalChance && (
+        <RivalChancePopover chance={rivalChance} onResult={pickRivalResult} onPhase={finishRivalChance} onClose={() => (rivalChance.result ? finishRivalChance(null) : setRivalChance(null))} />
       )}
 
       {goalWizard && (goalWizard.type === "against" || goalWizard.authorId) && !goalWizard.phase && (

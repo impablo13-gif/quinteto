@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestPersistence, storage } from "../storage.js";
 import { appEvent } from "../brand/brand.js";
 import { DRAFT_VERSION, STAT_KEYS, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
-import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, PITCH_ZONE_LABEL, ZONED_KEYS } from "../domain/catalog.js";
+import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABEL, ZONED_KEYS } from "../domain/catalog.js";
 import { OT_HALF_MIN } from "../domain/match.js";
 import { applyConfig, normalizeConfig, isDefaultConfig } from "../domain/config.js";
 import { matchChecks } from "../domain/checks.js";
@@ -1337,36 +1337,45 @@ export function useAppController() {
     saveDraftNow();
   };
 
-  const newRivalShot = (saved) => {
+  // Ocasión del rival: el minuto se fija al abrir, no al terminar de elegir.
+  const [rivalChance, setRivalChance] = useState(null); // { half, remaining, result }
+  const armRivalChance = (result = null) => {
     const h = halfRef.current;
     const remainingNow = Math.max(0, halfMinutesFor(h, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
-    const shot = { id: `rs-${Date.now()}`, half: h, remaining: remainingNow, saved };
-    setRivalShots((prev) => [...prev, shot]);
-    return shot;
+    setPendingAction(null);
+    setRivalChance({ half: h, remaining: remainingNow, result });
   };
-
-  // Tiro del rival que no es parada ni gol (fuera, palo o bloqueado). Un toque.
-  const registerRivalShot = () => {
-    const shot = newRivalShot(false);
+  const pickRivalResult = (result) => {
+    // El gol usa su registro de siempre, que ya pide la fase.
+    if (result === "goal") { setRivalChance(null); armRivalGoal(); return; }
+    setRivalChance((c) => ({ ...c, result }));
+  };
+  const finishRivalChance = (phase) => {
+    const { half: h, remaining: rem, result } = rivalChance;
+    setRivalChance(null);
+    const shot = { id: `rs-${Date.now()}`, half: h, remaining: rem, result, phase, saved: result === "save" };
+    setRivalShots((prev) => [...prev, shot]);
+    const detail = [{ out: "Fuera", post: "Al palo", save: "Parada" }[result], phase && (GOAL_PHASES.find((p) => p.key === phase) || {}).label].filter(Boolean).join(" · ");
     setLastGoalEvent(null);
-    setLastEvent({ rivalShotId: shot.id });
-    pushUndo({ kind: "rivalShot", id: shot.id });
-    showToast("Tiro del rival anotado");
-    saveDraftNow();
+    if (result === "save" && keeperOnCourtId) {
+      bump(keeperOnCourtId, "saves", 1, h);
+      // Se cuelga del deshacer que acaba de crear bump().
+      setUndoStack((prev) => prev.map((u, i) => (i === prev.length - 1 ? { ...u, rivalShotId: shot.id } : u)));
+    } else {
+      setLastEvent({ rivalShotId: shot.id });
+      pushUndo({ kind: "rivalShot", id: shot.id, detail });
+    }
+    showToast(`Ocasión rival — ${detail}`);
   };
 
   const armStatAction = (key, label) => {
     setActionsPopoverOpen(false);
     if (GK_KEYS.has(key)) {
       if (!keeperOnCourtId) { showToast("No hay portero en pista"); return; }
+      // Una parada es una ocasión del rival: solo falta decir de qué fase viene.
+      if (key === "saves") { armRivalChance("save"); return; }
       const gk = players.find((p) => p.id === keeperOnCourtId);
       bump(keeperOnCourtId, key, 1);
-      if (key === "saves") {
-        const shot = newRivalShot(true);
-        // Se cuelga del deshacer que acaba de crear bump().
-        setUndoStack((prev) => prev.map((u, i) => (i === prev.length - 1 ? { ...u, rivalShotId: shot.id } : u)));
-        saveDraftNow();
-      }
       setLastGoalEvent(null);
       showToast(`${GK_ACTION_LABEL[key]} — ${gk ? gk.name : ""}`);
       return;
@@ -1922,7 +1931,11 @@ export function useAppController() {
     pendingDrafts,
     players,
     registerRivalOwnGoal,
-    registerRivalShot,
+    armRivalChance,
+    pickRivalResult,
+    finishRivalChance,
+    rivalChance,
+    setRivalChance,
     registerTimeout,
     adjustClock,
     remaining,
