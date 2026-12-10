@@ -64,6 +64,7 @@ export function useAppController() {
   // contadores, asi cubren faltas manuales, automaticas y deshacer sin tocar cada sitio.
   const [foulEvents, setFoulEvents] = useState([]); // { id, side: "us" | "rival", half, remaining }
   const [rivalExpulsionEvents, setRivalExpulsionEvents] = useState([]); // { id, half, remaining }
+  const [rivalShots, setRivalShots] = useState([]); // { id, half, remaining, saved } — tiros del rival que no son gol
   const prevFoulsRef = useRef({ us: {}, rival: {} });
   const [statPlayer, setStatPlayer] = useState(null);
   const [lastEvent, setLastEvent] = useState(null);
@@ -406,7 +407,7 @@ export function useAppController() {
           seconds, half, halfLength, overtimeLength, rivalName, rivalScore, rivalCrest, venue, competition, matchStartTime,
           teamFouls, rivalTeamFouls, onCourt, convocados, goalEvents, disciplineEvents, zonedEvents, statsByHalf,
           rotations, openStints: [...stintsRef.current.entries()], chosenGoalkeeperId, shortHandedRestrictions,
-          rivalShortHandedRestrictions, timeouts, foulEvents, rivalExpulsionEvents,
+          rivalShortHandedRestrictions, timeouts, foulEvents, rivalExpulsionEvents, rivalShots,
         }
       : null,
     training: trainingInProgress
@@ -722,6 +723,7 @@ export function useAppController() {
     setDisciplineEvents(d.disciplineEvents || []);
     setZonedEvents(d.zonedEvents || []);
     setTimeouts(Array.isArray(d.timeouts) ? d.timeouts : []);
+    setRivalShots(Array.isArray(d.rivalShots) ? d.rivalShots : []);
     setShortHandedRestrictions(d.shortHandedRestrictions || []);
     setRivalShortHandedRestrictions(d.rivalShortHandedRestrictions || []);
     setUndoStack([]);
@@ -1029,6 +1031,13 @@ export function useAppController() {
       showToast("Gol deshecho");
       return;
     }
+    if (entry.kind === "rivalShot") {
+      setRivalShots((prev) => prev.filter((s) => s.id !== entry.id));
+      showToast("Tiro rival deshecho");
+      return;
+    }
+    // Una parada deshecha se lleva también su tiro del rival.
+    if (entry.rivalShotId) setRivalShots((prev) => prev.filter((s) => s.id !== entry.rivalShotId));
     if (entry.kind === "timeout") {
       setTimeouts((prev) => prev.filter((t) => t.id !== entry.id));
       showToast("Tiempo muerto deshecho");
@@ -1328,12 +1337,36 @@ export function useAppController() {
     saveDraftNow();
   };
 
+  const newRivalShot = (saved) => {
+    const h = halfRef.current;
+    const remainingNow = Math.max(0, halfMinutesFor(h, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
+    const shot = { id: `rs-${Date.now()}`, half: h, remaining: remainingNow, saved };
+    setRivalShots((prev) => [...prev, shot]);
+    return shot;
+  };
+
+  // Tiro del rival que no es parada ni gol (fuera, palo o bloqueado). Un toque.
+  const registerRivalShot = () => {
+    const shot = newRivalShot(false);
+    setLastGoalEvent(null);
+    setLastEvent({ rivalShotId: shot.id });
+    pushUndo({ kind: "rivalShot", id: shot.id });
+    showToast("Tiro del rival anotado");
+    saveDraftNow();
+  };
+
   const armStatAction = (key, label) => {
     setActionsPopoverOpen(false);
     if (GK_KEYS.has(key)) {
       if (!keeperOnCourtId) { showToast("No hay portero en pista"); return; }
       const gk = players.find((p) => p.id === keeperOnCourtId);
       bump(keeperOnCourtId, key, 1);
+      if (key === "saves") {
+        const shot = newRivalShot(true);
+        // Se cuelga del deshacer que acaba de crear bump().
+        setUndoStack((prev) => prev.map((u, i) => (i === prev.length - 1 ? { ...u, rivalShotId: shot.id } : u)));
+        saveDraftNow();
+      }
       setLastGoalEvent(null);
       showToast(`${GK_ACTION_LABEL[key]} — ${gk ? gk.name : ""}`);
       return;
@@ -1488,7 +1521,7 @@ export function useAppController() {
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocados(null);
@@ -1533,7 +1566,7 @@ export function useAppController() {
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocatoriaMode(null);
@@ -1556,7 +1589,7 @@ export function useAppController() {
     }));
     const record = {
       date: new Date().toISOString(), rivalName, teamGoals, rivalScore, teamFouls, rivalTeamFouls, halfLength, venue, startTime: matchStartTime,
-      ...(foulEvents.length ? { foulEvents } : {}), ...(rivalExpulsionEvents.length ? { rivalExpulsionEvents } : {}), // additive: minuto de cada falta de equipo y expulsion rival
+      ...(foulEvents.length ? { foulEvents } : {}), ...(rivalExpulsionEvents.length ? { rivalExpulsionEvents } : {}), ...(rivalShots.length ? { rivalShots } : {}), // additive: minuto de cada falta de equipo y expulsion rival
       // additive: solo si la prórroga no es la de siempre (3'), para no cambiar los partidos de antes
       ...(overtimeLength !== OT_HALF_MIN ? { overtimeLength } : {}),
       ...(competition.trim() ? { competition: competition.trim() } : {}), // additive: el informe ya la usaba
@@ -1659,7 +1692,7 @@ export function useAppController() {
     setHalfLength(teamRules.halfMinutes); halfLenRef.current = teamRules.halfMinutes;
     setOvertimeLength(teamRules.overtimeHalfMinutes); otLenRef.current = teamRules.overtimeHalfMinutes;
     setLastEvent(null); setLastGoalEvent(null); setGoalEvents([]); setConvocados(null);
-    setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setUndoStack([]);
+    setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setChosenGoalkeeperId(null);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
@@ -1889,6 +1922,7 @@ export function useAppController() {
     pendingDrafts,
     players,
     registerRivalOwnGoal,
+    registerRivalShot,
     registerTimeout,
     adjustClock,
     remaining,

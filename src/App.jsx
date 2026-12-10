@@ -141,6 +141,7 @@ export default function App() {
     pendingDrafts,
     players,
     registerRivalOwnGoal,
+    registerRivalShot,
     registerTimeout,
     adjustClock,
     remaining,
@@ -420,6 +421,7 @@ export default function App() {
                       );
                     })}
                     <ClockAdjust onAdjust={adjustClock} />
+                    <button onClick={registerRivalShot} style={{ ...ghostBtn, minHeight: 40, borderColor: T.warning, color: T.warning, fontWeight: 700 }} title="Tiro del rival fuera, al palo o bloqueado. Las paradas del portero ya cuentan solas.">Tiro rival fuera</button>
                     <button onClick={armRivalExpulsion} style={{ ...ghostBtn, minHeight: 40, borderColor: T.negative, color: T.negative }}><AlertTriangle size={13} /> Expulsión rival</button>
                   </div>
                 </div>
