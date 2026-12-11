@@ -10,7 +10,7 @@ export const CONFIG_KEY = "ia:config";
 // Modelos por defecto: SIN verificar hoy; cambian con frecuencia, por eso el campo es editable.
 export const PROVEEDORES = {
   gemini: {
-    nombre: "Google Gemini (AI Studio)", modelo: "gemini-2.5-flash",
+    nombre: "Google Gemini (AI Studio)", modelo: "gemini-3.8-flash",
     req: (cfg, system, user) => ({
       url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,
       headers: { "Content-Type": "application/json", "x-goog-api-key": cfg.key },
@@ -40,7 +40,11 @@ export const PROVEEDORES = {
 
 export async function getConfig() {
   const r = await storage.get(CONFIG_KEY);
-  try { return r && r.value ? JSON.parse(r.value) : null; } catch { return null; }
+  try {
+    const c = r && r.value ? JSON.parse(r.value) : null;
+    // Google retiro gemini-2.5-flash (1-12-2026): se actualiza tambien lo ya guardado.
+    return c?.model === "gemini-2.5-flash" ? { ...c, model: PROVEEDORES.gemini.modelo } : c;
+  } catch { return null; }
 }
 export const saveConfig = (cfg) => storage.set(CONFIG_KEY, JSON.stringify(cfg));
 export const clearConfig = () => storage.del(CONFIG_KEY);
