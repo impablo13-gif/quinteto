@@ -1,7 +1,7 @@
 /* Componente raiz: solo lo que se pinta. El estado y la logica (equipos,
  * partido en directo, entrenamiento, historial, copias, actualizaciones)
  * viven en src/state/useAppController.jsx. */
-import { AlertTriangle, CheckCheck, Trophy, ChevronLeft, ChevronRight, ClipboardList, Clock3, Dumbbell, MapPin, Maximize2, Minimize2, Minus, Pause, Play, Plus, RotateCcw, Save, Trash2, Undo2, Users, X } from "lucide-react";
+import { AlertTriangle, CheckCheck, Trophy, ChevronLeft, ChevronRight, ClipboardList, Clock3, Dumbbell, MapPin, Maximize2, Minimize2, Minus, Pause, Play, Plus, RotateCcw, Save, Trash2, Sparkles, Undo2, Users, X } from "lucide-react";
 import { appEvent } from "./brand/brand.js";
 import { T, bigBtn, ghostBtn, iconBtnSm, modalCard, alpha } from "./theme/theme.js";
 import { FONTS } from "./brand/tokens.js";
@@ -855,6 +855,17 @@ export default function App() {
             </div>
           </div>
         </Overlay>
+      )}
+
+      {/* Asistente de IA siempre a mano; en directo se oculta para no tapar los controles del partido. */}
+      {view !== "partido" && view !== "entrenamiento" && (
+        <button
+          onClick={() => { setView("historial"); setHistorySubTab("analisis"); }}
+          aria-label="Abrir el asistente de IA" title="Asistente de IA"
+          style={{ position: "fixed", right: 16, bottom: `calc(84px + env(safe-area-inset-bottom, 0px))`, zIndex: 70, width: 52, height: 52, borderRadius: "50%", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", background: T.white, color: T.bg, boxShadow: `0 8px 24px ${alpha(T.ink, 0.5)}` }}
+        >
+          <Sparkles size={22} />
+        </button>
       )}
 
       {view === "partido" && (
