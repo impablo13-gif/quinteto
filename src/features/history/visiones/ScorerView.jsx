@@ -9,6 +9,7 @@ import { fmtClock, halfLabel, halfMinutesFor } from "../../../domain/match.js";
 import { DISCIPLINE_LABEL, ZONED_LABEL, PITCH_ZONES_FINE, PITCH_ZONE_LABEL } from "../../../domain/catalog.js";
 import { compareWithActa, dataHealth } from "../../../domain/insights.js";
 import { addEvent, deleteEvent, editableEvents, updateEvent } from "../../../domain/eventEdit.js";
+import { fixSavedHalf, savedHalfCut } from "../../../domain/halves.js";
 import { Empty, MatchPicker, Section, Table, labelStyle, matchLabel, pickMatch, selectStyle } from "./shared.jsx";
 
 const LEVEL = { verde: ["Bien", T.positive], ambar: ["Revisar", T.warning], rojo: ["Incompleto", T.negative] };
@@ -20,6 +21,38 @@ const pct = (v) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 function Badge({ level }) {
   const [txt, color] = LEVEL[level];
   return <span style={{ fontSize: 11, fontWeight: 800, color: T.ink, background: color, borderRadius: 6, padding: "2px 8px" }}>{txt}</span>;
+}
+
+/* Para partidos ya guardados en los que se empezó la 2ª parte sin querer. */
+function HalfFix({ match, onApply }) {
+  const info = savedHalfCut(match);
+  const [value, setValue] = useState(null); // { mm, ss } escrito a mano; null = lo propuesto
+  if (!info) return null;
+  const mm = value ? value.mm : String(Math.floor(info.max / 60));
+  const ss = value ? value.ss : String(info.max % 60);
+  const x = Math.min(info.max, (Number(mm) || 0) * 60 + (Number(ss) || 0));
+  const fixed = fixSavedHalf(match, x);
+  const secs = (mm_, h, id) => (((mm_.halves || []).find((d) => d.half === h) || { players: [] }).players.find((p) => p.id === id) || {}).seconds || 0;
+  const rows = (match.players || []).filter((p) => p.seconds > 0);
+  const input = (label, v, key) => (
+    <input aria-label={label} inputMode="numeric" value={v} onChange={(e) => setValue({ mm, ss, [key]: e.target.value.replace(/\D/g, "").slice(0, 2) })} style={{ ...selectStyle, width: 56 }} />
+  );
+  return (
+    <details style={{ marginBottom: 14, border: `1px solid ${T.line}`, borderRadius: 10, padding: "8px 10px" }}>
+      <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 13 }}>Corregir cambio de parte</summary>
+      <div style={{ fontSize: 12, color: T.dim, margin: "8px 0", lineHeight: 1.5 }}>
+        La 1ª parte se cerró quedando {fmtClock(info.len - info.cut)}. Si se empezó la 2ª sin querer, indica cuánto tiempo de lo anotado como 2ª (de {fmtClock(info.played2)} jugados) era todavía la 1ª.
+        Los totales no cambian: se reparten bien entre las dos partes. Lo anotado sin minuto (como las paradas) se queda en la 2ª salvo que pase entera. Si el reloj llegó a 00:00 antes del final real, ese tiempo no se registró.
+      </div>
+      <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8 }}>
+        {input("Minutos de 1ª", mm, "mm")}<span>:</span>{input("Segundos de 1ª", ss, "ss")}
+        <span style={{ fontSize: 11.5, color: T.dim }}>min:seg que pasan a la 1ª</span>
+      </div>
+      <Table head={["Jugador", "1ª ahora", "1ª corregida", "2ª ahora", "2ª corregida"]} rows={rows.map((p) => [p.name, fmtClock(secs(match, 1, p.id)), fmtClock(secs(fixed, 1, p.id)), fmtClock(secs(match, 2, p.id)), fmtClock(secs(fixed, 2, p.id))])} />
+      <Button size="sm" variant="secondary" disabled={!x} onClick={() => { onApply(fixed); setValue(null); }}>Aplicar corrección</Button>
+      <span style={{ fontSize: 11.5, color: T.dim, marginLeft: 8 }}>Después pulsa «Guardar cambios».</span>
+    </details>
+  );
 }
 
 export function ScorerView({ matches, onUpdateMatch }) {
@@ -73,6 +106,7 @@ export function ScorerView({ matches, onUpdateMatch }) {
       <Section title="Repaso de un partido">
         <MatchPicker matches={matches} value={m && m.date} onChange={setDate} />
         {!work ? <Empty>Sin partidos.</Empty> : <>
+          <HalfFix key={work.date} match={work} onApply={setDraft} />
           {health.checks.length > 0 && (
             <div style={{ marginBottom: 12 }}>
               {health.checks.map((c, i) => <div key={i} style={{ fontSize: 12.5, marginBottom: 4, color: c.level === "warn" ? T.warning : T.dim }}>{c.level === "warn" ? "Aviso: " : "Nota: "}{c.text}</div>)}

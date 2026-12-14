@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inferCut, mergeHalfBack } from "../src/domain/halves.js";
+import { fixSavedHalf, inferCut, mergeHalfBack, savedHalfCut } from "../src/domain/halves.js";
 
 // 1ª parte de 20' cortada sin querer en el minuto 15; 2 minutos anotados en la 2ª.
 const base = {
@@ -34,4 +34,35 @@ test("las rotaciones partidas por el cambio se vuelven a unir", () => {
 test("sin dato guardado, el corte sale de las rotaciones", () => {
   assert.equal(inferCut(base.rotations, 1, 1200), 900);
   assert.equal(inferCut([], 1, 1200), 0);
+});
+
+// Guardado: 1ª cerrada en el minuto 15; la "2ª" corrio 25-... 12 min: 5 eran de la 1ª.
+const row = (id, seconds, extra = {}) => ({ id, seconds, goals: 0, assists: 0, turnovers: 0, saves: 0, fouls: 0, ...extra });
+const saved = {
+  halfLength: 20,
+  players: [row("a", 1620, { goals: 1, turnovers: 1 })],
+  halves: [{ half: 1, players: [row("a", 900)] }, { half: 2, players: [row("a", 720, { goals: 1, turnovers: 1, saves: 2 })] }],
+  rotations: [
+    { id: "r1", playerId: "a", half: 1, startRemaining: 1200, endRemaining: 300, durationSeconds: 900 },
+    { id: "r2", playerId: "a", half: 2, startRemaining: 1200, endRemaining: 480, durationSeconds: 720 },
+  ],
+  goalEvents: [{ half: 2, type: "for", authorId: "a", remaining: 1100 }],
+  zonedEvents: [{ half: 2, key: "turnovers", playerId: "a", remaining: 600 }],
+  teamFouls: { 2: 1 }, foulEvents: [{ half: 2, side: "us", remaining: 1000 }],
+};
+
+test("partido guardado: se reparte bien entre partes sin tocar los totales", () => {
+  assert.deepEqual(savedHalfCut(saved), { len: 1200, cut: 900, played2: 720, max: 300 });
+  const f = fixSavedHalf(saved, 300);
+  assert.equal(f.halves[0].players[0].seconds, 1200);
+  assert.equal(f.halves[1].players[0].seconds, 420);
+  assert.equal(f.halves[0].players[0].goals, 1);
+  assert.equal(f.halves[1].players[0].turnovers, 1);
+  assert.equal(f.halves[1].players[0].saves, 2);
+  assert.deepEqual(f.goalEvents[0], { half: 1, type: "for", authorId: "a", remaining: 200 });
+  assert.equal(f.zonedEvents[0].remaining, 900);
+  assert.deepEqual(f.teamFouls, { 1: 1, 2: 0 });
+  assert.deepEqual(f.rotations.map((r) => [r.half, r.startRemaining, r.endRemaining]), [[1, 1200, 0], [2, 1200, 780]]);
+  assert.equal(f.players, saved.players);
+  assert.equal(savedHalfCut(f), null);
 });
