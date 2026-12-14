@@ -13,7 +13,7 @@ import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABE
 import { OT_HALF_MIN } from "../domain/match.js";
 import { applyConfig, normalizeConfig, isDefaultConfig } from "../domain/config.js";
 import { matchChecks } from "../domain/checks.js";
-import { avisosDirecto } from "../domain/avisosDirecto.js";
+import { avisosDirecto, avisosBanquillo } from "../domain/avisosDirecto.js";
 import { dateLabelOf, fileToDataUrl, isStandaloneApp, sanitizeFileName } from "../lib/files.js";
 import { exportSingleMatchToExcel } from "../reports/excel.js";
 import { buildMatchReportHtml, matchReportTitle } from "../reports/matchReport.js";
@@ -61,6 +61,9 @@ export function useAppController() {
   // también se pueden ajustar a mano.
   const [teamFouls, setTeamFouls] = useState({});
   const [rivalTeamFouls, setRivalTeamFouls] = useState({});
+  const entradasRef = useRef({ half: 1, base: {} });
+  const [avisosBanco, setAvisosBanco] = useState(() => localStorage.getItem("quinteto:avisos-banquillo") !== "no");
+  const toggleAvisosBanco = () => setAvisosBanco((v) => { localStorage.setItem("quinteto:avisos-banquillo", v ? "no" : "si"); return !v; });
   // Minuto de cada falta de equipo (nuestra o del rival) y de cada expulsion rival. Se deducen de los
   // contadores, asi cubren faltas manuales, automaticas y deshacer sin tocar cada sitio.
   const [foulEvents, setFoulEvents] = useState([]); // { id, side: "us" | "rival", half, remaining }
@@ -1775,7 +1778,21 @@ export function useAppController() {
   const halfProgress = remaining / totalHalfSeconds;
   const durationLocked = running || seconds > 0 || half > 1;
   // Avisos de comprobación al pedir finalizar (solo informan; no impiden guardar).
-  const liveAvisos = avisosDirecto({ running, idleSeconds, goalEvents, teamGoals, rivalScore });
+  // Segundos seguidos en pista: se anota lo que llevaba cada uno al entrar (se reinicia en cada parte).
+  const enPista = players.filter((p) => onCourt.includes(p.id));
+  const tramos = {};
+  if (entradasRef.current.half !== half) entradasRef.current = { half, base: {} };
+  const base = entradasRef.current.base;
+  Object.keys(base).forEach((id) => { if (!enPista.some((p) => String(p.id) === id)) delete base[id]; });
+  enPista.forEach((p) => {
+    const total = stats[p.id]?.seconds || 0;
+    if (base[p.id] == null || total < base[p.id]) base[p.id] = total;
+    tramos[p.id] = total - base[p.id];
+  });
+  const liveAvisos = [
+    ...avisosDirecto({ running, idleSeconds, goalEvents, teamGoals, rivalScore }),
+    ...(avisosBanco ? avisosBanquillo({ enPista, tramos, faltas: teamFouls[half] || 0, faltasRival: rivalTeamFouls[half] || 0, limiteDoble: teamConfig.rules.foulsForDoublePenalty, goalEvents }) : []),
+  ];
   const endChecks = confirmEnd ? matchChecks({ goalEvents, teamGoals, rivalScore, players, convocados, stats, statsByHalf, teamFouls }) : [];
   const onCourtCount = onCourt.length;
 
@@ -1880,6 +1897,8 @@ export function useAppController() {
     endChecks,
     saveStatus,
     liveAvisos,
+    avisosBanco,
+    toggleAvisosBanco,
     editTeamField,
     editingGoal,
     editingSavedGoal,

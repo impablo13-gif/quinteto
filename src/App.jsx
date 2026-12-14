@@ -87,6 +87,8 @@ export default function App() {
     endChecks,
     saveStatus,
     liveAvisos,
+    avisosBanco,
+    toggleAvisosBanco,
     editTeamField,
     editingGoal,
     editingSavedGoal,
@@ -307,6 +309,7 @@ export default function App() {
                     {liveAvisos.map((a) => <span key={a.key} style={{ fontSize: 12 }}><AlertTriangle size={12} aria-hidden="true" color={T.warning} style={{ marginRight: 6, verticalAlign: "-2px" }} />{a.text}</span>)}
                   </div>
                 )}
+                <button type="button" onClick={toggleAvisosBanco} aria-pressed={avisosBanco} style={{ background: "none", border: `1px solid ${T.warning}`, borderRadius: 8, color: T.text, font: "inherit", fontSize: 11, padding: "3px 8px", cursor: "pointer", opacity: avisosBanco ? 1 : 0.6 }}>Avisos de banquillo: {avisosBanco ? "sí" : "no"}</button>
                 {!isFullscreen && (
                   <>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Clock3 size={13} aria-hidden="true" />{matchStartTime ? `Inicio: ${matchStartTime}` : "Inicio: pendiente de empezar"}</span>

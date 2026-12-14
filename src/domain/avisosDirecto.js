@@ -18,6 +18,22 @@ export function avisosDirecto({ running, idleSeconds = 0, goalEvents = [], teamG
 }
 
 /* Resumen de «lo que tengo» para el cierre del partido. */
+/* Ayudante de banquillo (opcional): relevos, límite de faltas y cinco que está encajando. */
+export const STINT_SECONDS = 5 * 60; // más seguido que esto, propone relevo
+export function avisosBanquillo({ enPista = [], tramos = {}, faltas = 0, faltasRival = 0, limiteDoble = 6, goalEvents = [] } = {}) {
+  const out = [];
+  enPista.filter((p) => !p.isGK && (tramos[p.id] || 0) >= STINT_SECONDS)
+    .forEach((p) => out.push({ key: `tramo-${p.id}`, text: `${p.name} lleva ${Math.floor(tramos[p.id] / 60)} min seguidos.` }));
+  if (faltas === limiteDoble - 1) out.push({ key: "faltas", text: `Lleváis ${faltas} faltas: la siguiente es doble penalti.` });
+  if (faltasRival === limiteDoble - 1) out.push({ key: "faltas-rival", text: `El rival lleva ${faltasRival} faltas: la siguiente es doble penalti a favor.` });
+  if (enPista.length) {
+    const ids = enPista.map((p) => p.id).sort().join();
+    const encajados = goalEvents.filter((g) => g.type === "against" && (g.onCourt || []).map((p) => p.id).sort().join() === ids).length;
+    if (encajados >= 2) out.push({ key: "quinteto", text: `Este quinteto ya ha encajado ${encajados} goles.` });
+  }
+  return out;
+}
+
 export function resumenCierre({ players = [], stats = {}, teamGoals = 0, rivalScore = 0, goalEvents = [] } = {}) {
   const sum = (k) => players.reduce((s, p) => s + ((stats[p.id] && stats[p.id][k]) || 0), 0);
   const played = players.filter((p) => ((stats[p.id] && stats[p.id].seconds) || 0) > 0).length;

@@ -21,3 +21,12 @@ test("resumen de cierre suma estadisticas reales", () => {
   assert.equal(r["Tiros a puerta"], 3);
   assert.equal(r["Jugadores con minutos"], 1);
 });
+
+test("ayudante de banquillo: tramo largo, faltas al límite y quinteto que encaja", async () => {
+  const { avisosBanquillo, STINT_SECONDS } = await import("../src/domain/avisosDirecto.js");
+  const enPista = [{ id: "a", name: "Ana" }, { id: "g", name: "Gol", isGK: true }];
+  const gol = { type: "against", onCourt: [{ id: "g" }, { id: "a" }] };
+  const k = avisosBanquillo({ enPista, tramos: { a: STINT_SECONDS, g: 9999 }, faltas: 5, faltasRival: 2, goalEvents: [gol, gol] }).map((x) => x.key);
+  assert.deepEqual(k, ["tramo-a", "faltas", "quinteto"]);
+  assert.equal(avisosBanquillo().length, 0);
+});

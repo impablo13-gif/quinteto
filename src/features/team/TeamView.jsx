@@ -7,6 +7,7 @@ import { Button, Card, Eyebrow, SectionHeader } from "../../ui/kit.jsx";
 import { CrestAvatar } from "../../ui/common.jsx";
 import { RosterEditor } from "../roster/RosterEditor.jsx";
 import { AppMaintenance } from "./AppMaintenance.jsx";
+import { ClaveGemini } from "./ClaveGemini.jsx";
 import { ClubColors } from "./ClubColors.jsx";
 import { CuentaNube } from "./CuentaNube.jsx";
 import { TeamRules } from "./TeamRules.jsx";
@@ -45,6 +46,8 @@ export function TeamView({
             <Button size="sm" variant="ghost" icon={FileSpreadsheet} onClick={onExport} disabled={!hasHistory} title={hasHistory ? "Descarga todas las estadísticas" : "Disponible cuando haya datos guardados"}>Exportar a Excel</Button>
           </div>
         </Card>
+
+        <ClaveGemini />
 
         {cuenta && (
           <Card style={{ display: "flex", flexDirection: "column", gap: 12 }}>
