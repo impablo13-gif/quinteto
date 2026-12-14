@@ -7,7 +7,8 @@ import { aPapelera } from "../papelera.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestPersistence, storage } from "../storage.js";
 import { appEvent } from "../brand/brand.js";
-import { DRAFT_VERSION, STAT_KEYS, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
+import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
+import { inferCut, mergeHalfBack } from "../domain/halves.js";
 import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABEL, ZONED_KEYS } from "../domain/catalog.js";
 import { OT_HALF_MIN } from "../domain/match.js";
 import { applyConfig, normalizeConfig, isDefaultConfig } from "../domain/config.js";
@@ -31,9 +32,9 @@ export function useAppController() {
   // { 1: { jugadorId: stats }, 2: { ... } }. El total del partido se calcula
   // sumando las partes, mas abajo.
   const [statsByHalf, setStatsByHalf] = useState({});
-  // Foto del partido justo antes de pulsar "Empezar 2ª parte" (o prórroga), para
-  // poder deshacerlo si se pulsó sin querer. Solo en memoria.
-  const [halfUndo, setHalfUndo] = useState(null);
+  // Segundos jugados de cada parte al cambiar a la siguiente ({ parte: seg }),
+  // para poder volver atrás si se pulsó sin querer. Va en el borrador.
+  const [halfCuts, setHalfCuts] = useState({});
   // Tiempos muertos pedidos: { id, team: "for" | "against", half, remaining }.
   const [timeouts, setTimeouts] = useState([]);
   const [undoStack, setUndoStack] = useState([]); // registros que "Deshacer" puede quitar, del más antiguo al más reciente
@@ -407,7 +408,7 @@ export function useAppController() {
           seconds, half, halfLength, overtimeLength, rivalName, rivalScore, rivalCrest, venue, competition, matchStartTime,
           teamFouls, rivalTeamFouls, onCourt, convocados, goalEvents, disciplineEvents, zonedEvents, statsByHalf,
           rotations, openStints: [...stintsRef.current.entries()], chosenGoalkeeperId, shortHandedRestrictions,
-          rivalShortHandedRestrictions, timeouts, foulEvents, rivalExpulsionEvents, rivalShots,
+          rivalShortHandedRestrictions, timeouts, foulEvents, rivalExpulsionEvents, rivalShots, halfCuts,
         }
       : null,
     training: trainingInProgress
@@ -724,6 +725,7 @@ export function useAppController() {
     setZonedEvents(d.zonedEvents || []);
     setTimeouts(Array.isArray(d.timeouts) ? d.timeouts : []);
     setRivalShots(Array.isArray(d.rivalShots) ? d.rivalShots : []);
+    setHalfCuts(d.halfCuts || {});
     setShortHandedRestrictions(d.shortHandedRestrictions || []);
     setRivalShortHandedRestrictions(d.rivalShortHandedRestrictions || []);
     setUndoStack([]);
@@ -1530,7 +1532,7 @@ export function useAppController() {
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocados(null);
@@ -1575,7 +1577,7 @@ export function useAppController() {
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocatoriaMode(null);
@@ -1637,53 +1639,54 @@ export function useAppController() {
   };
 
   const startNextHalf = () => {
-    const prevRotations = rotationsRef.current;
-    const prevStints = new Map(stintsRef.current);
+    const prevHalf = halfRef.current;
+    const left = Math.max(0, halfMinutesFor(prevHalf, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
+    const next = prevHalf + 1;
+    // Con tiempo aún en el reloj, casi siempre es un toque sin querer.
+    if (left > 0 && !window.confirm(`Quedan ${fmtClock(left)} de la ${halfLabel(prevHalf).toLowerCase()}. ¿Empezar ya la ${halfLabel(next).toLowerCase()}?`)) return;
     setClockRunning(false); // liquida el tiempo pendiente en la parte que acaba
     const prevSeconds = secondsRef.current; // ya liquidado arriba: es el minuto exacto en que estaba la parte
     onCourtRef.current.forEach((id) => closeStint(id)); // cierra la rotación de quien sigue en pista al cambiar de parte
     secondsRef.current = 0;
     setSeconds(0);
-    const prevHalf = halfRef.current;
-    const next = prevHalf + 1;
     halfRef.current = next; // a partir de aqui todo se anota en la parte nueva
     setHalf(next);
     onCourtRef.current.forEach((id) => openStint(id, next)); // y le abre una nueva, ya en la parte que empieza
-    setHalfUndo({
-      prevHalf, prevSeconds, prevRotations, prevStints,
-      rotLenAfter: rotationsRef.current.length, onCourtAfter: [...onCourtRef.current],
-      goalLen: goalEvents.length, discLen: disciplineEvents.length, zonedLen: zonedEvents.length,
-    });
+    setHalfCuts((prev) => ({ ...prev, [prevHalf]: prevSeconds }));
     saveDraftNow();
   };
 
-  // Solo se puede deshacer mientras en la parte nueva no se haya anotado nada
-  // (ni goles, faltas, acciones, cambios...): así volver atrás no borra nada
-  // que alguien haya registrado a propósito. Los minutos que haya corrido el
-  // reloj en la parte nueva sí se descartan: es justo lo que se quiere deshacer.
-  const halfUndoValid = (() => {
-    const u = halfUndo;
-    if (!u || half !== u.prevHalf + 1) return false;
-    if (goalEvents.length !== u.goalLen || disciplineEvents.length !== u.discLen || zonedEvents.length !== u.zonedLen) return false;
-    if ((teamFouls[half] || 0) > 0 || (rivalTeamFouls[half] || 0) > 0) return false;
-    if (rotations.length !== u.rotLenAfter) return false;
-    if (onCourt.length !== u.onCourtAfter.length || onCourt.some((id) => !u.onCourtAfter.includes(id))) return false;
-    const halfMap = statsByHalf[half] || {};
-    return Object.values(halfMap).every((st) => STAT_KEYS.every((k) => k === "seconds" || !st[k]));
-  })();
-
-  const undoNextHalf = () => {
-    const u = halfUndo;
-    if (!u || !halfUndoValid) { showToast("Ya se anotó algo en esta parte: no se puede deshacer sin perderlo"); return; }
+  // Vuelve a la parte anterior en cualquier momento: lo anotado en la actual no
+  // se borra, pasa a la anterior con su minuto corregido (ver domain/halves.js).
+  const backToPrevHalf = () => {
+    const from = halfRef.current;
+    const to = from - 1;
+    if (to < 1) return;
     setClockRunning(false); // el reloj queda parado: se reanuda a mano
-    const dropHalf = halfRef.current;
-    setStatsByHalf((prev) => { const n = { ...prev }; delete n[dropHalf]; return n; });
-    rotationsRef.current = u.prevRotations; setRotations(u.prevRotations);
-    stintsRef.current = new Map(u.prevStints); // los de la pista siguen con la misma tanda que llevaban
-    secondsRef.current = u.prevSeconds; setSeconds(u.prevSeconds);
-    halfRef.current = u.prevHalf; setHalf(u.prevHalf);
-    setHalfUndo(null);
-    showToast(`Vuelves a la ${halfLabel(u.prevHalf).toLowerCase()} · quedan ${fmtClock(Math.max(0, halfMinutesFor(u.prevHalf, halfLength, overtimeLength) * 60 - u.prevSeconds))}`);
+    const fromLen = halfMinutesFor(from, halfLenRef.current, otLenRef.current) * 60;
+    const toLen = halfMinutesFor(to, halfLenRef.current, otLenRef.current) * 60;
+    const cut = halfCuts[to] ?? inferCut(rotationsRef.current, to, toLen);
+    const fromSeconds = secondsRef.current;
+    const newRemaining = Math.max(0, toLen - cut - fromSeconds);
+    if (!window.confirm(`¿Volver a la ${halfLabel(to).toLowerCase()}? Úsalo solo si cambiaste de parte sin querer: todo lo anotado en la ${halfLabel(from).toLowerCase()} (${fmtClock(fromSeconds)} jugados) pasa a la ${halfLabel(to).toLowerCase()} y el reloj queda en ${fmtClock(newRemaining)}.`)) return;
+    const m = mergeHalfBack({
+      statsByHalf, teamFouls, rivalTeamFouls, rotations: rotationsRef.current, openStints: [...stintsRef.current.entries()],
+      goalEvents, disciplineEvents, zonedEvents, timeouts, foulEvents, rivalExpulsionEvents, rivalShots,
+      shortHandedRestrictions, rivalShortHandedRestrictions, undoStack,
+    }, { from, to, cut, fromLen, toLen, fromSeconds });
+    // Antes que los contadores: así el efecto que anota el minuto de cada falta no ve cambios.
+    prevFoulsRef.current = { us: m.teamFouls, rival: m.rivalTeamFouls };
+    setTeamFouls(m.teamFouls); setRivalTeamFouls(m.rivalTeamFouls); setFoulEvents(m.foulEvents);
+    setStatsByHalf(m.statsByHalf);
+    rotationsRef.current = m.rotations; setRotations(m.rotations);
+    stintsRef.current = new Map(m.openStints);
+    setGoalEvents(m.goalEvents); setDisciplineEvents(m.disciplineEvents); setZonedEvents(m.zonedEvents);
+    setTimeouts(m.timeouts); setRivalExpulsionEvents(m.rivalExpulsionEvents); setRivalShots(m.rivalShots);
+    setShortHandedRestrictions(m.shortHandedRestrictions); setRivalShortHandedRestrictions(m.rivalShortHandedRestrictions);
+    setUndoStack(m.undoStack); setLastEvent(null); setLastGoalEvent(null);
+    secondsRef.current = m.seconds; setSeconds(m.seconds);
+    halfRef.current = to; setHalf(to);
+    showToast(`Vuelves a la ${halfLabel(to).toLowerCase()} · quedan ${fmtClock(newRemaining)}. Revisa el reloj`);
     saveDraftNow();
   };
 
@@ -1701,7 +1704,7 @@ export function useAppController() {
     setHalfLength(teamRules.halfMinutes); halfLenRef.current = teamRules.halfMinutes;
     setOvertimeLength(teamRules.overtimeHalfMinutes); otLenRef.current = teamRules.overtimeHalfMinutes;
     setLastEvent(null); setLastGoalEvent(null); setGoalEvents([]); setConvocados(null);
-    setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfUndo(null); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setChosenGoalkeeperId(null);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
@@ -1893,8 +1896,6 @@ export function useAppController() {
     half,
     halfLength,
     halfProgress,
-    halfUndo,
-    halfUndoValid,
     handleCropSave,
     handleNewFile,
     handlePlayerTap,
@@ -2021,7 +2022,7 @@ export function useAppController() {
     editingAction,
     setEditingAction,
     saveActionEdit,
-    undoNextHalf,
+    backToPrevHalf,
     undoStack,
     updateReady,
     venue,

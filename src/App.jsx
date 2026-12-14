@@ -103,8 +103,6 @@ export default function App() {
     half,
     halfLength,
     halfProgress,
-    halfUndo,
-    halfUndoValid,
     handleCropSave,
     handleNewFile,
     handlePlayerTap,
@@ -231,7 +229,7 @@ export default function App() {
     editingAction,
     setEditingAction,
     saveActionEdit,
-    undoNextHalf,
+    backToPrevHalf,
     undoStack,
     updateReady,
     venue,
@@ -409,9 +407,9 @@ export default function App() {
                     {half >= 2 && half < MAX_HALVES && remaining <= 0 && (
                       <button onClick={startNextHalf} style={{ ...ghostBtn, minHeight: 40, borderColor: T.accent, color: T.accent }}><ChevronRight size={14} /> Empezar {halfLabel(half + 1)} (3 min)</button>
                     )}
-                    {halfUndoValid && (
-                      <button onClick={undoNextHalf} style={{ ...ghostBtn, minHeight: 40, borderColor: T.warning, color: T.warning, fontWeight: 700 }} title="Vuelve a la parte anterior, al minuto en que estaba al pulsar el botón">
-                        <Undo2 size={14} /> Deshacer: volver a la {halfLabel(halfUndo.prevHalf)} ({fmtClock(Math.max(0, halfMinutesFor(halfUndo.prevHalf, halfLength) * 60 - halfUndo.prevSeconds))})
+                    {half >= 2 && (
+                      <button onClick={backToPrevHalf} style={{ ...ghostBtn, minHeight: 40, borderColor: T.warning, color: T.warning }} title="Si se cambió de parte sin querer. No se pierde nada de lo anotado">
+                        <Undo2 size={14} /> Volver a la {halfLabel(half - 1)}
                       </button>
                     )}
                     {["for", "against"].map((team) => {
