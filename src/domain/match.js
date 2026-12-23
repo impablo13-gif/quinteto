@@ -29,6 +29,19 @@ export const STAT_KEYS = Object.keys(emptyStats());
 // Todo se anota dentro de la parte en la que ocurrio: los totales del partido
 // se calculan sumando las partes, nunca al reves. Asi el desglose por parte y
 // el total no pueden acabar contando cosas distintas.
+// Un alta sin nombre propio ("Nuevo jugador") vive solo en la plantilla: no sale en partido ni informes.
+export const isNamed = (p) => !!(p && p.name && p.name.trim() && p.name.trim() !== "Nuevo jugador");
+// Partidos ya guardados: se ocultan esas filas, salvo que tengan algo anotado (no se pierden cifras).
+export function hideUnnamed(match) {
+  const keep = (p) => isNamed(p) || STAT_KEYS.some((k) => p[k]);
+  return {
+    ...match,
+    ...(match.players ? { players: match.players.filter(keep) } : {}),
+    ...(match.halves ? { halves: match.halves.map((h) => ({ ...h, players: (h.players || []).filter(keep) })) } : {}),
+    ...(match.convocados ? { convocados: match.convocados.filter(isNamed) } : {}),
+  };
+}
+
 export function sumHalves(statsByHalf, players) {
   const out = {};
   (players || []).forEach((p) => { out[p.id] = emptyStats(); });

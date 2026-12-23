@@ -140,6 +140,7 @@ export default function App() {
     pendingAction,
     pendingDrafts,
     players,
+    roster,
     registerRivalOwnGoal,
     armRivalChance,
     pickRivalResult,
@@ -568,7 +569,7 @@ export default function App() {
             onRemoveCrest={() => handleTeamCrestRemove(activeTeamId)}
             onChangeColors={(colors) => handleTeamColors(activeTeamId, colors)}
             onChangeConfig={(config) => handleTeamConfig(activeTeamId, config)} matches={savedMatches}
-            roster={{ players, onAdd: addPlayer, onRemove: askRemovePlayer, onSave: savePlayerEdit, onNewFile: handleNewFile, onReframe: handleReframe }}
+            roster={{ players: roster, onAdd: addPlayer, onRemove: askRemovePlayer, onSave: savePlayerEdit, onNewFile: handleNewFile, onReframe: handleReframe }}
             onImportRoster={importRoster} rosterLocked={matchInProgress}
             hasHistory={savedMatches.length > 0 || savedTrainings.length > 0}
             onExport={() => exportClubDataToExcel(savedMatches, savedTrainings, activeTeam.name)}

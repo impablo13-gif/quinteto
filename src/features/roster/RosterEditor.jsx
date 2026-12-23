@@ -12,7 +12,7 @@ export function RosterEditor({ players, onAdd, onRemove, onSave, onNewFile, onRe
         </div>
         <button onClick={onAdd} style={{ ...ghostBtn, borderColor: T.accent, color: T.accent }}><Plus size={14} /> Añadir jugador</button>
       </div>
-      <div style={{ fontSize: 12, color: T.dim, marginBottom: 12 }}>Toca la foto para moverla y encuadrarla, la cámara para elegir otra, o la X para quitarla.</div>
+      <div style={{ fontSize: 12, color: T.dim, marginBottom: 12 }}>Toca la foto para moverla y encuadrarla, la cámara para elegir otra, o la X para quitarla. Quien siga como «Nuevo jugador» no sale en el partido ni en los informes.</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {players.map((p) => (
           <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 10, flexWrap: "wrap" }}>

@@ -7,7 +7,7 @@ import { aPapelera } from "../papelera.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestPersistence, storage } from "../storage.js";
 import { appEvent } from "../brand/brand.js";
-import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
+import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, hideUnnamed, isNamed, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
 import { inferCut, mergeHalfBack } from "../domain/halves.js";
 import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABEL, ZONED_KEYS } from "../domain/catalog.js";
 import { OT_HALF_MIN } from "../domain/match.js";
@@ -26,7 +26,8 @@ export function useAppController() {
   const [activeTeamId, setActiveTeamId] = useState(null);
   const [teamManagerOpen, setTeamManagerOpen] = useState(false);
 
-  const [players, setPlayers] = useState([]);
+  const [roster, setPlayers] = useState([]); // plantilla completa (se edita y se guarda)
+  const players = useMemo(() => roster.filter(isNamed), [roster]); // los que juegan y salen en informes
   const [onCourt, setOnCourt] = useState([]);
   // Cada accion y cada segundo se anotan en la parte en la que ocurren:
   // { 1: { jugadorId: stats }, 2: { ... } }. El total del partido se calcula
@@ -581,7 +582,7 @@ export function useAppController() {
     } catch (e) {}
     if (!list) list = defaultRoster();
     setPlayers(list);
-    const startingFive = pickStartingFive(list.map((p) => p.id), list);
+    const startingFive = pickStartingFive(list.filter(isNamed).map((p) => p.id), list);
     setOnCourt(startingFive);
     onCourtRef.current = startingFive;
     setStatsByHalf({});
@@ -593,7 +594,7 @@ export function useAppController() {
     rotationsRef.current = [];
     setRotations([]);
     setChosenGoalkeeperId(null);
-    setTrainingActive(list.map((p) => p.id));
+    setTrainingActive(list.filter(isNamed).map((p) => p.id));
     const ts = {}; list.forEach((p) => (ts[p.id] = { seconds: 0 }));
     setTrainingStats(ts);
     return list;
@@ -605,7 +606,7 @@ export function useAppController() {
       if (!list || !list.keys) return setSavedMatches([]);
       const items = [];
       for (const key of list.keys) {
-        try { const r = await storage.get(key); if (r && r.value) items.push(JSON.parse(r.value)); } catch (e) {}
+        try { const r = await storage.get(key); if (r && r.value) items.push(hideUnnamed(JSON.parse(r.value))); } catch (e) {}
       }
       items.sort((a, b) => new Date(b.date) - new Date(a.date));
       setSavedMatches(items);
@@ -1476,7 +1477,7 @@ export function useAppController() {
   // para que la convocatoria lo marque como convocado al momento.
   const addPlayerQuick = ({ name, number, position }) => {
     const np = { id: `p${Date.now()}`, name, number, position, isGK: position === "POR", photo: null };
-    const next = [...players, np];
+    const next = [...roster, np];
     setPlayers(next);
     setTrainingStats((s) => ({ ...s, [np.id]: { seconds: 0 } }));
     persistRoster(next);
@@ -1493,7 +1494,7 @@ export function useAppController() {
     // nueva (si no, seguiría apuntando a jugadores que ya no están).
     const ids = new Set(list.map((p) => p.id));
     if (!matchInProgress) {
-      const five = pickStartingFive(list.map((p) => p.id), list);
+      const five = pickStartingFive(list.filter(isNamed).map((p) => p.id), list);
       setOnCourt(five); onCourtRef.current = five;
       setChosenGoalkeeperId(null);
     } else {
@@ -1506,7 +1507,7 @@ export function useAppController() {
   // Quitar a alguien de la plantilla pide confirmacion: en el partido en curso
   // sus estadisticas dejan de contar al guardar (los partidos ya guardados no
   // se tocan, llevan sus propios nombres y datos).
-  const askRemovePlayer = (id) => setConfirmRemovePlayer(players.find((p) => p.id === id) || null);
+  const askRemovePlayer = (id) => setConfirmRemovePlayer(roster.find((p) => p.id === id) || null);
 
   const removePlayer = (id) => {
     setConfirmRemovePlayer(null);
@@ -1950,6 +1951,7 @@ export function useAppController() {
     pendingAction,
     pendingDrafts,
     players,
+    roster,
     registerRivalOwnGoal,
     armRivalChance,
     pickRivalResult,
