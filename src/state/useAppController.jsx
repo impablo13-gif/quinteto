@@ -115,6 +115,7 @@ export function useAppController() {
   // jugador → zona del campo. { key, label, playerId, playerName } | null.
   const [zonedActionWizard, setZonedActionWizard] = useState(null);
   const [zonedEvents, setZonedEvents] = useState([]); // cada una con jugador, zona y minuto
+  const [tagEvents, setTagEvents] = useState([]); // botonera propia (opcional)
   const [isFullscreen, setIsFullscreen] = useState(false);
   const narrow = useIsNarrow();
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -393,7 +394,7 @@ export function useAppController() {
   /* vez que la app pasa a segundo plano o se cierra.                  */
   /* ---------------------------------------------------------------- */
   const matchInProgress =
-    convocados !== null || seconds > 0 || rivalScore > 0 || goalEvents.length > 0;
+    convocados !== null || seconds > 0 || rivalScore > 0 || goalEvents.length > 0 || tagEvents.length > 0;
   const trainingInProgress = trainingSeconds > 0;
   // Mientras el partido no ha empezado, la duración sigue la del equipo
   // (si se cambia en Equipo o se cambia de equipo). Empezado, ya no se toca.
@@ -410,7 +411,7 @@ export function useAppController() {
       ? {
           v: DRAFT_VERSION, savedAt: new Date().toISOString(),
           seconds, half, halfLength, overtimeLength, rivalName, rivalScore, rivalCrest, venue, competition, matchStartTime,
-          teamFouls, rivalTeamFouls, onCourt, convocados, goalEvents, disciplineEvents, zonedEvents, statsByHalf,
+          teamFouls, rivalTeamFouls, onCourt, convocados, goalEvents, disciplineEvents, zonedEvents, tagEvents, statsByHalf,
           rotations, openStints: [...stintsRef.current.entries()], chosenGoalkeeperId, shortHandedRestrictions,
           rivalShortHandedRestrictions, timeouts, foulEvents, rivalExpulsionEvents, rivalShots, halfCuts,
         }
@@ -727,6 +728,7 @@ export function useAppController() {
     setGoalEvents(d.goalEvents || []);
     setDisciplineEvents(d.disciplineEvents || []);
     setZonedEvents(d.zonedEvents || []);
+    setTagEvents(d.tagEvents || []);
     setTimeouts(Array.isArray(d.timeouts) ? d.timeouts : []);
     setRivalShots(Array.isArray(d.rivalShots) ? d.rivalShots : []);
     setHalfCuts(d.halfCuts || {});
@@ -1536,7 +1538,7 @@ export function useAppController() {
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocados(null);
@@ -1581,7 +1583,7 @@ export function useAppController() {
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocatoriaMode(null);
@@ -1620,6 +1622,7 @@ export function useAppController() {
       convocados: convocadosList, // additive: who was called up for this match
       rotations: rotationsRef.current, // additive: cada entrada y salida de la pista de cada jugador
       timeouts, // additive: tiempos muertos pedidos (equipo, parte y minuto)
+      ...(tagEvents.length ? { tagEvents } : {}), // additive: botonera propia
     };
     let saved = false;
     try {
@@ -1675,7 +1678,7 @@ export function useAppController() {
     if (!window.confirm(`¿Volver a la ${halfLabel(to).toLowerCase()}? Úsalo solo si cambiaste de parte sin querer: todo lo anotado en la ${halfLabel(from).toLowerCase()} (${fmtClock(fromSeconds)} jugados) pasa a la ${halfLabel(to).toLowerCase()} y el reloj queda en ${fmtClock(newRemaining)}.`)) return;
     const m = mergeHalfBack({
       statsByHalf, teamFouls, rivalTeamFouls, rotations: rotationsRef.current, openStints: [...stintsRef.current.entries()],
-      goalEvents, disciplineEvents, zonedEvents, timeouts, foulEvents, rivalExpulsionEvents, rivalShots,
+      goalEvents, disciplineEvents, zonedEvents, tagEvents, timeouts, foulEvents, rivalExpulsionEvents, rivalShots,
       shortHandedRestrictions, rivalShortHandedRestrictions, undoStack,
     }, { from, to, cut, fromLen, toLen, fromSeconds });
     // Antes que los contadores: así el efecto que anota el minuto de cada falta no ve cambios.
@@ -1684,7 +1687,7 @@ export function useAppController() {
     setStatsByHalf(m.statsByHalf);
     rotationsRef.current = m.rotations; setRotations(m.rotations);
     stintsRef.current = new Map(m.openStints);
-    setGoalEvents(m.goalEvents); setDisciplineEvents(m.disciplineEvents); setZonedEvents(m.zonedEvents);
+    setGoalEvents(m.goalEvents); setDisciplineEvents(m.disciplineEvents); setZonedEvents(m.zonedEvents); setTagEvents(m.tagEvents || []);
     setTimeouts(m.timeouts); setRivalExpulsionEvents(m.rivalExpulsionEvents); setRivalShots(m.rivalShots);
     setShortHandedRestrictions(m.shortHandedRestrictions); setRivalShortHandedRestrictions(m.rivalShortHandedRestrictions);
     setUndoStack(m.undoStack); setLastEvent(null); setLastGoalEvent(null);
@@ -1708,7 +1711,7 @@ export function useAppController() {
     setHalfLength(teamRules.halfMinutes); halfLenRef.current = teamRules.halfMinutes;
     setOvertimeLength(teamRules.overtimeHalfMinutes); otLenRef.current = teamRules.overtimeHalfMinutes;
     setLastEvent(null); setLastGoalEvent(null); setGoalEvents([]); setConvocados(null);
-    setDisciplineEvents([]); setZonedEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setChosenGoalkeeperId(null);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
@@ -2051,5 +2054,8 @@ export function useAppController() {
     viewingReport,
     zonedActionWizard,
     zonedEvents,
+    tagEvents,
+    setTagEvents,
+    currentRemaining,
   };
 }

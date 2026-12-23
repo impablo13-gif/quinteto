@@ -32,6 +32,7 @@ import { BallIcon, CardIcon } from "./ui/icons.jsx";
 import { Overlay } from "./ui/kit.jsx";
 import { useAppController } from "./state/useAppController.jsx";
 import { describeLastRecord } from "./live/lastRecord.js";
+import { Botonera } from "./live/Botonera.jsx";
 
 export default function App() {
   const {
@@ -240,6 +241,9 @@ export default function App() {
     viewingReport,
     zonedActionWizard,
     zonedEvents,
+    tagEvents,
+    setTagEvents,
+    currentRemaining,
   } = useAppController();
 
   // Cuenta y sincronizacion entre dispositivos. Tras bajar datos nuevos se recarga la pantalla,
@@ -494,6 +498,13 @@ export default function App() {
               </div>
               <button onClick={() => setConvocatoriaMode(convocados ? "editar" : "nuevo")} style={ghostBtn}><ClipboardList size={13} /> {convocados ? "Editar convocatoria" : "Hacer convocatoria"}</button>
             </div>
+
+            {teamConfig.botonera?.on && teamConfig.botonera.buttons.length > 0 && (
+              <Botonera buttons={teamConfig.botonera.buttons} tags={tagEvents}
+                clock={() => ({ half, remaining: currentRemaining() })}
+                onAdd={(t) => setTagEvents((prev) => [...prev, t])}
+                onUndo={() => setTagEvents((prev) => prev.slice(0, -1))} />
+            )}
 
             {activeShortHanded.length > 0 && (
               <div style={{ background: alpha(T.negative, 0.18), border: `1.5px solid ${T.negative}`, borderRadius: 12, padding: "8px 14px", marginBottom: 14, fontSize: 12, color: T.text }}>

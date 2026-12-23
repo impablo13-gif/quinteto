@@ -11,6 +11,7 @@ import { ClaveGemini } from "./ClaveGemini.jsx";
 import { ClubColors } from "./ClubColors.jsx";
 import { CuentaNube } from "./CuentaNube.jsx";
 import { TeamRules } from "./TeamRules.jsx";
+import { BotoneraSettings } from "./BotoneraSettings.jsx";
 import { RosterImport } from "../roster/RosterImport.jsx";
 
 export function TeamView({
@@ -58,6 +59,7 @@ export function TeamView({
       </div>
 
       {onChangeConfig && team.id && <TeamRules team={team} matches={matches} onChange={onChangeConfig} />}
+      {onChangeConfig && team.id && <BotoneraSettings team={team} onChange={onChangeConfig} />}
 
       <Card>
         {onImportRoster && <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}><RosterImport roster={roster.players} onApply={onImportRoster} replaceLocked={rosterLocked} /></div>}

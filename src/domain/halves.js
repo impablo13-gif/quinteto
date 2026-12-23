@@ -59,6 +59,7 @@ export function mergeHalfBack(m, { from, to, cut, fromLen, toLen, fromSeconds })
     goalEvents: move(m.goalEvents),
     disciplineEvents: move(m.disciplineEvents),
     zonedEvents: move(m.zonedEvents),
+    tagEvents: move(m.tagEvents),
     timeouts: move(m.timeouts),
     foulEvents: move(m.foulEvents),
     rivalExpulsionEvents: move(m.rivalExpulsionEvents),
@@ -123,7 +124,7 @@ export function fixSavedHalf(m, x) {
   rotations.push(...kept, ...(m.rotations || []).filter((r) => r.half > 2));
 
   const out = { ...m, rotations };
-  ["goalEvents", "disciplineEvents", "zonedEvents", "timeouts", "foulEvents", "rivalExpulsionEvents", "rivalShots"].forEach((name) => {
+  ["goalEvents", "disciplineEvents", "zonedEvents", "timeouts", "foulEvents", "rivalExpulsionEvents", "rivalShots", "tagEvents"].forEach((name) => {
     if (m[name]) out[name] = place(m[name], name);
   });
 

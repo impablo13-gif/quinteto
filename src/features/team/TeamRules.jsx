@@ -86,7 +86,7 @@ export function TeamRules({ team, matches, onChange }) {
     <Card style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <Eyebrow>Reglas, posiciones y fases</Eyebrow>
-        {!isDefaultConfig(team.config) && <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => onChange(null)}>Volver a lo de serie</Button>}
+        {!isDefaultConfig(team.config) && <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => onChange(team.config.botonera ? { botonera: team.config.botonera } : null)}>Volver a lo de serie</Button>}
       </div>
 
       {/* ---- Reglas ---- */}
