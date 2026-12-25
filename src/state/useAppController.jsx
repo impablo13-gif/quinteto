@@ -204,7 +204,7 @@ export function useAppController() {
   const currentRemaining = () => Math.max(0, halfSecondsNow() - secondsRef.current);
 
   const openStint = (playerId, halfNum) => {
-    stintsRef.current.set(playerId, { half: halfNum, startRemaining: currentRemaining() });
+    stintsRef.current.set(playerId, { half: halfNum, startRemaining: currentRemaining(), at: Date.now() });
   };
 
   // Idempotente a propósito: si ya no hay una rotación abierta para este
@@ -222,6 +222,7 @@ export function useAppController() {
       id: `rot-${playerId}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       playerId, playerName: player ? player.name : "?", playerNumber: player ? player.number : "?",
       half: st.half, startRemaining: st.startRemaining, endRemaining, durationSeconds,
+      ...(st.at ? { at: st.at, endAt: Date.now() } : {}), // additive: hora real de entrada y salida
     }];
     rotationsRef.current = next;
     setRotations(next);
@@ -234,7 +235,7 @@ export function useAppController() {
     stintsRef.current = new Map();
     (ids || []).forEach((id) => openStint(id, halfNum));
   };
-  const { secondsRef, commitTime, setSeconds, runningRef, anchorRef, seconds, running, setClockRunning, idleSeconds } = useReloj({ showToast, halfRef, halfLenRef, otLenRef, onCourtRef, setStatsByHalf, undoStack, goalEvents });
+  const { marchasRef, secondsRef, commitTime, setSeconds, runningRef, anchorRef, seconds, running, setClockRunning, idleSeconds } = useReloj({ showToast, halfRef, halfLenRef, otLenRef, onCourtRef, setStatsByHalf, undoStack, goalEvents });
 
   // Corrección manual del reloj (± 1", 5", 10", 30" o 1'), para cuadrarlo con
   // el marcador del pabellón. deltaRemaining > 0 sube el tiempo que se ve (le
@@ -298,6 +299,7 @@ export function useAppController() {
           ...(running ? { running: true } : {}), // para poder sumar lo que se jugó con la app cerrada
           seconds, half, halfLength, overtimeLength, rivalName, rivalScore, rivalCrest, venue, competition, matchStartTime,
           teamFouls, rivalTeamFouls, onCourt, convocados, goalEvents, disciplineEvents, zonedEvents, tagEvents, statsByHalf,
+          marchas: marchasRef.current,
           rotations, openStints: [...stintsRef.current.entries()], chosenGoalkeeperId, shortHandedRestrictions,
           rivalShortHandedRestrictions, timeouts, foulEvents, rivalExpulsionEvents, rivalShots, halfCuts,
           extra, ...(extra.fechaPartido ? { fechaPartido: extra.fechaPartido } : {}), ...(extra.cedido ? { cedido: true } : {}),
@@ -320,7 +322,7 @@ export function useAppController() {
           const h = Number(hk), d = (next[side][hk] || 0) - (prev[side][hk] || 0);
           if (d > 0) {
             const rem = Math.max(0, halfMinutesFor(h, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
-            out = [...out, ...Array.from({ length: d }, (_, i) => ({ id: "ff-" + Date.now() + "-" + side + "-" + h + "-" + i, side, half: h, remaining: rem }))];
+            out = [...out, ...Array.from({ length: d }, (_, i) => ({ id: "ff-" + Date.now() + "-" + side + "-" + h + "-" + i, side, half: h, remaining: rem, at: Date.now() }))];
           } else if (d < 0) {
             let k = -d;
             out = [...out].reverse().filter((e) => (e.side === side && e.half === h && k > 0 ? (k--, false) : true)).reverse();
@@ -478,7 +480,7 @@ export function useAppController() {
     // estables pase lo que pase, una función capturada en un cierre viejo no.
     const fullRemaining = Math.max(0, halfLenRef.current * 60 - secondsRef.current);
     stintsRef.current = new Map(startingFive.map((id) => [id, { half: 1, startRemaining: fullRemaining }]));
-    rotationsRef.current = [];
+    rotationsRef.current = []; marchasRef.current = [];
     setRotations([]);
     setChosenGoalkeeperId(null);
     setTrainingActive(list.filter(isNamed).map((p) => p.id));
@@ -605,6 +607,7 @@ export function useAppController() {
     });
     stintsRef.current = restoredStints;
     rotationsRef.current = Array.isArray(d.rotations) ? d.rotations : [];
+    marchasRef.current = Array.isArray(d.marchas) ? d.marchas : [];
     setRotations(rotationsRef.current);
     // Solo se conserva si ese jugador sigue de verdad en pista al retomar.
     setChosenGoalkeeperId(d.chosenGoalkeeperId && oc.includes(d.chosenGoalkeeperId) ? d.chosenGoalkeeperId : null);
@@ -817,7 +820,7 @@ export function useAppController() {
       const ev = {
         id: `disc-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         playerId, playerName: player ? player.name : "?", playerNumber: player ? player.number : "?",
-        type: key, half: h, remaining: remainingNow, zone,
+        type: key, half: h, remaining: remainingNow, zone, at: Date.now(),
       };
       discId = ev.id;
       setDisciplineEvents((prev) => [...prev, ev]);
@@ -1016,7 +1019,7 @@ export function useAppController() {
     // A tiempo corrido el reloj no se para solo: se para a mano si hace falta.
     if (!teamRules.runningClock) setClockRunning(false);
     const remainingNow = Math.max(0, halfMinutesFor(h, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
-    const ev = { id: `to-${Date.now()}`, team, half: h, remaining: remainingNow };
+    const ev = { id: `to-${Date.now()}`, team, half: h, remaining: remainingNow, at: Date.now() };
     const usedNow = timeouts.filter((t) => t.team === team && t.half === h).length + 1;
     setTimeouts((prev) => [...prev, ev]);
     setTmHasta(Date.now() + 60000);
@@ -1042,7 +1045,7 @@ export function useAppController() {
     const { phase = null, dorsalRival = null, goalZone = null } = datos;
     setRivalChance(null);
     if (result === "goal") { armRivalGoal(datos); return; }
-    const shot = { id: `rs-${Date.now()}`, half: h, remaining: rem, result, phase, saved: result === "save", ...(dorsalRival ? { dorsalRival } : {}), ...(goalZone && result === "save" ? { goalZone } : {}) };
+    const shot = { id: `rs-${Date.now()}`, at: Date.now(), half: h, remaining: rem, result, phase, saved: result === "save", ...(dorsalRival ? { dorsalRival } : {}), ...(goalZone && result === "save" ? { goalZone } : {}) };
     setRivalShots((prev) => [...prev, shot]);
     const detail = [{ out: "Fuera", post: "Al palo", save: "Parada" }[result], phase && (GOAL_PHASES.find((p) => p.key === phase) || {}).label, dorsalRival && `nº ${dorsalRival}`].filter(Boolean).join(" · ");
     setLastGoalEvent(null);
@@ -1085,7 +1088,7 @@ export function useAppController() {
     const remainingNow = Math.max(0, halfMinutesFor(h, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current);
     const id = `rexp-${Date.now()}`;
     setRivalShortHandedRestrictions((prev) => [...prev, { id, half: h, startRemaining: remainingNow }]);
-    setRivalExpulsionEvents((prev) => [...prev, { id, half: h, remaining: remainingNow }]);
+    setRivalExpulsionEvents((prev) => [...prev, { id, half: h, remaining: remainingNow, at: Date.now() }]);
     setLastGoalEvent(null);
     setLastEvent({ rivalExpId: id });
     pushUndo({ kind: "rivalExp", id });
@@ -1123,7 +1126,7 @@ export function useAppController() {
         id: `zone-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         playerId, playerName,
         playerNumber: player ? player.number : "?",
-        key, zone: zoneKey, half, remaining: remainingNow,
+        key, zone: zoneKey, half, remaining: remainingNow, at: Date.now(),
         ...(key === "shotsOn" ? { goalZone: goalZone || null } : {}),
       };
       setZonedEvents((prev) => [...prev, ev]);
@@ -1218,7 +1221,7 @@ export function useAppController() {
     setHalfLength(teamRules.halfMinutes); halfLenRef.current = teamRules.halfMinutes;
     setOvertimeLength(teamRules.overtimeHalfMinutes); otLenRef.current = teamRules.overtimeHalfMinutes;
     setStatsByHalf({});
-    rotationsRef.current = []; setRotations([]);
+    rotationsRef.current = []; marchasRef.current = []; setRotations([]);
     setChosenGoalkeeperId(null);
     const startingFive = pickStartingFive(players.map((p) => p.id), players);
     setOnCourt(startingFive); onCourtRef.current = startingFive;
@@ -1264,7 +1267,7 @@ export function useAppController() {
     setHalfLength(teamRules.halfMinutes); halfLenRef.current = teamRules.halfMinutes;
     setOvertimeLength(teamRules.overtimeHalfMinutes); otLenRef.current = teamRules.overtimeHalfMinutes;
     setStatsByHalf({});
-    rotationsRef.current = []; setRotations([]);
+    rotationsRef.current = []; marchasRef.current = []; setRotations([]);
     setChosenGoalkeeperId(null);
     setConvocados(selectedIds);
     const startingFive = cincoInicial(titulares, selectedIds, [...roster, ...invitados]);
@@ -1317,6 +1320,7 @@ export function useAppController() {
       zonedEvents, // additive: cada pérdida, recuperación y tiro, con jugador, zona y minuto
       convocados: convocadosList, // additive: who was called up for this match
       rotations: rotationsRef.current, // additive: cada entrada y salida de la pista de cada jugador
+      ...(marchasRef.current.length ? { marchas: marchasRef.current } : {}), // additive: hora real de cada arranque y parada del reloj
       timeouts, // additive: tiempos muertos pedidos (equipo, parte y minuto)
       ...(tagEvents.length ? { tagEvents } : {}), // additive: botonera propia
       // additive: ayudas opcionales del directo, solo si se usaron

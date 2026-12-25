@@ -768,6 +768,7 @@ export function buildMatchJsonPayload(match, teamName) {
       zonedEvents: match.zonedEvents || [],
       rotations: match.rotations || [],
       timeouts: match.timeouts || [],
+      ...(match.marchas ? { marchas: match.marchas } : {}),
       teamFouls: match.teamFouls || {},
       rivalTeamFouls: match.rivalTeamFouls || {},
       ...(match.foulEvents ? { foulEvents: match.foulEvents } : {}), ...(match.rivalExpulsionEvents ? { rivalExpulsionEvents: match.rivalExpulsionEvents } : {}), ...(match.rivalShots ? { rivalShots: match.rivalShots } : {}),

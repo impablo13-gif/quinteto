@@ -57,7 +57,7 @@ export function useGoles({ setActionsPopoverOpen, setPendingAction, directo, goa
     const remainingAtGoal = Math.max(0, halfMinutesFor(half, halfLength, overtimeLength) * 60 - seconds); // exactamente lo que marca el reloj ahora
     const isFor = wizard.type === "for";
     const event = {
-      id: `g${Date.now()}`,
+      id: `g${Date.now()}`, at: Date.now(),
       type: wizard.type,
       authorId: isFor ? wizard.authorId : null,
       authorName: isFor ? wizard.authorName : null,

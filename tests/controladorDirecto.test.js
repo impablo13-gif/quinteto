@@ -153,3 +153,24 @@ test("invitado: suma minutos, sobrevive a una recarga y se guarda marcado", asyn
   assert.equal(m.players.find((p) => p.id === "inv-1").invitado, true);
   assert.equal((await leer("roster:t")).length, 7);
 });
+
+test("hora real: queda en cada acción y en cada arranque, y corregir el reloj no la cambia", async () => {
+  await empezar();
+  const t0 = Date.now();
+  await marcha(true); await pasar(60); await marcha(false); await pasar(45); await marcha(true); await pasar(10);
+  await gol({ type: "for", authorId: "p3", authorName: "J3", phase: "ABP" });
+  const antes = app().goalEvents[0].at;
+  assert.equal(Math.round((antes - t0) / 1000), 115); // 70 s de reloj, 115 s de verdad
+  await hacer((a) => a.adjustClock(30));
+  assert.equal(app().goalEvents[0].at, antes);
+  await hacer((a) => a.setSubPickerFor(P("p6")));
+  await hacer((a) => a.doSubstitution("p2"));
+  await marcha(false); await hacer((a) => a.saveDraftNow());
+  await abrir(); await hacer((a) => a.resumeMatchDraft(app().pendingDrafts.match));
+  await hacer((a) => a.finishMatch());
+  const m = await leer((await claves("matches:t:"))[0]);
+  assert.deepEqual(m.marchas.map((x) => [x.corre, x.half, x.remaining]), [[true, 1, 1200], [false, 1, 1140], [true, 1, 1140], [false, 1, 1160]]);
+  assert.equal(Math.round((m.marchas[2].at - m.marchas[1].at) / 1000), 45);
+  const sale = m.rotations.find((r) => r.playerId === "p2");
+  assert.equal(Math.round((sale.endAt - sale.at) / 1000), 115);
+});

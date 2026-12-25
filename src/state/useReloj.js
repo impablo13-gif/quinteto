@@ -28,6 +28,10 @@ export function useReloj({ showToast, halfRef, halfLenRef, otLenRef, onCourtRef,
 
   const anchorRef = useRef(null); // instante real del último reparto de tiempo
 
+  // Hora real de cada arranque y parada, para cuadrar el vídeo. Corregir el reloj no la toca.
+  const marchasRef = useRef([]);
+  const anotarMarcha = (corre, at = Date.now()) => { marchasRef.current = [...marchasRef.current, { at, corre, half: halfRef.current, remaining: Math.max(0, halfMinutesFor(halfRef.current, halfLenRef.current, otLenRef.current) * 60 - secondsRef.current) }]; };
+
   useEffect(() => { secondsRef.current = seconds; }, [seconds]);
 
   useEffect(() => { runningRef.current = running; }, [running]);
@@ -64,6 +68,7 @@ export function useReloj({ showToast, halfRef, halfLenRef, otLenRef, onCourtRef,
 
     if (secondsRef.current >= total) {
       runningRef.current = false;
+      anotarMarcha(false, Date.now() - (whole - allowed) * 1000);
       anchorRef.current = null;
       setRunning(false);
       showToast("Fin de la parte");
@@ -74,6 +79,7 @@ export function useReloj({ showToast, halfRef, halfLenRef, otLenRef, onCourtRef,
   // llevaba corrido, para que ni un segundo se quede sin asignar.
   const setClockRunning = useCallback((next) => {
     commitTime();
+    if (next !== runningRef.current) anotarMarcha(next);
     runningRef.current = next;
     anchorRef.current = next ? marca() : null;
     setRunning(next);
@@ -95,5 +101,5 @@ export function useReloj({ showToast, halfRef, halfLenRef, otLenRef, onCourtRef,
     return () => clearInterval(id);
   }, [running]);
 
-  return { secondsRef, commitTime, setSeconds, runningRef, anchorRef, seconds, running, setClockRunning, idleSeconds };
+  return { marchasRef, secondsRef, commitTime, setSeconds, runningRef, anchorRef, seconds, running, setClockRunning, idleSeconds };
 }
