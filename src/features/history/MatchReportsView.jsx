@@ -7,10 +7,10 @@
  *     análisis de vídeo y de planificación compatibles)
  * y un paquete con todos los partidos filtrados en un solo .json. */
 import { useState } from "react";
-import { Braces, FileDown, FileSpreadsheet, FileText, HardDriveDownload, Package, Table, UserRound } from "lucide-react";
+import { Braces, FileDown, FileSpreadsheet, FileText, HardDriveDownload, LayoutList, Package, Share2, Table, UserRound, Users } from "lucide-react";
 import { T } from "../../theme/theme.js";
 import { Button } from "../../ui/kit.jsx";
-import { buildMatchReportHtml, buildMatchJsonPayload } from "../../reports/matchReport.js";
+import { buildMatchReportHtml, buildMatchJsonPayload, matchReportTitle } from "../../reports/matchReport.js";
 import { exportReportToPdf } from "../../reports/pdf.js";
 import { matchEventsCsv, matchPlayersCsv } from "../../reports/csv.js";
 import { downloadTextFile, dateLabelOf, sanitizeFileName } from "../../lib/files.js";
@@ -19,14 +19,20 @@ import { BRAND } from "../../brand/brand.js";
 import { competitionOf, seasonOf } from "../../domain/filters.js";
 import { ROLES, buildRoleReportHtml } from "../../reports/roleReport.js";
 import { seasonTable, tableToCsv } from "../../jugadores.js";
+import { CompartirResumen } from "./CompartirResumen.jsx";
+import { PartidoJugadorModal } from "./PartidoJugadorModal.jsx";
+import { PlantillasInforme } from "./PlantillasInforme.jsx";
+import { MatchReportView } from "../reports/MatchReportView.jsx";
 import { useObjectives } from "./visiones/CoachView.jsx";
 
-export function MatchReportsView({ onExportExcel, onOpenBackup, matches, teamId, teamName, teamCrest, teamColors, rosterPlayers, trainings = [] }) {
+export function MatchReportsView({ onUpdateMatch, onExportExcel, onOpenBackup, matches, teamId, teamName, teamCrest, teamColors, rosterPlayers, trainings = [] }) {
   const [role, setRole] = useState("entrenador");
   const [objectives] = useObjectives(teamId);
   const roleDef = ROLES.find((r) => r.key === role);
   const [busy, setBusy] = useState(null); // `${date}:${kind}` mientras se genera un PDF
   const [error, setError] = useState("");
+  const [plantilla, setPlantilla] = useState({ nombre: "Completo", secciones: [] });
+  const [abierto, setAbierto] = useState(null); // { tipo: "compartir" | "jugador" | "medida", m }
   const sorted = [...matches].sort((a, b) => new Date(b.date) - new Date(a.date));
   const base = (m) => `${sanitizeFileName(teamName) || "equipo"}_${dateLabelOf(m.date)}_vs_${sanitizeFileName(m.rivalName) || "rival"}`;
 
@@ -57,7 +63,8 @@ export function MatchReportsView({ onExportExcel, onOpenBackup, matches, teamId,
       teams: JSON.stringify([{ id: teamId, name: teamName }]),
       [`roster:${teamId}`]: JSON.stringify(rosterPlayers || []),
     };
-    sorted.forEach((m) => { const { reportHtml, ...rest } = m; datos[`matches:${teamId}:${m.date}`] = JSON.stringify(rest); });
+    sorted.forEach((m) => { const { reportHtml, arbitros, comentarios, ...rest } = m; // árbitros y comentarios son míos: no viajan en el paquete
+      datos[`matches:${teamId}:${m.date}`] = JSON.stringify(rest); });
     const payload = { formato: BACKUP_FORMAT, version: BACKUP_VERSION, app: BRAND.name, creada: new Date().toISOString(), parcial: true, datos };
     downloadTextFile(JSON.stringify(payload), `${sanitizeFileName(teamName) || "equipo"}_partidos_${sorted.length}_${new Date().toISOString().slice(0, 10)}.json`, "application/json");
   };
@@ -85,6 +92,10 @@ export function MatchReportsView({ onExportExcel, onOpenBackup, matches, teamId,
         </label>
         <Button size="sm" variant="primary" icon={Package} onClick={pack} title="Un solo .json con todos los partidos de la lista">Paquete .json ({sorted.length})</Button>
       </div>
+      <PlantillasInforme teamId={teamId} onChange={setPlantilla} />
+      {abierto && abierto.tipo === "compartir" && <CompartirResumen match={abierto.m} teamName={teamName} teamCrest={teamCrest} teamColors={teamColors} onClose={() => setAbierto(null)} />}
+      {abierto && abierto.tipo === "jugador" && <PartidoJugadorModal match={abierto.m} matches={matches} teamName={teamName} teamColors={teamColors} base={base(abierto.m)} onUpdateMatch={onUpdateMatch} onClose={() => setAbierto(null)} />}
+      {abierto && abierto.tipo === "medida" && <MatchReportView html={buildMatchReportHtml(abierto.m, teamName, rosterPlayers, teamCrest, teamColors, { secciones: plantilla.secciones })} title={`Informe ${plantilla.nombre} · ${matchReportTitle(abierto.m, teamName)}`} fileName={`${base(abierto.m)}_${sanitizeFileName(plantilla.nombre).toLowerCase()}.pdf`} teamName={teamName} onExportError={() => setError("No se pudo generar el PDF. Prueba otra vez.")} onClose={() => setAbierto(null)} />}
       {error && <div role="alert" style={{ color: T.negative, fontSize: 12 }}>{error}</div>}
       {sorted.map((m) => {
         const gf = Number(m.teamGoals) || 0, ga = Number(m.rivalScore) || 0;
@@ -105,6 +116,9 @@ export function MatchReportsView({ onExportExcel, onOpenBackup, matches, teamId,
               <Button size="sm" variant="secondary" icon={FileDown} onClick={() => pdf(m, false)} disabled={!!busy}>{busy === `${m.date}:pdf` ? "Generando…" : "PDF completo"}</Button>
               <Button size="sm" variant="ghost" icon={FileText} onClick={() => pdf(m, true)} disabled={!!busy}>{busy === `${m.date}:res` ? "Generando…" : "PDF resumido"}</Button>
               <Button size="sm" variant="ghost" icon={UserRound} onClick={() => rolePdf(m)} disabled={!!busy} title={roleDef.hint}>{busy === `${m.date}:rol` ? "Generando…" : `PDF ${roleDef.label.toLowerCase()}`}</Button>
+              <Button size="sm" variant="ghost" icon={LayoutList} onClick={() => setAbierto({ tipo: "medida", m })} disabled={!plantilla.secciones.length} title="Se ve antes de sacar el PDF">A medida: {plantilla.nombre}</Button>
+              <Button size="sm" variant="ghost" icon={Users} onClick={() => setAbierto({ tipo: "jugador", m })}>Por jugador</Button>
+              <Button size="sm" variant="ghost" icon={Share2} onClick={() => setAbierto({ tipo: "compartir", m })}>Compartir resumen</Button>
               <Button size="sm" variant="ghost" icon={Table} onClick={() => downloadTextFile(matchEventsCsv(m), `${base(m)}_eventos.csv`, "text/csv;charset=utf-8")} title="Una fila por evento, en orden de juego, con el segundo de partido">CSV eventos</Button>
               <Button size="sm" variant="ghost" icon={Table} onClick={() => downloadTextFile(matchPlayersCsv(m), `${base(m)}_jugadores.csv`, "text/csv;charset=utf-8")}>CSV jugadores</Button>
               <Button size="sm" variant="ghost" icon={Braces} onClick={() => json(m)} title="Datos completos del partido para otras herramientas">JSON</Button>

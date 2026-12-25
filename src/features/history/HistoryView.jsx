@@ -18,6 +18,8 @@ import { DirectionView } from "./visiones/DirectionView.jsx";
 import { PhysicalView } from "./visiones/PhysicalView.jsx";
 import { GoalkeeperView } from "./visiones/GoalkeeperView.jsx";
 import { ScorerView } from "./visiones/ScorerView.jsx";
+import { EstudioView } from "./visiones/EstudioView.jsx";
+import { ObjetivosPartido } from "./ObjetivosPartido.jsx";
 import { ALL, NO_COMPETITION, filterMatches } from "../../domain/filters.js";
 export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, trainings, teamId, teamName, teamCrest, teamColors, rosterPlayers, subTab, onSubTabChange, onExport, onOpenBackup, onDeleteMatch, onRestoreMatch, onCreateReport, onEditGoal, onNewTraining }) {
   const [open, setOpen] = useState(null);
@@ -61,7 +63,7 @@ export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, tr
             label="Tipo de análisis"
             value={subTab}
             onChange={onSubTabChange}
-            options={[{ value: "analisis", label: "Temporada" }, { value: "estadisticas", label: "Fases de gol" }, { value: "zonas", label: "Zonas" }, { value: "v-entrenador", label: "Entrenador" }, { value: "v-analista", label: "Analista" }, { value: "v-direccion", label: "Dirección" }, { value: "v-fisico", label: "Físico" }, { value: "v-porteros", label: "Porteros" }, { value: "v-anotador", label: "Anotador" }]}
+            options={[{ value: "analisis", label: "Temporada" }, { value: "estadisticas", label: "Fases de gol" }, { value: "zonas", label: "Zonas" }, { value: "v-entrenador", label: "Entrenador" }, { value: "v-analista", label: "Analista" }, { value: "v-direccion", label: "Dirección" }, { value: "v-fisico", label: "Físico" }, { value: "v-porteros", label: "Porteros" }, { value: "v-anotador", label: "Anotador" }, { value: "v-estudio", label: "A fondo" }]}
           />
         </div>
       )}
@@ -71,6 +73,8 @@ export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, tr
       {section !== "entrenos" && filtered && !matches.length && (
         <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12, marginBottom: 12 }}>Ningún partido con estos filtros.</div>
       )}
+
+      {subTab === "partidos" && !filtered && <ObjetivosPartido matches={matches} teamId={teamId} />}
 
       {subTab === "partidos" && (
         !matches.length ? (
@@ -149,7 +153,7 @@ export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, tr
 
       {subTab === "jugadores" && !hideEmpty && <SeasonPlayersView matches={matches} teamId={teamId} teamName={teamName} teamColors={teamColors} scopeLabel={scopeLabel} />}
 
-      {subTab === "informes" && !hideEmpty && <MatchReportsView onExportExcel={onExport} onOpenBackup={onOpenBackup} matches={matches} teamId={teamId} teamName={teamName} teamCrest={teamCrest} teamColors={teamColors} rosterPlayers={rosterPlayers} trainings={trainings} />}
+      {subTab === "informes" && !hideEmpty && <MatchReportsView onUpdateMatch={onUpdateMatch} onExportExcel={onExport} onOpenBackup={onOpenBackup} matches={matches} teamId={teamId} teamName={teamName} teamCrest={teamCrest} teamColors={teamColors} rosterPlayers={rosterPlayers} trainings={trainings} />}
 
       {subTab === "v-entrenador" && !hideEmpty && matches.length > 0 && <CoachView matches={matches} teamId={teamId} />}
       {subTab === "v-analista" && !hideEmpty && matches.length > 0 && <AnalystView matches={matches} teamName={teamName} />}
@@ -157,6 +161,8 @@ export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, tr
       {subTab === "v-fisico" && !hideEmpty && matches.length > 0 && <PhysicalView matches={matches} trainings={trainings} onUpdateMatch={onUpdateMatch} />}
       {subTab === "v-porteros" && !hideEmpty && matches.length > 0 && <GoalkeeperView matches={matches} />}
       {subTab === "v-anotador" && !hideEmpty && matches.length > 0 && <ScorerView matches={matches} onUpdateMatch={onUpdateMatch} />}
+
+      {subTab === "v-estudio" && !hideEmpty && matches.length > 0 && <EstudioView matches={matches} teamId={teamId} teamName={teamName} teamColors={teamColors} onUpdateMatch={onUpdateMatch} onEditGoal={onEditGoal} onEditarAcciones={() => onSubTabChange("v-anotador")} onOpenMatch={(date) => { setOpen(date); onSubTabChange("partidos"); }} />}
 
       {subTab === "analisis" && !hideEmpty && <SeasonAnalysisView matches={matches} teamId={teamId} teamName={teamName} teamColors={teamColors} scopeLabel={scopeLabel} />}
     </div>

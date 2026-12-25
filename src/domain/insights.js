@@ -21,9 +21,9 @@ const byDate = (a, b) => new Date(a.date) - new Date(b.date);
 
 /* ---------- Tiempo ---------- */
 
-const halfSeconds = (m, h) => halfMinutesFor(Number(h) || 1, Number(m.halfLength) || 20, m.overtimeLength) * 60;
+export const halfSeconds = (m, h) => halfMinutesFor(Number(h) || 1, Number(m.halfLength) || 20, m.overtimeLength) * 60;
 /* Segundos transcurridos dentro de la parte para una marca de reloj restante. */
-const elapsedIn = (m, h, remaining) => (typeof remaining === "number" ? Math.max(0, halfSeconds(m, h) - remaining) : null);
+export const elapsedIn = (m, h, remaining) => (typeof remaining === "number" ? Math.max(0, halfSeconds(m, h) - remaining) : null);
 /* Duración total del partido jugado (partes presentes), en segundos. */
 export function matchDurationSeconds(m) {
   const halves = new Set([1, 2]);

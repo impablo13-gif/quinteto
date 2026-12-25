@@ -47,7 +47,7 @@ function tile(label, value, sub, color) {
 
 /* Mapa de zonas hecho con cajas (no SVG). Fila 0 = junto a la porteria propia,
    se dibuja abajo; la rival, arriba. */
-function zoneGrid(events, action) {
+export function zoneGrid(events, action) {
   const def = ZONE_ACTIONS.find((a) => a.key === action) || ZONE_ACTIONS[0];
   const filtered = events.filter((e) => def.members.includes(e.action));
   const hasFine = filtered.some((e) => isFineKey(e.zone));

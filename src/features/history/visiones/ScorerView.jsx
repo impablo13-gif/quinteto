@@ -165,8 +165,8 @@ export function ScorerView({ matches, onUpdateMatch }) {
                   <div key={ev.id} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "6px 8px", borderTop: `1px solid ${T.line}`, fontSize: 12 }}>
                     <span style={{ fontWeight: 600, minWidth: 130 }}>{KIND_LABEL[ev.kind] || ev.kind}</span>
                     <select aria-label="Parte" value={ev.half} onChange={(e) => patchTimeline(ev, { half: Number(e.target.value) })} style={{ ...selectStyle, minHeight: 34, padding: "4px 6px" }}>{[1, 2, 3, 4].map((h) => <option key={h} value={h}>{halfLabel(h)}</option>)}</select>
-                    <input aria-label="Minutos" inputMode="numeric" value={mm} onChange={(e) => setClock(Number(e.target.value.replace(/D/g, "").slice(0, 2)) || 0, ss)} style={{ ...selectStyle, width: 48, minHeight: 34 }} />
-                    <input aria-label="Segundos" inputMode="numeric" value={ss} onChange={(e) => setClock(mm, Math.min(59, Number(e.target.value.replace(/D/g, "").slice(0, 2)) || 0))} style={{ ...selectStyle, width: 48, minHeight: 34 }} />
+                    <input aria-label="Minutos" inputMode="numeric" value={mm} onChange={(e) => setClock(Number(e.target.value.replace(/\D/g, "").slice(0, 2)) || 0, ss)} style={{ ...selectStyle, width: 48, minHeight: 34 }} />
+                    <input aria-label="Segundos" inputMode="numeric" value={ss} onChange={(e) => setClock(mm, Math.min(59, Number(e.target.value.replace(/\D/g, "").slice(0, 2)) || 0))} style={{ ...selectStyle, width: 48, minHeight: 34 }} />
                     <span style={{ color: T.dim }}>(tiempo que quedaba)</span>
                     <button type="button" onClick={() => dropTimeline(ev)} aria-label="Borrar" style={{ marginLeft: "auto", width: 36, height: 36, borderRadius: 8, border: `1px solid ${T.line}`, background: "transparent", color: T.negative, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Trash2 size={14} /></button>
                   </div>
@@ -181,8 +181,8 @@ export function ScorerView({ matches, onUpdateMatch }) {
               <select value={addT.half} onChange={(e) => setAddT({ ...addT, half: Number(e.target.value) })} style={selectStyle}>{[1, 2, 3, 4].map((h) => <option key={h} value={h}>{halfLabel(h)}</option>)}</select></label>
             <label><span style={labelStyle}>Reloj (mm:ss)</span>
               <span style={{ display: "flex", gap: 4 }}>
-                <input aria-label="Minutos" inputMode="numeric" value={addT.mm} onChange={(e) => setAddT({ ...addT, mm: e.target.value.replace(/D/g, "").slice(0, 2) })} placeholder="mm" style={{ ...selectStyle, width: 48 }} />
-                <input aria-label="Segundos" inputMode="numeric" value={addT.ss} onChange={(e) => setAddT({ ...addT, ss: e.target.value.replace(/D/g, "").slice(0, 2) })} placeholder="ss" style={{ ...selectStyle, width: 48 }} />
+                <input aria-label="Minutos" inputMode="numeric" value={addT.mm} onChange={(e) => setAddT({ ...addT, mm: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="mm" style={{ ...selectStyle, width: 48 }} />
+                <input aria-label="Segundos" inputMode="numeric" value={addT.ss} onChange={(e) => setAddT({ ...addT, ss: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="ss" style={{ ...selectStyle, width: 48 }} />
               </span></label>
             <Button size="sm" variant="secondary" icon={Plus} onClick={addTimeline}>Añadir</Button>
           </div>

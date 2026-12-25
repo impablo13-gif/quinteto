@@ -14,6 +14,9 @@ import { BRAND } from "../brand/brand.js";
 import { icon, ballIcon, cardIcon, POSITION_ICON } from "./icons.js";
 // opts.summary: informe resumido (cabecera, top 5 de minutos, goles, balance y
 // conclusiones), para enviar o imprimir en 1-2 paginas. El completo no cambia.
+/* Apartados del informe a medida, en el orden del completo. */
+export const SECCIONES = [["partes", "Resumen por partes"], ["minutos", "Minutos y rotaciones"], ["goles", "Goles"], ["momentos", "Momentos"], ["cronologia", "Cronología de goles"], ["acciones", "Cronología de acciones"], ["presencia", "Presencia en pista"], ["balance", "Balance más/menos"], ["tiros", "Tiros"], ["rival", "Rival y penaltis"], ["porteria", "Portería"], ["perdidas", "Pérdidas y recuperaciones"], ["conclusiones", "Conclusiones"], ["fichas", "Fichas de jugadores"]];
+
 export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCrest, teamColors, opts = {}) {
   const summary = !!(opts && opts.summary);
   const theme = reportTheme(teamColors);
@@ -671,7 +674,14 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
   // Conclusiones del partido (texto libre del cuerpo técnico, opcional).
   const conclusionsHtml = !String(match.conclusions || "").trim() ? "" : `${sectionTitle(secIcon("list"), "Conclusiones", "conclusiones")}
     <div data-pdf-block="true" style="border:1px solid ${R.line}; background:${R.soft}; border-radius:10px; padding:12px 14px; font-size:11px; line-height:1.55; color:${R.inkSoft}; white-space:pre-wrap; margin-bottom:12px;">${esc(String(match.conclusions).trim())}</div>`;
-  const contents = (summary
+  const medida = opts && Array.isArray(opts.secciones) ? opts.secciones : null;
+  const porClave = !medida ? null : {
+    partes: resumenPartesHtml(match), minutos: `${sectionTitle(secIcon("clock"), "Minutos y rotaciones", "minutos")}${minutesHtml}${minutesRankingHtml}`, goles: goalsHtml, momentos: momentsHtml, cronologia: timelineHtml, acciones: actionsTimelineHtml,
+    presencia: presenceSectionHtml, balance: balanceSectionHtml, tiros: shotsHtml, rival: rivalHtml, porteria: mouthHtml, perdidas: turnoverRecoverySectionHtml, conclusiones: conclusionsHtml, fichas: `${sectionTitle(secIcon("user"), "Fichas de jugadores", "fichas")}${fichasHtml}`,
+  };
+  const nombreSeccion = (k) => SECCIONES.find(([x]) => x === k)[1];
+  const vacias = medida ? medida.filter((k) => k in porClave && !String(porClave[k] || "").trim()) : [];
+  const contents = medida ? medida.filter((k) => k in porClave && !vacias.includes(k)).map(nombreSeccion) : (summary
     ? [["Top 5 minutos", minutesRankingHtml], ["Goles", goalsHtml], ["Momentos", momentsHtml], ["Balance más/menos", true], ["Conclusiones", conclusionsHtml]]
     : [["Minutos y rotaciones", true], ["Top 5 minutos", minutesRankingHtml], ["Goles", goalsHtml], ["Momentos", momentsHtml], ["Cronología de goles", timelineHtml], ["Cronología de acciones", actionsTimelineHtml], ["Presencia en pista", presenceSectionHtml],
       ["Balance más/menos", true], ["Tiros", shotsHtml], ["Portería", mouthHtml], ["Pérdidas y recuperaciones", turnoverRecoverySectionHtml], ["Conclusiones", conclusionsHtml], ["Fichas", true]]
@@ -689,7 +699,7 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
     <div style="font-family:${REPORT_FONT}; color:${R.ink}; padding:24px; max-width:900px; margin:0 auto; background:${R.bg};">
       ${headerHtml}
       ${contentsHtml}
-      ${resumenPartesHtml(match)}
+      ${medida ? medida.map((k) => porClave[k] || "").join("") + (vacias.length ? `<div style="font-size:10px; color:${R.muted}; margin-top:14px;">Sin datos en este partido, así que no aparece: ${esc(vacias.map(nombreSeccion).join(", "))}.</div>` : "") : `${resumenPartesHtml(match)}
       ${summary ? `
       ${minutesRankingHtml}
       ${goalsHtml}
@@ -711,7 +721,7 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
       ${turnoverRecoverySectionHtml}
       ${conclusionsHtml}
       ${sectionTitle(secIcon("user"), "Fichas de jugadores", "fichas")}
-      ${fichasHtml}`}
+      ${fichasHtml}`}`}
       ${footerHtml}
     </div>`;
 }

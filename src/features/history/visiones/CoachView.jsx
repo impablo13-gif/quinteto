@@ -7,6 +7,7 @@ import { Button } from "../../../ui/kit.jsx";
 import { storage } from "../../../storage.js";
 import { METRICS, concededBreakdown, evaluateObjectives, fmtMetric, keyFacts, metricDef, trend, zoneEfficiency } from "../../../domain/insights.js";
 import { Empty, MatchPicker, Paper, Section, Table, labelStyle, matchLabel, pickMatch, selectStyle, ShareBar, toneColor } from "./shared.jsx";
+import { sugerirObjetivos } from "../../../domain/estudio.js";
 import { chronologyHtml, momentsSvg } from "../../../reports/charts.js";
 
 export function useObjectives(teamId) {
@@ -28,6 +29,8 @@ export function CoachView({ matches, teamId }) {
   const [objectives, setObjectives] = useObjectives(teamId);
   const [draft, setDraft] = useState({ metric: "turnoversOwnHalf", op: "<=", value: "" });
   const m = pickMatch(matches, date);
+  const [descartados, setDescartados] = useState([]);
+  const sugeridos = sugerirObjetivos(matches, objectives).filter((o) => !descartados.includes(o.metric));
   const facts = m ? keyFacts(m, matches) : [];
   const tr = trend(matches, 5);
   const conc = concededBreakdown(matches);
@@ -102,6 +105,13 @@ export function CoachView({ matches, teamId }) {
           </label>
           <Button size="sm" variant="secondary" icon={Plus} disabled={draft.value === ""} onClick={() => { setObjectives([...objectives, { metric: draft.metric, op: draft.op, value: Number(draft.value) }]); setDraft({ ...draft, value: "" }); }}>Añadir</Button>
         </div>
+        {sugeridos.map((o) => (
+          <div key={o.metric} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12.5, marginBottom: 8, padding: "8px 10px", borderRadius: 8, background: T.surface2 }}>
+            <span style={{ flex: "1 1 240px" }}><b>Idea:</b> {o.label} {o.op === "<=" ? "≤" : "≥"} {fmtMetric(o.metric, o.value)}. En los últimos 5, {fmtMetric(o.metric, o.reciente)} de media; en la temporada, {fmtMetric(o.metric, o.media)}.</span>
+            <Button size="sm" onClick={() => setObjectives([...objectives, { metric: o.metric, op: o.op, value: o.value }])}>Añadir</Button>
+            <Button size="sm" variant="ghost" onClick={() => setDescartados([...descartados, o.metric])}>Descartar</Button>
+          </div>
+        ))}
         {!objectives.length ? <Empty>Sin objetivos todavía.</Empty> : (
           <Table minWidth={420} head={["Partido", ...objectives.map((o, i) => (
             <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>

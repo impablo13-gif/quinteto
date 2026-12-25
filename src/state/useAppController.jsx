@@ -1406,8 +1406,9 @@ export function useAppController() {
   // Guardar un partido ya guardado tras corregirlo (editor de acciones, RPE,
   // acta). Se sustituye entero por su versión corregida.
   const updateSavedMatch = async (updated) => {
-    if (!updated || !updated.date || !activeTeamId) return;
-    try { await storage.set(`matches:${activeTeamId}:${updated.date}`, JSON.stringify(updated)); showToast("Partido actualizado"); }
+    const lista = (Array.isArray(updated) ? updated : [updated]).filter((m) => m && m.date);
+    if (!lista.length || !activeTeamId) return;
+    try { for (const m of lista) await storage.set(`matches:${activeTeamId}:${m.date}`, JSON.stringify(m)); showToast(lista.length > 1 ? `${lista.length} partidos actualizados` : "Partido actualizado"); }
     catch (e) { showToast("No se pudo guardar el partido"); }
     loadHistoryFor(activeTeamId);
   };

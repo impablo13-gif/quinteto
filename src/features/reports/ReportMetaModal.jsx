@@ -32,7 +32,10 @@ export function ReportMetaModal({ match, onGenerate, onClose }) {
   const [competition, setCompetition] = useState(match.competition || "");
   const [observations, setObservations] = useState(match.observations || "");
   const [conclusions, setConclusions] = useState(match.conclusions || "");
-  const meta = () => ({ city, venue, pitchMaterial, rivalName, rivalCrest, startTime, endTime, competition, observations, conclusions });
+  const [localia, setLocalia] = useState(match.localia || "");
+  const [arbitros, setArbitros] = useState(match.arbitros || "");
+  // Los opcionales solo se guardan si hay algo (o si lo había y se borra).
+  const meta = () => ({ city, venue, pitchMaterial, rivalName, rivalCrest, startTime, endTime, competition, observations, conclusions, ...(localia || match.localia ? { localia } : {}), ...(arbitros.trim() || match.arbitros ? { arbitros: arbitros.trim() } : {}) });
 
   const handleCrestFile = async (file) => {
     if (!file) return;
@@ -79,6 +82,11 @@ export function ReportMetaModal({ match, onGenerate, onClose }) {
           <input value={competition} onChange={(e) => setCompetition(e.target.value)} style={inputStyle} list="competition-suggestions" placeholder="p. ej. Liga regular" />
           <datalist id="competition-suggestions">{COMPETITION_SUGGESTIONS.map((s) => <option key={s} value={s} />)}</datalist>
         </ReportField>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <ReportField label="Casa o fuera"><select aria-label="Casa o fuera" value={localia} onChange={(e) => setLocalia(e.target.value)} style={inputStyle}><option value="">Sin indicar</option><option value="casa">En casa</option><option value="fuera">Fuera</option><option value="neutral">Pista neutral</option></select></ReportField>
+          <ReportField label="Árbitros (opcional)"><input aria-label="Árbitros" value={arbitros} onChange={(e) => setArbitros(e.target.value)} style={inputStyle} placeholder="Separados por comas" /></ReportField>
+        </div>
 
         <ReportField label="Observaciones">
           <textarea value={observations} onChange={(e) => setObservations(e.target.value)} style={{ ...inputStyle, minHeight: 70, resize: "vertical", fontFamily: "inherit" }} />
