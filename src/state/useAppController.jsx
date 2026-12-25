@@ -1433,6 +1433,11 @@ export function useAppController() {
     setPendingAction(null);
   };
   const cancelZonedWizard = () => setZonedActionWizard(null);
+  // Tras un fallo al pintar: se cierra lo que hubiera abierto, para no volver a caer en lo mismo.
+  const cerrarVentanas = () => {
+    [setGoalWizard, setZonedActionWizard, setPendingAction, setRivalChance, setSubPickerFor, setGoalkeeperSwapFor, setEditingGoal, setEditingSavedGoal, setEditingAction, setStatPlayer, setConvocatoriaMode, setCropTarget, setViewingReport, setReportMetaFor].forEach((set) => set(null));
+    [setActionsPopoverOpen, setCardsPopoverOpen, setKeeperRedPrompt, setSummaryOpen, setBackupOpen, setTeamManagerOpen, setConfirmEnd].forEach((set) => set(false));
+  };
 
   const finalizeZonedAction = (zoneKey, goalZone) => {
     if (!zonedActionWizard || !zonedActionWizard.playerId) return;
@@ -1884,6 +1889,7 @@ export function useAppController() {
     cancelGoalWizard,
     cancelPendingAction,
     cancelZonedWizard,
+    cerrarVentanas,
     cardsPopoverOpen,
     checkForUpdateNow,
     chooseAssist,

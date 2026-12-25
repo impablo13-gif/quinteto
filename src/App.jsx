@@ -25,6 +25,7 @@ import { SummaryModal } from "./live/SummaryModal.jsx";
 import { resumenCierre } from "./domain/avisosDirecto.js";
 import { HistoryView } from "./features/history/HistoryView.jsx";
 import { AppShell } from "./ui/AppShell.jsx";
+import { RescateError } from "./ui/RescateError.jsx";
 import { Button } from "./ui/kit.jsx";
 import { Dashboard } from "./features/home/Dashboard.jsx";
 import { TeamView } from "./features/team/TeamView.jsx";
@@ -57,6 +58,7 @@ export default function App() {
     cancelGoalWizard,
     cancelPendingAction,
     cancelZonedWizard,
+    cerrarVentanas,
     cardsPopoverOpen,
     checkForUpdateNow,
     chooseAssist,
@@ -274,6 +276,7 @@ export default function App() {
         ? { position: "fixed", inset: 0, zIndex: 9999, overflowY: "auto", minHeight: "100dvh" }
         : { position: "relative", minHeight: "100dvh" }),
     }}>
+      <RescateError relojVivo={running || trainingRunning} onFallo={saveDraftNow} onContinuar={cerrarVentanas} textoContinuar={view === "partido" ? "Continuar el partido" : "Continuar"}>
       {focusMode && (
         <>
           {/* HEADER */}
@@ -984,6 +987,7 @@ export default function App() {
           {toast}
         </div>
       )}
+      </RescateError>
     </div>
   );
 }

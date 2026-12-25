@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App.jsx";
+import { RescateError } from "./ui/RescateError.jsx";
 import { storage } from "./storage.js";
 import { runMigrations } from "./migraciones.js";
 import "./index.css";
@@ -85,7 +86,7 @@ window.addEventListener(appEvent("apply-update"), () => {
 runMigrations(storage).catch(() => {}).then(() => {
   createRoot(document.getElementById("root")).render(
     <React.StrictMode>
-      <App />
+      <RescateError textoContinuar="Continuar donde estaba"><App /></RescateError>
     </React.StrictMode>
   );
 });

@@ -16,10 +16,13 @@ export { BACKUP_FORMAT, BACKUP_VERSION };
 // otra tablet solo generaria confusion. La copia guarda lo consolidado.
 export const isTransientKey = (k) => String(k).startsWith("draft:") || k === "activeTeamId" || k === "lastBackupAt" || k === "schemaVersion" || k === "premigration:backup" || k === "migrationError" || k === "ia:config";
 
-export async function buildBackup() {
+/* `conBorradores`: solo para el rescate tras un fallo, para no perder el partido en curso. */
+export async function buildBackup({ conBorradores = false } = {}) {
   const all = await storage.all();
   const datos = {};
+  const borradores = {};
   Object.entries(all).forEach(([k, v]) => {
+    if (conBorradores && k.startsWith("draft:") && typeof v === "string") borradores[k] = v;
     if (isTransientKey(k)) return;
     if (typeof v === "string") datos[k] = v;
   });
@@ -29,6 +32,7 @@ export async function buildBackup() {
     app: BRAND.name,
     creada: new Date().toISOString(),
     datos,
+    ...(Object.keys(borradores).length ? { borradores } : {}),
   };
 }
 
@@ -130,6 +134,9 @@ export async function applyBackup(backup, mode) {
   Object.entries(backup.datos || {}).forEach(([k, v]) => {
     if (!isTransientKey(k) && typeof v === "string") datos[k] = v;
   });
+
+  // Copia de rescate: trae el partido a medias, que se ofrece retomar al abrir.
+  Object.entries(backup.borradores || {}).forEach(([k, v]) => { if (k.startsWith("draft:") && typeof v === "string") datos[k] = v; });
 
   if (mode === "reemplazar") {
     // Una sola transaccion: si falla a medias, no se pierde nada de lo que habia.
