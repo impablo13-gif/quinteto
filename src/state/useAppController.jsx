@@ -9,6 +9,7 @@ import { requestPersistence, storage } from "../storage.js";
 import { appEvent } from "../brand/brand.js";
 import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, hideUnnamed, isNamed, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
 import { inferCut, mergeHalfBack } from "../domain/halves.js";
+import { avance, marca, salto, sumarTiempoFuera } from "../domain/reloj.js";
 import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABEL, ZONED_KEYS } from "../domain/catalog.js";
 import { OT_HALF_MIN } from "../domain/match.js";
 import { applyConfig, normalizeConfig, isDefaultConfig } from "../domain/config.js";
@@ -270,11 +271,12 @@ export function useAppController() {
   // Reparte el tiempo transcurrido desde el último reparto entre el reloj del
   // partido y los jugadores que estaban en pista durante ese intervalo.
   const commitTime = useCallback(() => {
-    const now = Date.now();
+    const now = marca();
     if (!runningRef.current || anchorRef.current == null) { anchorRef.current = now; return; }
-    const whole = Math.floor((now - anchorRef.current) / 1000);
+    const { whole, desde } = avance(anchorRef.current, now);
     if (whole <= 0) return;
-    anchorRef.current += whole * 1000; // conserva la fracción de segundo sobrante
+    if (salto(anchorRef.current, now)) showToast(`El reloj ha avanzado ${fmtClock(whole)} de golpe: revísalo con «Corregir reloj»`);
+    anchorRef.current = desde;
 
     const total = Math.max(1, halfMinutesFor(halfRef.current, halfLenRef.current, otLenRef.current) * 60);
     const allowed = Math.max(0, Math.min(whole, total - secondsRef.current));
@@ -317,7 +319,7 @@ export function useAppController() {
     if (!applied) { showToast(deltaRemaining > 0 ? "El reloj ya está al inicio de la parte" : "El reloj ya está al final de la parte"); return; }
     secondsRef.current = target;
     setSeconds(target);
-    if (runningRef.current) anchorRef.current = Date.now();
+    if (runningRef.current) anchorRef.current = marca();
     const ids = onCourtRef.current;
     const h = halfRef.current;
     if (ids.length) {
@@ -344,16 +346,16 @@ export function useAppController() {
   const setClockRunning = useCallback((next) => {
     commitTime();
     runningRef.current = next;
-    anchorRef.current = next ? Date.now() : null;
+    anchorRef.current = next ? marca() : null;
     setRunning(next);
   }, [commitTime]);
 
   const commitTrainingTime = useCallback(() => {
-    const now = Date.now();
+    const now = marca();
     if (!trainingRunningRef.current || trainingAnchorRef.current == null) { trainingAnchorRef.current = now; return; }
-    const whole = Math.floor((now - trainingAnchorRef.current) / 1000);
+    const { whole, desde } = avance(trainingAnchorRef.current, now);
     if (whole <= 0) return;
-    trainingAnchorRef.current += whole * 1000;
+    trainingAnchorRef.current = desde;
     setTrainingSeconds((s) => s + whole);
     const ids = trainingActiveRef.current;
     if (ids.length) {
@@ -371,7 +373,7 @@ export function useAppController() {
   const setTrainingClockRunning = useCallback((next) => {
     commitTrainingTime();
     trainingRunningRef.current = next;
-    trainingAnchorRef.current = next ? Date.now() : null;
+    trainingAnchorRef.current = next ? marca() : null;
     setTrainingRunning(next);
   }, [commitTrainingTime]);
 
@@ -412,6 +414,7 @@ export function useAppController() {
     match: matchInProgress
       ? {
           v: DRAFT_VERSION, savedAt: new Date().toISOString(),
+          ...(running ? { running: true } : {}), // para poder sumar lo que se jugó con la app cerrada
           seconds, half, halfLength, overtimeLength, rivalName, rivalScore, rivalCrest, venue, competition, matchStartTime,
           teamFouls, rivalTeamFouls, onCourt, convocados, goalEvents, disciplineEvents, zonedEvents, tagEvents, statsByHalf,
           rotations, openStints: [...stintsRef.current.entries()], chosenGoalkeeperId, shortHandedRestrictions,
@@ -711,7 +714,9 @@ export function useAppController() {
   }, [persistTeams, loadRosterFor, loadHistoryFor, loadTrainingHistoryFor, checkDraftsFor]);
 
   /* ---- retomar o descartar una sesión sin cerrar ---- */
-  const resumeMatchDraft = (d) => {
+  // `fuera`: segundos que pasaron con la app cerrada y el reloj en marcha; se suman solo si se pide.
+  const resumeMatchDraft = (borrador, fuera = 0) => {
+    const d = fuera ? sumarTiempoFuera(borrador, fuera, halfMinutesFor(borrador.half || 1, borrador.halfLength || 20, borrador.overtimeLength) * 60) : borrador;
     setClockRunning(false);
     secondsRef.current = d.seconds || 0;
     setSeconds(d.seconds || 0);
@@ -782,7 +787,8 @@ export function useAppController() {
       return rest;
     });
     setView("partido");
-    showToast("Partido retomado — el reloj sigue parado");
+    if (fuera && d.seconds < halfMinutesFor(d.half || 1, d.halfLength || 20, d.overtimeLength) * 60) { setClockRunning(true); showToast("Partido retomado — el reloj sigue en marcha"); }
+    else showToast("Partido retomado — el reloj está parado");
   };
 
   const discardMatchDraft = async () => {
