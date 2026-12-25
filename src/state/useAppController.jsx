@@ -30,6 +30,7 @@ import { useCopias } from "./useCopias.js";
 import { useHistorial } from "./useHistorial.js";
 import { useEntrenos } from "./useEntrenos.js";
 import { useReloj } from "./useReloj.js";
+import { useGoles } from "./useGoles.js";
 
 export function useAppController() {
   const [view, setView] = useState("inicio");
@@ -89,7 +90,6 @@ export function useAppController() {
   const [lastEvent, setLastEvent] = useState(null);
   const [toast, setToast] = useState(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const [editingGoal, setEditingGoal] = useState(null); // gol del partido en curso que se está corrigiendo
   const [pendingAction, setPendingAction] = useState(null); // { key, label } | null
   const [actionsPopoverOpen, setActionsPopoverOpen] = useState(false);
   const [cardsPopoverOpen, setCardsPopoverOpen] = useState(false);
@@ -105,7 +105,6 @@ export function useAppController() {
   // Null hasta el primer cambio de portero; se limpia solo si ese jugador
   // deja la pista.
   const [chosenGoalkeeperId, setChosenGoalkeeperId] = useState(null);
-  const [goalWizard, setGoalWizard] = useState(null); // { type, authorId, authorName, phase, assistId, assistName, assistChosen, zone } — mid-flow goal registration
   // Cada roja (directa o por doble amarilla) añade una entrada aquí: 2
   // minutos de juego con uno menos, o hasta que el rival marque — lo que
   // pase antes. Simplificado a la parte en la que se pitó: si cambia la
@@ -117,7 +116,6 @@ export function useAppController() {
   const [convocados, setConvocados] = useState(null); // null = not set yet (show everyone); array of player ids once chosen
   const [convocatoriaMode, setConvocatoriaMode] = useState(null); // 'nuevo' | 'editar' | null
   const [goalEvents, setGoalEvents] = useState([]); // additive historical log: every goal with author/phase/on-court snapshot
-  const [lastGoalEvent, setLastGoalEvent] = useState(null); // { id, type, authorId } of the most recent goal, for "Deshacer"
   // Cada falta (cometida o recibida) y cada tarjeta, con el minuto exacto en
   // que se marcó — igual que los goles, para poder repasar después a qué
   // minuto pasó cada cosa.
@@ -1003,148 +1001,6 @@ export function useAppController() {
   };
   const handleRivalCrestReframe = () => { if (rivalCrest) setCropTarget({ kind: "rivalCrest", id: null, src: rivalCrest }); };
 
-  // Goal registration — GOL → AUTOR → FASE → ASISTENCIA (o "sin asistencia")
-  // → ZONA de finalización → registro automático. GOL RIVAL → FASE
-  // (obligatoria) → registro automático, sin asistencia ni zona (esa zona
-  // solo tiene sentido para los tiros propios, y es la que luego se ve en
-  // el campograma de "Tiros" del informe). En cualquier caso, los 5
-  // jugadores en pista se capturan en el instante exacto del gol desde la
-  // fuente única de verdad (`onCourt`) — nunca se recalculan después, así
-  // el historial no se desincroniza con sustituciones posteriores.
-  const armGoal = () => { setActionsPopoverOpen(false); setPendingAction(null); setGoalWizard({ type: "for", authorId: null, authorName: null }); };
-  const armRivalGoal = ({ phase = null, dorsalRival = null, goalZone = null } = {}) => {
-    setPendingAction(null);
-    const w = { type: "against", authorId: null, authorName: null, phase, dorsalRival, goalZone };
-    if (directo.golRapido || (phase && goalZone)) finalizeGoalEvent(w); else setGoalWizard({ ...w, mouthPending: !!phase });
-  };
-  // Autogol del rival: gol a favor que no es de ningún jugador nuestro. Se
-  // registra directo (sin autor, asistencia ni zona de finalización).
-  const registerRivalOwnGoal = () => finalizeGoalEvent({ type: "for", authorId: null, authorName: null, assistId: null, assistName: null, phase: "En propia", zone: null, ownGoal: true });
-  const cancelGoalWizard = () => setGoalWizard(null);
-  // Gol rápido (opcional): se guarda ya, con su minuto y su quinteto; la fase y lo demás quedan por completar.
-  const golDe = (player) => {
-    const w = { type: "for", authorId: player.id, authorName: player.name };
-    if (directo.golRapido) finalizeGoalEvent({ ...w, phase: null }); else setGoalWizard(w);
-  };
-
-  // El "−" del marcador rival quita el ultimo gol rival de verdad (su evento),
-  // no solo el numero: si no, el marcador y el resumen/fases/informe se
-  // contradicen. Sin eventos (borrador antiguo) solo baja el contador.
-  const removeRivalGoal = () => {
-    const lastIdx = goalEvents.map((e) => e.type).lastIndexOf("against");
-    if (lastIdx === -1) { setRivalScore((v) => Math.max(0, v - 1)); return; }
-    const removed = goalEvents[lastIdx];
-    setGoalEvents((prev) => prev.filter((e) => e.id !== removed.id));
-    setRivalScore((v) => Math.max(0, v - 1));
-    if (lastGoalEvent && lastGoalEvent.id === removed.id) { setLastGoalEvent(null); setLastEvent(null); }
-    setUndoStack((prev) => prev.filter((e) => e.id !== removed.id));
-    showToast("Gol rival quitado");
-    saveDraftNow();
-  };
-
-  const finalizeGoalEvent = (wizard) => {
-    const onCourtSnapshot = players
-      .filter((p) => onCourt.includes(p.id))
-      .map((p) => ({ id: p.id, name: p.name, number: p.number }));
-    const remainingAtGoal = Math.max(0, halfMinutesFor(half, halfLength, overtimeLength) * 60 - seconds); // exactamente lo que marca el reloj ahora
-    const isFor = wizard.type === "for";
-    const event = {
-      id: `g${Date.now()}`,
-      type: wizard.type,
-      authorId: isFor ? wizard.authorId : null,
-      authorName: isFor ? wizard.authorName : null,
-      ownGoal: isFor && !!wizard.ownGoal, // autogol del rival: suma a favor sin autor nuestro
-      assistId: isFor ? (wizard.assistId || null) : null,
-      assistName: isFor ? (wizard.assistName || null) : null,
-      phase: wizard.phase || null, // null = por completar
-      ...(!isFor && wizard.dorsalRival ? { dorsalRival: wizard.dorsalRival } : {}),
-      goalZone: wizard.goalZone || null, // additive: dónde entró en la portería
-      zone: isFor ? (wizard.zone || null) : null,
-      half,
-      remaining: remainingAtGoal,
-      onCourt: onCourtSnapshot,
-    };
-    setGoalEvents((prev) => [...prev, event]);
-    setLastGoalEvent({ id: event.id, type: event.type, authorId: event.authorId, assistId: event.assistId });
-    pushUndo({ kind: "goal", id: event.id, type: event.type, authorId: event.authorId, assistId: event.assistId, half: event.half });
-
-    if (isFor) {
-      if (wizard.authorId) bump(wizard.authorId, "goals", 1);
-      if (wizard.assistId) bump(wizard.assistId, "assists", 1);
-      showToast(wizard.ownGoal ? "Autogol del rival — a favor" : `Gol de ${wizard.authorName}${wizard.assistId ? ` — asist. ${wizard.assistName}` : ""} — ${wizard.phase || "fase por completar"}`);
-      // Marcar nosotros resuelve la expulsión del rival más antigua que
-      // siga sirviéndose -- la superioridad dura 2 minutos de juego o hasta
-      // que marquemos, lo que pase antes.
-      setRivalShortHandedRestrictions((prev) => {
-        const idx = prev.findIndex((r) => r.half === half && (r.startRemaining - remaining) < 120);
-        if (idx === -1) return prev;
-        return prev.filter((_, i) => i !== idx);
-      });
-    } else {
-      setRivalScore((v) => v + 1);
-      showToast(`Gol rival — ${wizard.phase || "fase por completar"}`);
-      // El gol del rival resuelve la roja más antigua que siga sirviéndose
-      // -- es justo la otra condición (además de los 2 minutos) que
-      // devuelve al equipo a jugar con los de siempre.
-      setShortHandedRestrictions((prev) => {
-        const idx = prev.findIndex((r) => r.half === half && (r.startRemaining - remaining) < 120);
-        if (idx === -1) return prev;
-        return prev.filter((_, i) => i !== idx);
-      });
-    }
-    setGoalWizard(null);
-    saveDraftNow();
-  };
-
-  // Fase elegida: si es gol rival ya está todo, se registra directamente.
-  // Si es propio, todavía faltan la asistencia y la zona de finalización.
-  const choosePhase = (phaseKey) => {
-    if (!goalWizard) return;
-    // Gol rival: falta solo dónde entró en la portería (opcional).
-    if (goalWizard.type === "against") { armRivalGoal({ phase: phaseKey, dorsalRival: goalWizard.dorsalRival, goalZone: goalWizard.goalZone }); return; }
-    setGoalWizard({ ...goalWizard, phase: phaseKey });
-  };
-
-  // assistId/assistName llegan null cuando se pulsa "Sin asistencia".
-  const chooseAssist = (assistId, assistName) => {
-    if (!goalWizard) return;
-    setGoalWizard({ ...goalWizard, assistId: assistId || null, assistName: assistName || null, assistChosen: true });
-  };
-
-  const finalizeGoalZone = (zoneKey) => {
-    if (!goalWizard) return;
-    setGoalWizard({ ...goalWizard, zone: zoneKey, mouthPending: true });
-  };
-  // Último paso de cualquier gol: zona de la portería (o null = sin dato).
-  const finalizeGoalMouth = (goalZone) => {
-    if (!goalWizard) return;
-    finalizeGoalEvent({ ...goalWizard, goalZone: goalZone || null });
-  };
-
-  // Corrige un gol ya registrado: quién marcó y de qué fase. Si cambia el
-  // autor, se le resta el gol a quien tenía antes y se le suma a quien
-  // corresponde ahora, en la misma parte en la que se marcó — no en la parte
-  // actual, que podría ser otra si el gol es de antes.
-  const saveGoalEdit = (patch) => {
-    if (!editingGoal) return;
-    const ev = editingGoal;
-    const newHalf = patch.half !== undefined ? patch.half : ev.half;
-    const newAuthorId = patch.authorId !== undefined ? patch.authorId : ev.authorId;
-    if (ev.type === "for" && (newAuthorId !== ev.authorId || newHalf !== ev.half)) {
-      if (ev.authorId) bump(ev.authorId, "goals", -1, ev.half);
-      if (newAuthorId) bump(newAuthorId, "goals", 1, newHalf);
-    }
-    const newAssistId = patch.assistId !== undefined ? patch.assistId : ev.assistId;
-    if (ev.type === "for" && ((newAssistId || null) !== (ev.assistId || null) || newHalf !== ev.half)) {
-      if (ev.assistId) bump(ev.assistId, "assists", -1, ev.half);
-      if (newAssistId) bump(newAssistId, "assists", 1, newHalf);
-    }
-    setGoalEvents((prev) => prev.map((e) => (e.id === ev.id ? { ...e, ...patch } : e)));
-    setEditingGoal(null);
-    showToast("Gol editado");
-    saveDraftNow();
-  };
-
   // Tiempo muerto (1 minuto): para el reloj y se anota con parte y minuto.
   // Reglamento de la competición: uno por equipo en cada parte. En la prórroga
   // (partes 3+) no se limita porque no hay una norma confirmada.
@@ -1640,6 +1496,7 @@ export function useAppController() {
   // Avisos de comprobación al pedir finalizar (solo informan; no impiden guardar).
   // Segundos seguidos en pista: se anota lo que llevaba cada uno al entrar (se reinicia en cada parte).
   const directo = opcionesDirecto(teamConfig);
+  const { setLastGoalEvent, goalWizard, golDe, finalizeGoalEvent, armRivalGoal, setGoalWizard, setEditingGoal, armGoal, cancelGoalWizard, chooseAssist, choosePhase, editingGoal, finalizeGoalZone, finalizeGoalMouth, registerRivalOwnGoal, removeRivalGoal, saveGoalEdit } = useGoles({ setActionsPopoverOpen, setPendingAction, directo, goalEvents, setRivalScore, setGoalEvents, setLastEvent, setUndoStack, showToast, saveDraftNow, players, onCourt, half, halfLength, overtimeLength, seconds, pushUndo, bump, setRivalShortHandedRestrictions, remaining, setShortHandedRestrictions });
   const enPista = players.filter((p) => onCourt.includes(p.id));
   const tramos = {};
   if (entradasRef.current.half !== half) entradasRef.current = { half, base: {} };
