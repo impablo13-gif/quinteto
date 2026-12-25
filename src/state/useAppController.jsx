@@ -28,6 +28,7 @@ import { idDispositivo, leerAjuste } from "../lib/ajustes.js";
 import { vibrar } from "../lib/senales.js";
 import { useCopias } from "./useCopias.js";
 import { useHistorial } from "./useHistorial.js";
+import { useEntrenos } from "./useEntrenos.js";
 
 export function useAppController() {
   const [view, setView] = useState("inicio");
@@ -139,13 +140,6 @@ export function useAppController() {
   const [updateReady, setUpdateReady] = useState(false);
   const [standalone] = useState(isStandaloneApp);
 
-  const [trainingRunning, setTrainingRunning] = useState(false);
-  const [trainingSeconds, setTrainingSeconds] = useState(0);
-  const [trainingActive, setTrainingActive] = useState([]);
-  const [trainingStats, setTrainingStats] = useState({});
-  const [savedTrainings, setSavedTrainings] = useState([]);
-  const [confirmEndTraining, setConfirmEndTraining] = useState(false);
-
   // Se congela mientras se cambia de equipo o se cierra un partido: en esos
   // instantes el estado en pantalla y el equipo activo pueden no corresponderse,
   // y un guardado automatico ahi dejaria un borrador falso.
@@ -185,6 +179,7 @@ export function useAppController() {
     toastTimer.current = setTimeout(() => setToast(null), 1800);
   }, []);
   const { loadHistoryFor, setHistorySubTab, setEditingSavedGoal, setViewingReport, setReportMetaFor, historySubTab, confirmDeleteMatch, deleteMatch, editingSavedGoal, generateReport, updateSavedMatch, reportMetaFor, saveSavedGoalEdit, savedMatches, setConfirmDeleteMatch, viewingReport } = useHistorial({ activeTeamId, showToast, activeTeam, players });
+  const { trainingInProgress, trainingSeconds, trainingActive, trainingStats, commitTrainingTime, trainingRunning, setTrainingActive, setTrainingStats, loadTrainingHistoryFor, setTrainingClockRunning, setTrainingSeconds, confirmEndTraining, discardTrainingDraft, finishTraining, resetTraining, resumeTrainingDraft, savedTrainings, setAllTrainingActive, setConfirmEndTraining, toggleTrainingActive } = useEntrenos({ players, setPendingDrafts, setView, showToast, activeTeamId, autosaveSuspended, setHistorySubTab });
 
   /* ---------------------------------------------------------------- */
   /* RELOJ                                                             */
@@ -208,18 +203,12 @@ export function useAppController() {
   const halfRef = useRef(1); // parte en curso: a ella se imputan segundos y acciones
   const anchorRef = useRef(null); // instante real del último reparto de tiempo
 
-  const trainingRunningRef = useRef(false);
-  const trainingActiveRef = useRef([]);
-  const trainingAnchorRef = useRef(null);
-
   useEffect(() => { onCourtRef.current = onCourt; }, [onCourt]);
   useEffect(() => { secondsRef.current = seconds; }, [seconds]);
   useEffect(() => { halfLenRef.current = halfLength; }, [halfLength]);
   useEffect(() => { otLenRef.current = overtimeLength; }, [overtimeLength]);
   useEffect(() => { halfRef.current = half; }, [half]);
   useEffect(() => { runningRef.current = running; }, [running]);
-  useEffect(() => { trainingActiveRef.current = trainingActive; }, [trainingActive]);
-  useEffect(() => { trainingRunningRef.current = trainingRunning; }, [trainingRunning]);
 
   /* ---------------------------------------------------------------- */
   /* ROTACIONES                                                         */
@@ -350,44 +339,11 @@ export function useAppController() {
     setRunning(next);
   }, [commitTime]);
 
-  const commitTrainingTime = useCallback(() => {
-    const now = marca();
-    if (!trainingRunningRef.current || trainingAnchorRef.current == null) { trainingAnchorRef.current = now; return; }
-    const { whole, desde } = avance(trainingAnchorRef.current, now);
-    if (whole <= 0) return;
-    trainingAnchorRef.current = desde;
-    setTrainingSeconds((s) => s + whole);
-    const ids = trainingActiveRef.current;
-    if (ids.length) {
-      setTrainingStats((prev) => {
-        const next = { ...prev };
-        ids.forEach((id) => {
-          const cur = next[id] || { seconds: 0 };
-          next[id] = { seconds: cur.seconds + whole };
-        });
-        return next;
-      });
-    }
-  }, []);
-
-  const setTrainingClockRunning = useCallback((next) => {
-    commitTrainingTime();
-    trainingRunningRef.current = next;
-    trainingAnchorRef.current = next ? marca() : null;
-    setTrainingRunning(next);
-  }, [commitTrainingTime]);
-
   useEffect(() => {
     if (!running) return;
     const id = setInterval(commitTime, 500);
     return () => clearInterval(id);
   }, [running, commitTime]);
-
-  useEffect(() => {
-    if (!trainingRunning) return;
-    const id = setInterval(commitTrainingTime, 500);
-    return () => clearInterval(id);
-  }, [trainingRunning, commitTrainingTime]);
 
   /* ---------------------------------------------------------------- */
   /* GUARDADO DEL PARTIDO EN CURSO                                     */
@@ -399,7 +355,6 @@ export function useAppController() {
   /* ---------------------------------------------------------------- */
   const matchInProgress =
     convocados !== null || seconds > 0 || rivalScore > 0 || goalEvents.length > 0 || tagEvents.length > 0;
-  const trainingInProgress = trainingSeconds > 0;
   // Mientras el partido no ha empezado, la duración sigue la del equipo
   // (si se cambia en Equipo o se cambia de equipo). Empezado, ya no se toca.
   useEffect(() => {
@@ -464,9 +419,6 @@ export function useAppController() {
 
   const clearMatchDraft = useCallback(async (teamId) => {
     try { await storage.del(matchDraftKey(teamId)); } catch (e) {}
-  }, []);
-  const clearTrainingDraft = useCallback(async (teamId) => {
-    try { await storage.del(trainingDraftKey(teamId)); } catch (e) {}
   }, []);
 
   // Minutos sin ninguna anotacion (para el aviso de inactividad). Granularidad de 1 min: casi no re-renderiza.
@@ -619,19 +571,6 @@ export function useAppController() {
     return list;
   }, []);
 
-  const loadTrainingHistoryFor = useCallback(async (teamId) => {
-    try {
-      const list = await storage.list(`trainings:${teamId}:`);
-      if (!list || !list.keys) return setSavedTrainings([]);
-      const items = [];
-      for (const key of list.keys) {
-        try { const r = await storage.get(key); if (r && r.value) items.push(JSON.parse(r.value)); } catch (e) {}
-      }
-      items.sort((a, b) => new Date(b.date) - new Date(a.date));
-      setSavedTrainings(items);
-    } catch (e) { setSavedTrainings([]); }
-  }, []);
-
   const checkDraftsFor = useCallback(async (teamId) => {
     const found = {};
     try { const r = await storage.get(matchDraftKey(teamId)); if (r && r.value) found.match = JSON.parse(r.value); } catch (e) {}
@@ -767,63 +706,6 @@ export function useAppController() {
     await clearMatchDraft(activeTeamId);
     await storage.del(traspasoKey(activeTeamId));
     setPendingDrafts((prev) => (prev && prev.training ? { training: prev.training } : null));
-  };
-
-  const resumeTrainingDraft = (d) => {
-    setTrainingClockRunning(false);
-    setTrainingSeconds(d.trainingSeconds || 0);
-    const saved = d.trainingStats || {};
-    const merged = {};
-    players.forEach((p) => { merged[p.id] = { seconds: (saved[p.id] && saved[p.id].seconds) || 0 }; });
-    setTrainingStats(merged);
-    const active = (d.trainingActive || []).filter((id) => merged[id]);
-    setTrainingActive(active);
-    trainingActiveRef.current = active;
-    setPendingDrafts((prev) => (prev && prev.match ? { match: prev.match } : null));
-    setView("entrenamiento");
-    showToast("Entrenamiento retomado — el reloj sigue parado");
-  };
-
-  const discardTrainingDraft = async () => {
-    await clearTrainingDraft(activeTeamId);
-    setPendingDrafts((prev) => (prev && prev.match ? { match: prev.match } : null));
-  };
-
-  const toggleTrainingActive = (id) => {
-    commitTrainingTime();
-    setTrainingActive((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  };
-  const setAllTrainingActive = (active) => {
-    commitTrainingTime();
-    setTrainingActive(active ? players.map((p) => p.id) : []);
-  };
-
-  const resetTraining = () => {
-    setTrainingClockRunning(false);
-    setTrainingSeconds(0);
-    const ts = {}; players.forEach((p) => (ts[p.id] = { seconds: 0 })); setTrainingStats(ts);
-    const all = players.map((p) => p.id);
-    setTrainingActive(all);
-    trainingActiveRef.current = all;
-    clearTrainingDraft(activeTeamId);
-  };
-
-  const finishTraining = async () => {
-    commitTrainingTime();
-    autosaveSuspended.current = true;
-    const record = {
-      date: new Date().toISOString(),
-      durationSeconds: trainingSeconds,
-      players: players.map((p) => ({ name: p.name, number: p.number, position: p.position, seconds: (trainingStats[p.id] && trainingStats[p.id].seconds) || 0 })),
-    };
-    try {
-      await storage.set(`trainings:${activeTeamId}:${record.date}`, JSON.stringify(record));
-      showToast("Entrenamiento guardado en el historial");
-    } catch (e) { showToast("No se pudo guardar el entrenamiento"); }
-    await clearTrainingDraft(activeTeamId);
-    setConfirmEndTraining(false); resetTraining(); loadTrainingHistoryFor(activeTeamId);
-    setHistorySubTab("entrenamientos"); setView("historial");
-    autosaveSuspended.current = false;
   };
 
   const persistRoster = useCallback(async (list) => {
