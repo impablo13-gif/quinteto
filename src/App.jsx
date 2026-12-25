@@ -18,6 +18,7 @@ import { alLlegarDatos, iniciarSincronizacion, pararSincronizacion } from "./nub
 import { UpdateBanner } from "./features/home/HomeView.jsx";
 import { TeamManagerModal } from "./features/home/TeamManagerModal.jsx";
 import { BackupModal } from "./features/backup/BackupModal.jsx";
+import { Comprobacion } from "./live/Comprobacion.jsx";
 import { DraftRecoveryModal } from "./features/backup/DraftRecoveryModal.jsx";
 import { ClockAdjust, ClockDial, FoulsDots, PlayerCard, QuickActionBar, StatDrawer, TrainingPlayerCard } from "./live/controls.jsx";
 import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, ActionEditModal, GoalEditModal, GoalMouthPicker, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, RivalChancePopover, SubstitutionPicker } from "./live/modals.jsx";
@@ -90,6 +91,7 @@ export default function App() {
     endChecks,
     saveStatus,
     liveAvisos,
+    directo, extra, ponExtra, cederPartido, suspenderGuardado, seconds,
     avisosBanco,
     toggleAvisosBanco,
     editTeamField,
@@ -252,6 +254,7 @@ export default function App() {
   // pero nunca en mitad de un partido o entrenamiento: espera a que termine.
   const cuenta = useCuenta();
   const [datosNuevos, setDatosNuevos] = useState(false);
+  const [comprobando, setComprobando] = useState(false);
   const ocupado = matchInProgress || trainingSeconds > 0;
   useEffect(() => {
     if (loading || !cuenta.usuario) return undefined;
@@ -314,7 +317,7 @@ export default function App() {
                 {saveStatus && <span role="status" style={{ fontSize: 11, fontWeight: 700, color: saveStatus === "error" ? T.negative : T.positive }}>{saveStatus === "error" ? "No se pudo guardar: descarga una copia" : `Guardado ${saveStatus}`}</span>}
                 {liveAvisos.length > 0 && (
                   <div role="status" style={{ flexBasis: "100%", border: `1px solid ${T.warning}`, borderRadius: 10, padding: "6px 10px", display: "flex", flexDirection: "column", gap: 2, color: T.text }}>
-                    {liveAvisos.map((a) => <span key={a.key} style={{ fontSize: 12 }}><AlertTriangle size={12} aria-hidden="true" color={T.warning} style={{ marginRight: 6, verticalAlign: "-2px" }} />{a.text}</span>)}
+                    {liveAvisos.map((a) => <span key={a.key} style={{ fontSize: 12 }}><AlertTriangle size={12} aria-hidden="true" color={T.warning} style={{ marginRight: 6, verticalAlign: "-2px" }} />{a.text}{a.accion === "arrancar" && <Button size="sm" variant="primary" icon={Play} onClick={() => setClockRunning(true)} style={{ marginLeft: 8 }}>Poner en marcha</Button>}</span>)}
                   </div>
                 )}
                 <button type="button" onClick={toggleAvisosBanco} aria-pressed={avisosBanco} style={{ background: "none", border: `1px solid ${T.warning}`, borderRadius: 8, color: T.text, font: "inherit", fontSize: 11, padding: "3px 8px", cursor: "pointer", opacity: avisosBanco ? 1 : 0.6 }}>Avisos de banquillo: {avisosBanco ? "sí" : "no"}</button>
@@ -499,6 +502,7 @@ export default function App() {
                 {convocados && <span style={{ fontSize: 11, color: T.dim }}>· Convocados: {convocados.length}</span>}
                 {sentOffIds.size > 0 && <span style={{ fontSize: 11, color: T.negative }}>· {sentOffIds.size} expulsado{sentOffIds.size === 1 ? "" : "s"}</span>}
               </div>
+              {half === 1 && seconds === 0 && <button onClick={() => setComprobando(true)} style={{ ...ghostBtn, marginLeft: "auto" }}><CheckCheck size={13} /> ¿Todo listo?</button>}
               <button onClick={() => setConvocatoriaMode(convocados ? "editar" : "nuevo")} style={ghostBtn}><ClipboardList size={13} /> {convocados ? "Editar convocatoria" : "Hacer convocatoria"}</button>
             </div>
 
@@ -703,8 +707,14 @@ export default function App() {
         />
       )}
 
+      {comprobando && (
+        <Comprobacion datos={{ players, convocados, onCourt, lastBackupAt }} onClose={() => setComprobando(false)}
+          onAccion={(a) => { setComprobando(false); if (a === "copia") setBackupOpen(true); if (a === "convocatoria") setConvocatoriaMode(convocados ? "editar" : "nuevo"); if (a === "plantilla") navigate("equipo"); }} />
+      )}
+
       {backupOpen && (
         <BackupModal
+          traspaso={{ onCeder: matchInProgress ? cederPartido : null, onAntesDeTraer: suspenderGuardado, conCuenta: !!cuenta.usuario }}
           onExported={markBackupDone}
           onClose={() => setBackupOpen(false)}
           showToast={showToast}

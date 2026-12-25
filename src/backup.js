@@ -15,6 +15,8 @@ export { BACKUP_FORMAT, BACKUP_VERSION };
 // Los borradores son un partido a medias de ESTE dispositivo: llevarselos a
 // otra tablet solo generaria confusion. La copia guarda lo consolidado.
 export const isTransientKey = (k) => String(k).startsWith("draft:") || k === "activeTeamId" || k === "lastBackupAt" || k === "schemaVersion" || k === "premigration:backup" || k === "migrationError" || k === "ia:config";
+// Partido cedido a otro dispositivo: viaja por la cuenta, pero no va en las copias.
+const esTraspasoClave = (k) => String(k).startsWith("traspaso:");
 
 /* `conBorradores`: solo para el rescate tras un fallo, para no perder el partido en curso. */
 export async function buildBackup({ conBorradores = false } = {}) {
@@ -23,7 +25,7 @@ export async function buildBackup({ conBorradores = false } = {}) {
   const borradores = {};
   Object.entries(all).forEach(([k, v]) => {
     if (conBorradores && k.startsWith("draft:") && typeof v === "string") borradores[k] = v;
-    if (isTransientKey(k)) return;
+    if (isTransientKey(k) || esTraspasoClave(k)) return;
     if (typeof v === "string") datos[k] = v;
   });
   return {

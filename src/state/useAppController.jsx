@@ -14,13 +14,15 @@ import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABE
 import { OT_HALF_MIN } from "../domain/match.js";
 import { applyConfig, normalizeConfig, isDefaultConfig } from "../domain/config.js";
 import { matchChecks } from "../domain/checks.js";
-import { avisosDirecto, avisosBanquillo } from "../domain/avisosDirecto.js";
+import { avisoRelojParado, avisosDirecto, avisosBanquillo } from "../domain/avisosDirecto.js";
+import { opcionesDirecto } from "../domain/opcionesDirecto.js";
+import { crearTraspaso, traspasoKey } from "../domain/traspaso.js";
 import { dateLabelOf, fileToDataUrl, isStandaloneApp, sanitizeFileName } from "../lib/files.js";
 import { exportSingleMatchToExcel } from "../reports/excel.js";
 import { buildMatchReportHtml, matchReportTitle } from "../reports/matchReport.js";
 import { useIsNarrow } from "../ui/common.jsx";
 import { usePantallaEncendida } from "../lib/pantallaEncendida.js";
-import { leerAjuste } from "../lib/ajustes.js";
+import { idDispositivo, leerAjuste } from "../lib/ajustes.js";
 
 export function useAppController() {
   const [view, setView] = useState("inicio");
@@ -41,6 +43,9 @@ export function useAppController() {
   const [halfCuts, setHalfCuts] = useState({});
   // Tiempos muertos pedidos: { id, team: "for" | "against", half, remaining }.
   const [timeouts, setTimeouts] = useState([]);
+  // Datos opcionales del partido en curso (traspaso, tanda, plan, notas…). Va entero en el borrador.
+  const [extra, setExtra] = useState({});
+  const ponExtra = (patch) => setExtra((prev) => ({ ...prev, ...patch }));
   const [undoStack, setUndoStack] = useState([]); // registros que "Deshacer" puede quitar, del más antiguo al más reciente
   // Cada entrada y salida de la pista de cada jugador, ya cerrada: quién,
   // en qué parte, desde qué marca del reloj hasta cuál. Lo abierto ahora
@@ -419,6 +424,7 @@ export function useAppController() {
           teamFouls, rivalTeamFouls, onCourt, convocados, goalEvents, disciplineEvents, zonedEvents, tagEvents, statsByHalf,
           rotations, openStints: [...stintsRef.current.entries()], chosenGoalkeeperId, shortHandedRestrictions,
           rivalShortHandedRestrictions, timeouts, foulEvents, rivalExpulsionEvents, rivalShots, halfCuts,
+          extra, ...(extra.fechaPartido ? { fechaPartido: extra.fechaPartido } : {}), ...(extra.cedido ? { cedido: true } : {}),
         }
       : null,
     training: trainingInProgress
@@ -481,6 +487,16 @@ export function useAppController() {
     const id = setInterval(() => setIdleSeconds(Math.floor((Date.now() - lastActivityRef.current) / 60000) * 60), 15000);
     return () => clearInterval(id);
   }, [running]);
+
+  // Segundos reales con el reloj parado y si se ha anotado algo desde entonces (aviso de reloj parado).
+  const paradaRef = useRef({ desde: Date.now(), registros: 0 });
+  const [parado, setParado] = useState(0);
+  useEffect(() => {
+    paradaRef.current = { desde: Date.now(), registros: undoStack.length }; setParado(0);
+    if (running || !matchInProgress) return undefined;
+    const id = setInterval(() => setParado(Math.floor((Date.now() - paradaRef.current.desde) / 1000)), 5000);
+    return () => clearInterval(id);
+  }, [running, matchInProgress, half]);
 
   useEffect(() => {
     if (loading) return;
@@ -671,6 +687,11 @@ export function useAppController() {
   const checkDraftsFor = useCallback(async (teamId) => {
     const found = {};
     try { const r = await storage.get(matchDraftKey(teamId)); if (r && r.value) found.match = JSON.parse(r.value); } catch (e) {}
+    // Partido que otro dispositivo ha cedido por la cuenta.
+    if (!found.match) try {
+      const r = await storage.get(traspasoKey(teamId)); const t = r && r.value && JSON.parse(r.value);
+      if (t && t.origen !== idDispositivo()) found.match = { ...t.partido, deOtro: true };
+    } catch (e) {}
     try { const r = await storage.get(trainingDraftKey(teamId)); if (r && r.value) found.training = JSON.parse(r.value); } catch (e) {}
     setPendingDrafts(found.match || found.training ? found : null);
   }, []);
@@ -745,6 +766,8 @@ export function useAppController() {
     setTimeouts(Array.isArray(d.timeouts) ? d.timeouts : []);
     setRivalShots(Array.isArray(d.rivalShots) ? d.rivalShots : []);
     setHalfCuts(d.halfCuts || {});
+    setExtra({ ...(d.extra || {}), fechaPartido: d.fechaPartido, cedido: d.cedido });
+    if (d.deOtro) storage.del(traspasoKey(activeTeamId)); // ya lo llevamos aquí
     setShortHandedRestrictions(d.shortHandedRestrictions || []);
     setRivalShortHandedRestrictions(d.rivalShortHandedRestrictions || []);
     setUndoStack([]);
@@ -793,6 +816,7 @@ export function useAppController() {
 
   const discardMatchDraft = async () => {
     await clearMatchDraft(activeTeamId);
+    await storage.del(traspasoKey(activeTeamId));
     setPendingDrafts((prev) => (prev && prev.training ? { training: prev.training } : null));
   };
 
@@ -1557,7 +1581,7 @@ export function useAppController() {
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setExtra({}); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocados(null);
@@ -1602,14 +1626,25 @@ export function useAppController() {
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setExtra({}); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocatoriaMode(null);
     setView("partido");
   };
 
+  // Pasar el partido a otro dispositivo: aquí queda en pausa y marcado como cedido.
+  const cederPartido = async () => {
+    setClockRunning(false);
+    const t = crearTraspaso({ equipo: activeTeam, plantilla: roster, partido: { ...draftRef.current.match, seconds: secondsRef.current }, origen: idDispositivo() });
+    delete t.partido.running;
+    ponExtra({ fechaPartido: t.partido.fechaPartido, cedido: true });
+    return t;
+  };
+  const suspenderGuardado = () => { autosaveSuspended.current = true; };
+
   const finishMatch = async () => {
+    if (extra.cedido && !window.confirm("Pasaste este partido a otro dispositivo. Si lo finalizas aquí, se guarda lo que ves en esta pantalla y no lo que se haya anotado en el otro. ¿Seguir?")) return;
     commitTime();
     onCourtRef.current.forEach((id) => closeStint(id)); // cierra las rotaciones que seguían en pista
     autosaveSuspended.current = true;
@@ -1624,7 +1659,7 @@ export function useAppController() {
       ...emptyStats(), ...((statsMap || {})[p.id] || {}),
     }));
     const record = {
-      date: new Date().toISOString(), rivalName, teamGoals, rivalScore, teamFouls, rivalTeamFouls, halfLength, venue, startTime: matchStartTime,
+      date: extra.fechaPartido || new Date().toISOString(), rivalName, teamGoals, rivalScore, teamFouls, rivalTeamFouls, halfLength, venue, startTime: matchStartTime,
       ...(foulEvents.length ? { foulEvents } : {}), ...(rivalExpulsionEvents.length ? { rivalExpulsionEvents } : {}), ...(rivalShots.length ? { rivalShots } : {}), // additive: minuto de cada falta de equipo y expulsion rival
       // additive: solo si la prórroga no es la de siempre (3'), para no cambiar los partidos de antes
       ...(overtimeLength !== OT_HALF_MIN ? { overtimeLength } : {}),
@@ -1651,7 +1686,7 @@ export function useAppController() {
     } catch (e) { showToast("No se pudo guardar el partido"); }
     // El borrador solo se borra si el partido quedó guardado de verdad; si el
     // guardado falla, la copia sigue ahí para poder recuperarlo.
-    if (saved) await clearMatchDraft(activeTeamId);
+    if (saved) { await clearMatchDraft(activeTeamId); if (extra.cedido) await storage.del(traspasoKey(activeTeamId)); }
     try { await exportSingleMatchToExcel(record, activeTeam.name); } catch (e) {}
     // El informe en PDF ya NO se abre solo: se genera a propósito con el
     // botón "Crear informe" del partido, aquí en el Historial adonde se
@@ -1730,7 +1765,7 @@ export function useAppController() {
     setHalfLength(teamRules.halfMinutes); halfLenRef.current = teamRules.halfMinutes;
     setOvertimeLength(teamRules.overtimeHalfMinutes); otLenRef.current = teamRules.overtimeHalfMinutes;
     setLastEvent(null); setLastGoalEvent(null); setGoalEvents([]); setConvocados(null);
-    setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
+    setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setExtra({}); setUndoStack([]);
     setChosenGoalkeeperId(null);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
@@ -1802,6 +1837,7 @@ export function useAppController() {
   const durationLocked = running || seconds > 0 || half > 1;
   // Avisos de comprobación al pedir finalizar (solo informan; no impiden guardar).
   // Segundos seguidos en pista: se anota lo que llevaba cada uno al entrar (se reinicia en cada parte).
+  const directo = opcionesDirecto(teamConfig);
   const enPista = players.filter((p) => onCourt.includes(p.id));
   const tramos = {};
   if (entradasRef.current.half !== half) entradasRef.current = { half, base: {} };
@@ -1813,6 +1849,7 @@ export function useAppController() {
     tramos[p.id] = total - base[p.id];
   });
   const liveAvisos = [
+    ...avisoRelojParado({ running, seconds, remaining, parado, anotado: undoStack.length > paradaRef.current.registros, enPausa: timeouts.some((t) => t.half === half && t.remaining === remaining), opciones: directo }),
     ...avisosDirecto({ running, idleSeconds, goalEvents, teamGoals, rivalScore }),
     ...(avisosBanco ? avisosBanquillo({ enPista, tramos, faltas: teamFouls[half] || 0, faltasRival: rivalTeamFouls[half] || 0, limiteDoble: teamConfig.rules.foulsForDoublePenalty, goalEvents }) : []),
   ];
@@ -1921,6 +1958,7 @@ export function useAppController() {
     endChecks,
     saveStatus,
     liveAvisos,
+    directo, extra, ponExtra, cederPartido, suspenderGuardado, seconds,
     avisosBanco,
     toggleAvisosBanco,
     editTeamField,

@@ -12,6 +12,7 @@ import { ClubColors } from "./ClubColors.jsx";
 import { CuentaNube } from "./CuentaNube.jsx";
 import { TeamRules } from "./TeamRules.jsx";
 import { BotoneraSettings } from "./BotoneraSettings.jsx";
+import { DirectoSettings } from "./DirectoSettings.jsx";
 import { RosterImport } from "../roster/RosterImport.jsx";
 
 export function TeamView({
@@ -59,6 +60,7 @@ export function TeamView({
       </div>
 
       {onChangeConfig && team.id && <TeamRules team={team} matches={matches} onChange={onChangeConfig} />}
+      {onChangeConfig && team.id && <DirectoSettings key={team.id} team={team} onChange={onChangeConfig} />}
       {onChangeConfig && team.id && <BotoneraSettings team={team} onChange={onChangeConfig} />}
 
       <Card>

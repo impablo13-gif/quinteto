@@ -17,7 +17,19 @@ export function avisosDirecto({ running, idleSeconds = 0, goalEvents = [], teamG
   return out;
 }
 
-/* Resumen de «lo que tengo» para el cierre del partido. */
+/* Reloj parado que quizá debería correr. `parado`: segundos reales desde que se
+ * paró; `anotado`: se ha anotado algo después; `enPausa`: lo paró un tiempo
+ * muerto, que da un minuto más de margen. */
+export function avisoRelojParado({ running, seconds = 0, remaining = 0, parado = 0, anotado = false, enPausa = false, opciones = {} } = {}) {
+  if (running || remaining <= 0 || (seconds <= 0 && !anotado)) return [];
+  const { relojAnotando = 45, relojParado = 120 } = opciones;
+  const margen = enPausa ? 60 : 0;
+  const tarde = (limite) => limite > 0 && parado > limite + margen;
+  if (anotado && tarde(relojAnotando)) return [{ key: "reloj", text: "El reloj está parado y sigues anotando.", accion: "arrancar" }];
+  if (seconds > 0 && tarde(relojParado)) return [{ key: "reloj", text: `El reloj lleva ${Math.floor(parado / 60)} min parado.`, accion: "arrancar" }];
+  return [];
+}
+
 /* Ayudante de banquillo (opcional): relevos, límite de faltas y cinco que está encajando. */
 export const STINT_SECONDS = 5 * 60; // más seguido que esto, propone relevo
 export function avisosBanquillo({ enPista = [], tramos = {}, faltas = 0, faltasRival = 0, limiteDoble = 6, goalEvents = [] } = {}) {
@@ -34,6 +46,7 @@ export function avisosBanquillo({ enPista = [], tramos = {}, faltas = 0, faltasR
   return out;
 }
 
+/* Resumen de «lo que tengo» para el cierre del partido. */
 export function resumenCierre({ players = [], stats = {}, teamGoals = 0, rivalScore = 0, goalEvents = [] } = {}) {
   const sum = (k) => players.reduce((s, p) => s + ((stats[p.id] && stats[p.id][k]) || 0), 0);
   const played = players.filter((p) => ((stats[p.id] && stats[p.id].seconds) || 0) > 0).length;

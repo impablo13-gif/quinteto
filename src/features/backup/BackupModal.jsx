@@ -5,12 +5,16 @@ import { applyBackup, backupFileName, buildBackup, fmtBytes, readBackupFile, sha
 import { findLegacyData } from "../../data/migrate.js";
 import { T, bigBtn, ghostBtn, iconBtnSm, modalCard, overlayStyle, alpha } from "../../theme/theme.js";
 import { Overlay } from "../../ui/kit.jsx";
+import { storage } from "../../storage.js";
+import { sincronizarAhora } from "../../nube.js";
+import { aplicarTraspaso, esTraspaso, traspasoKey } from "../../domain/traspaso.js";
+import { sanitizeFileName } from "../../lib/files.js";
 /* SUBCOMPONENTS ---------------------------------------------------- */
 
 /* Copia de seguridad: pasar los datos a otra tablet o recuperarlos.
    Importar es destructivo, asi que nunca se aplica nada sin ver antes qué trae
    la copia y elegir explícitamente cómo entra. */
-export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, onBeforeExport, onExported }) {
+export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, onBeforeExport, onExported, traspaso = {} }) {
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null); // copia leída, esperando confirmación
   const [error, setError] = useState(null);
@@ -40,10 +44,33 @@ export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, on
     } finally { setBusy(false); }
   };
 
+  const pasarPartido = async (porCuenta) => {
+    setBusy(true); setError(null);
+    try {
+      const t = await traspaso.onCeder();
+      if (porCuenta) { await storage.set(traspasoKey(t.equipo.id), JSON.stringify(t)); sincronizarAhora(); }
+      else if (await shareOrDownload(JSON.stringify(t), `partido-en-curso-${sanitizeFileName(t.equipo.name || "equipo")}.json`) === "cancelado") return;
+      showToast(porCuenta ? "Partido enviado: abre Quinteto en el otro dispositivo" : "Partido listo: ábrelo en el otro dispositivo");
+      onClose();
+    } catch (e) { setError("No se pudo pasar el partido: " + (e && e.message ? e.message : "error desconocido")); }
+    finally { setBusy(false); }
+  };
+  const traerPartido = async (t) => {
+    if (traspaso.onAntesDeTraer) traspaso.onAntesDeTraer(); // que el autoguardado no pise lo que llega
+    if (await aplicarTraspaso(storage, t) === "ocupado") {
+      if (!window.confirm("En este dispositivo ya hay otro partido a medias de ese equipo. ¿Sustituirlo por el que traes?")) { window.location.reload(); return; }
+      await aplicarTraspaso(storage, t, { reemplazar: true });
+    }
+    window.location.reload();
+  };
+
   const elegirArchivo = async (file) => {
     if (!file) return;
     setError(null);
     try {
+      let leido = null;
+      try { leido = JSON.parse(await file.text()); } catch (e) { /* lo explica readBackupFile */ }
+      if (esTraspaso(leido)) { await traerPartido(leido); return; }
       const backup = await readBackupFile(file);
       setPending({ backup, resumen: summarizeBackup(backup) });
     } catch (e) { setError(e.message); }
@@ -101,6 +128,19 @@ export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, on
               </button>
             </div>
 
+            {traspaso.onCeder && (
+              <div style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 10 }}>
+                <div className="display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Seguir el partido en otro dispositivo</div>
+                <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.5, marginBottom: 12 }}>
+                  El reloj se para aquí y el partido continúa en el otro, con el mismo marcador y los mismos minutos. Desde ese momento manda el otro: deja de anotar en este.
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button onClick={() => pasarPartido(false)} disabled={busy} style={ghostBtn}><Share2 size={14} /> Con un archivo</button>
+                  {traspaso.conCuenta && <button onClick={() => pasarPartido(true)} disabled={busy} style={ghostBtn}>Por mi cuenta (con internet)</button>}
+                </div>
+              </div>
+            )}
+
             <div style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <Upload size={15} color={T.text} />
@@ -109,7 +149,7 @@ export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, on
               <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.5, marginBottom: 12 }}>
                 {clockBusy
                   ? "Para el reloj antes de importar: al cargar una copia se recarga la app."
-                  : "Elige el archivo que te hayan pasado. Antes de aplicar nada verás qué contiene."}
+                  : "Elige la copia, o el partido en curso, que te hayan pasado. Antes de aplicar nada verás qué contiene."}
               </div>
               <button onClick={() => fileRef.current && fileRef.current.click()} disabled={busy || clockBusy} style={{ ...ghostBtn, borderColor: clockBusy ? T.line : T.text, opacity: busy || clockBusy ? 0.5 : 1, cursor: busy || clockBusy ? "default" : "pointer" }}>
                 <Upload size={14} /> Elegir archivo de copia

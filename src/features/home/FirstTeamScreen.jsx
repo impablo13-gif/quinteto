@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { findLegacyData, importLegacyData } from "../../data/migrate.js";
 import { T } from "../../theme/theme.js";
 import { FONTS } from "../../brand/tokens.js";
+import { BackupModal } from "../backup/BackupModal.jsx";
 import { CuentaNube } from "../team/CuentaNube.jsx";
 /* ==================================================================== */
 
@@ -11,6 +12,7 @@ export function FirstTeamScreen({ onCreate, cuenta }) {
   const [name, setName] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copia, setCopia] = useState(false);
   // Datos de la app de origen en este mismo dispositivo (ver data/migrate.js).
   const [legacy, setLegacy] = useState(null);
   const [legacyError, setLegacyError] = useState(null);
@@ -54,6 +56,8 @@ export function FirstTeamScreen({ onCreate, cuenta }) {
         <label style={{ fontSize: 12, color: T.dim }}>Competición o categoría (opcional)<input value={subtitle} maxLength={60} onChange={(e) => setSubtitle(e.target.value)} style={{ ...input, marginTop: 4 }} /></label>
         <button type="submit" disabled={!ok} style={{ background: ok ? T.accent : T.surface3, color: ok ? T.ink : T.dim, border: "none", borderRadius: 8, padding: "12px 14px", fontSize: 15, fontWeight: 600, cursor: ok ? "pointer" : "default" }}>Crear equipo</button>
       </form>
+      <button type="button" onClick={() => setCopia(true)} style={{ background: "none", border: "none", color: T.dim, textDecoration: "underline", cursor: "pointer", fontSize: 13, minHeight: 40 }}>Traer una copia o un partido en curso</button>
+      {copia && <BackupModal onClose={() => setCopia(false)} showToast={() => {}} />}
       {cuenta && !cuenta.usuario && (
         <div style={{ width: "100%", maxWidth: 380, borderTop: `1px solid ${T.line}`, paddingTop: 16 }}>
           <div className="display" style={{ fontSize: 17, fontWeight: 600, marginBottom: 8 }}>¿Ya usas Quinteto en otro dispositivo?</div>

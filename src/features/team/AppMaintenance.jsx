@@ -4,13 +4,16 @@
  *   · «Buscar actualizaciones» fuerza la comprobación;
  *   · «Forzar actualización» vuelve a descargar la app sin borrar datos, y no
  *     se permite con un partido en curso ni sin conexión. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, RefreshCw, WifiOff } from "lucide-react";
 import { T } from "../../theme/theme.js";
 import { Button, Card, Eyebrow } from "../../ui/kit.jsx";
+import { listaSinConexion } from "../../lib/sinConexion.js";
 
 export function AppMaintenance({ canInstall, onInstall, standalone, updateReady, onApplyUpdate, onCheckUpdate, matchInProgress, onForceUpdate }) {
   const [confirmForce, setConfirmForce] = useState(false);
+  const [offline, setOffline] = useState(null);
+  useEffect(() => { let vivo = true; listaSinConexion().catch(() => ({ ok: false, motivo: "No se pudo comprobar" })).then((r) => { if (vivo) setOffline(r); }); return () => { vivo = false; }; }, []);
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || "") ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
@@ -37,9 +40,9 @@ export function AppMaintenance({ canInstall, onInstall, standalone, updateReady,
         </div>
       )}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.dim }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: !offline || offline.ok ? T.dim : T.warning }}>
         <WifiOff size={13} aria-hidden="true" />
-        Funciona sin conexión · los datos se guardan solo en este dispositivo
+        {!offline ? "Comprobando el modo sin conexión…" : offline.ok ? "Lista para usar sin conexión" : offline.motivo} · los datos se guardan solo en este dispositivo
       </div>
 
       {/* La versión que corre en ESTE dispositivo: es lo único que permite saber
