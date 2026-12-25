@@ -28,6 +28,7 @@ import { useIsNarrow } from "../ui/common.jsx";
 import { usePantallaEncendida } from "../lib/pantallaEncendida.js";
 import { idDispositivo, leerAjuste } from "../lib/ajustes.js";
 import { vibrar } from "../lib/senales.js";
+import { useCopias } from "./useCopias.js";
 
 export function useAppController() {
   const [view, setView] = useState("inicio");
@@ -137,20 +138,7 @@ export function useAppController() {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [cropTarget, setCropTarget] = useState(null); // { kind: 'player'|'teamCrest'|'rivalCrest', id, src }
   const [pendingDrafts, setPendingDrafts] = useState(null); // { match?, training? } sesiones sin cerrar encontradas al abrir
-  const [backupOpen, setBackupOpen] = useState(false);
-  // Cuándo se hizo la última copia de seguridad (para el aviso de Inicio). No
-  // viaja dentro de la propia copia: es una marca de ESTE dispositivo.
-  const [lastBackupAt, setLastBackupAt] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    storage.get("lastBackupAt").then((r) => { if (alive && r && typeof r.value === "string") setLastBackupAt(r.value); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
-  const markBackupDone = () => {
-    const iso = new Date().toISOString();
-    setLastBackupAt(iso);
-    storage.set("lastBackupAt", iso).catch(() => {});
-  };
+  const { setBackupOpen, markBackupDone, lastBackupAt, backupOpen } = useCopias({  });
   const [confirmRemovePlayer, setConfirmRemovePlayer] = useState(null); // jugador a punto de quitarse de la plantilla
   const [confirmRemoveTeam, setConfirmRemoveTeam] = useState(null); // equipo a punto de borrarse con todos sus datos
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -164,6 +152,11 @@ export function useAppController() {
   const [savedTrainings, setSavedTrainings] = useState([]);
   const [confirmEndTraining, setConfirmEndTraining] = useState(false);
   const [historySubTab, setHistorySubTab] = useState("partidos");
+
+  // Se congela mientras se cambia de equipo o se cierra un partido: en esos
+  // instantes el estado en pantalla y el equipo activo pueden no corresponderse,
+  // y un guardado automatico ahi dejaria un borrador falso.
+  const autosaveSuspended = useRef(false);
 
   const toastTimer = useRef(null);
 
@@ -440,10 +433,6 @@ export function useAppController() {
       : null,
   };
 
-  // Se congela mientras se cambia de equipo o se cierra un partido: en esos
-  // instantes el estado en pantalla y el equipo activo pueden no corresponderse,
-  // y un guardado automatico ahi dejaria un borrador falso.
-  const autosaveSuspended = useRef(false);
   const [saveStatus, setSaveStatus] = useState(null); // "HH:MM" del ultimo guardado correcto, o "error"
 
   useEffect(() => {

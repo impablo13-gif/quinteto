@@ -4,6 +4,7 @@
 import { createServer } from "vite";
 import * as React from "react";
 
+export let pintadas = 0; // veces que se recalcula el controlador
 let estado = [], i = 0, sucio = false, efectos = [], montado = null, reloj = 0, cadas = [];
 const cambian = (a, b) => !a || !b || a.length !== b.length || a.some((x, k) => !Object.is(x, b[k]));
 const hooks = {
@@ -26,7 +27,7 @@ function pintar() {
   let vueltas = 0;
   do {
     if (++vueltas > 60) throw new Error("el controlador no se estabiliza");
-    sucio = false; i = 0; efectos = [];
+    sucio = false; i = 0; efectos = []; pintadas += 1;
     interno.H = hooks;
     try { montado.api = montado.hook(); } finally { interno.H = null; }
     efectos.forEach((f) => f());
