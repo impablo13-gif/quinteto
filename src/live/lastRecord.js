@@ -34,6 +34,7 @@ export function describeLastRecord(entry, { players = [], goalEvents = [], disci
     const who = t ? (t.team === "for" ? "nuestro" : "rival") : "";
     return { label: "Tiempo muerto", detail: [who, t && typeof t.remaining === "number" ? fmtClock(t.remaining) : null].filter(Boolean).join(" · "), tone: "neutral" };
   }
+  if (entry.kind === "cambio") return { label: "Cambio", detail: entry.texto || "", tone: "neutral" };
   if (entry.kind === "rivalShot") return { label: "Ocasión rival", detail: entry.detail || "", tone: "warning" };
   if (entry.kind === "rivalExp") return { label: "Expulsión rival", detail: "superioridad 2 min o hasta marcar", tone: "warning" };
   // acción de un jugador (con o sin zona, con o sin minuto)

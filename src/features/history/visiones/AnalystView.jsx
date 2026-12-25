@@ -48,7 +48,7 @@ export function AnalystView({ matches, teamName }) {
         {(() => { const html = goalMouthSvg(goalMouthCounts(matches, "for"), { side: "for", title: "Nuestros tiros a puerta y goles" }) + goalMouthSvg(goalMouthCounts(matches, "against"), { side: "against", title: "Goles encajados" }); return html ? <Paper html={`<div style="display:flex; flex-wrap:wrap; gap:18px;">${html}</div>`} /> : <Empty>Todavía no hay tiros ni goles con zona de portería (se anota al registrar un tiro a puerta o un gol).</Empty>; })()}
       </Section>
 
-      <Section title="Portero" hint="% de paradas = paradas / (paradas + goles encajados con él en pista). Saques: buenos frente al total.">
+      <Section title="Portero" hint="% de paradas = paradas / (paradas + goles encajados con él en pista); es aproximado si no se anotaron todos los tiros del rival. Saques: buenos frente al total.">
         {gk.size ? <Table head={["Portero", "Minutos", "Paradas", "Encajados", "% paradas", "1x1", "Salidas", "Saques ✓", "Saques ✗", "% saques"]} rows={[...gk.values()].map((g) => [
           `${g.number} · ${g.name}`, Math.round(g.seconds / 60), g.saves, g.conceded, g.saves + g.conceded ? `${Math.round((g.saves / (g.saves + g.conceded)) * 100)}%` : "—",
           g.oneVsOne, g.interceptions, g.distOk, g.distBad, g.distOk + g.distBad ? `${Math.round((g.distOk / (g.distOk + g.distBad)) * 100)}%` : "—",

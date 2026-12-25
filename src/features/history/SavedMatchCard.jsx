@@ -5,6 +5,8 @@ import { T, ghostBtn, iconBtnSm } from "../../theme/theme.js";
 import { BallIcon } from "../../ui/icons.jsx";
 import { fmtClock, fmtMin, halfLabel, halfScore, halfShortLabel, halvesOf, hasActivity } from "../../domain/match.js";
 import { exportSingleMatchToExcel } from "../../reports/excel.js";
+import { ExtrasPartido } from "../../ui/ExtrasPartido.jsx";
+import { textoTanda } from "../../domain/tanda.js";
 import { SubTabBtn } from "../../ui/common.jsx";
 import { DisciplineSection, RotationsSection, ZonedEventsSection } from "../../ui/matchSections.jsx";
 /* Ficha de un partido ya guardado. Igual que el resumen en directo, deja ver
@@ -23,7 +25,7 @@ export function SavedMatchCard({ match: m, teamName, teamCrest, rosterPlayers, i
       <div onClick={onToggle} style={{ padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", gap: 10 }}>
         <div>
           <div style={{ fontSize: 11, color: T.dim }}>{new Date(m.date).toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" })}</div>
-          <div className="display" style={{ fontSize: 16, fontWeight: 600 }}>{teamName || "Equipo"} {m.teamGoals} — {m.rivalScore} {m.rivalName}</div>
+          <div className="display" style={{ fontSize: 16, fontWeight: 600 }}>{teamName || "Equipo"} {m.teamGoals} — {m.rivalScore}{textoTanda(m)} {m.rivalName}</div>
           {halves.length > 0 && (
             <div style={{ fontSize: 10, color: T.dim, marginTop: 2 }}>{halves.map((h) => `${halfShortLabel(h.half)} ${scoreOf(h.half)}`).join(" · ")}</div>
           )}
@@ -104,7 +106,7 @@ export function SavedMatchCard({ match: m, teamName, teamCrest, rosterPlayers, i
                         <span style={{ fontWeight: 700, color: ev.type === "for" ? T.positive : T.negative }}>
                           <BallIcon size={13} /> {ev.type === "for" ? (ev.authorName || "Autogol del rival") : "Rival"}
                         </span>
-                        {" · "}{ev.phase} · {halfLabel(ev.half)} · {fmtClock(ev.remaining !== undefined ? ev.remaining : ev.seconds)}
+                        {" · "}{ev.phase || "sin fase"}{ev.dorsalRival ? ` · nº ${ev.dorsalRival}` : ""} · {halfLabel(ev.half)} · {fmtClock(ev.remaining !== undefined ? ev.remaining : ev.seconds)}
                         {ev.assistName ? ` · Asist. ${ev.assistName}` : ""}
                       </div>
                       <button onClick={() => onEditGoal(ev)} title="Editar este gol" style={{ ...iconBtnSm, width: 20, height: 20, flexShrink: 0 }}>
@@ -126,6 +128,7 @@ export function SavedMatchCard({ match: m, teamName, teamCrest, rosterPlayers, i
           {/* Las rotaciones ya agrupan por parte, así que se muestran siempre
               enteras, sin depender de la pestaña 1ª/2ª/Total de arriba. */}
           <RotationsSection rotations={m.rotations || []} />
+          <ExtrasPartido match={m} />
         </div>
       )}
     </div>

@@ -10,7 +10,7 @@ import { appEvent } from "../brand/brand.js";
 import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, hideUnnamed, isNamed, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
 import { inferCut, mergeHalfBack } from "../domain/halves.js";
 import { avance, marca, salto, sumarTiempoFuera } from "../domain/reloj.js";
-import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABEL, ZONED_KEYS } from "../domain/catalog.js";
+import { DISCIPLINE_KEYS, DISCIPLINE_LABEL, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABEL, ZONED_KEYS, ZONED_LABEL } from "../domain/catalog.js";
 import { OT_HALF_MIN } from "../domain/match.js";
 import { applyConfig, normalizeConfig, isDefaultConfig } from "../domain/config.js";
 import { matchChecks } from "../domain/checks.js";
@@ -23,6 +23,7 @@ import { buildMatchReportHtml, matchReportTitle } from "../reports/matchReport.j
 import { useIsNarrow } from "../ui/common.jsx";
 import { usePantallaEncendida } from "../lib/pantallaEncendida.js";
 import { idDispositivo, leerAjuste } from "../lib/ajustes.js";
+import { vibrar } from "../lib/senales.js";
 
 export function useAppController() {
   const [view, setView] = useState("inicio");
@@ -92,6 +93,8 @@ export function useAppController() {
   const [pendingAction, setPendingAction] = useState(null); // { key, label } | null
   const [actionsPopoverOpen, setActionsPopoverOpen] = useState(false);
   const [cardsPopoverOpen, setCardsPopoverOpen] = useState(false);
+  const [menuJugador, setMenuJugador] = useState(null); // jugador de pista con su menú de acciones abierto
+  const [tmHasta, setTmHasta] = useState(null); // instante real en que acaba el tiempo muerto en curso
   const [subPickerFor, setSubPickerFor] = useState(null); // bench player object awaiting a substitution choice
   const [goalkeeperSwapFor, setGoalkeeperSwapFor] = useState(null); // portero en pista esperando a quien lo releva
   const [keeperRedPrompt, setKeeperRedPrompt] = useState(false); // el portero en pista acaba de ser expulsado: hay que elegir quién para
@@ -492,7 +495,7 @@ export function useAppController() {
   const paradaRef = useRef({ desde: Date.now(), registros: 0 });
   const [parado, setParado] = useState(0);
   useEffect(() => {
-    paradaRef.current = { desde: Date.now(), registros: undoStack.length }; setParado(0);
+    paradaRef.current = { desde: Date.now(), registros: undoStack.filter((u) => u.kind !== "cambio").length }; setParado(0);
     if (running || !matchInProgress) return undefined;
     const id = setInterval(() => setParado(Math.floor((Date.now() - paradaRef.current.desde) / 1000)), 5000);
     return () => clearInterval(id);
@@ -915,7 +918,7 @@ export function useAppController() {
   // already full — opens the substitution picker to choose who comes off.
   const handlePlayerTap = (player) => {
     if (goalWizard && goalWizard.type === "for" && !goalWizard.authorId) {
-      setGoalWizard({ ...goalWizard, authorId: player.id, authorName: player.name });
+      golDe(player);
       return;
     }
     if (zonedActionWizard && !zonedActionWizard.playerId) {
@@ -923,6 +926,12 @@ export function useAppController() {
       return;
     }
     if (pendingAction) { recordPendingAction(player.id, player.name); return; }
+    if (directo.jugadorPrimero && onCourt.includes(player.id)) { setMenuJugador(player); return; }
+    tocarPista(player);
+  };
+  // El toque de siempre: entrar, salir o cambiarse.
+  const tocarPista = (player) => {
+    setMenuJugador(null);
     if (onCourt.includes(player.id)) {
       // El portero (o quien esté jugando de portero) va anclado: un toque
       // normal no lo saca de pista como a cualquier otro — abre el selector
@@ -935,6 +944,56 @@ export function useAppController() {
     }
     if (onCourt.length < maxOnCourt) { toggleCourt(player.id); return; }
     setSubPickerFor(player);
+  };
+
+  // Jugador primero, acción después (opcional): el menú de su tarjeta.
+  const accionDeJugador = (player, key, label) => {
+    setMenuJugador(null);
+    if (key === "goals") { golDe(player); return; }
+    if (ZONED_KEYS.has(key)) { setZonedActionWizard({ key, label, playerId: player.id, playerName: player.name }); return; }
+    bump(player.id, key, 1);
+    setLastGoalEvent(null);
+    showToast(`${label} — ${player.name}`);
+  };
+
+  // Cambio de varios a la vez (grupo, plan o voz): misma marca de reloj para
+  // todos y un solo deshacer. -> true si se hizo.
+  const ponerQuinteto = (final, texto, clave = null) => {
+    const antes = onCourtRef.current;
+    const salen = antes.filter((id) => !final.includes(id)), entran = final.filter((id) => !antes.includes(id));
+    if (!entran.length && !salen.length) return false;
+    if (entran.some((id) => sentOffIds.has(id))) { showToast("Expulsado: no puede volver a jugar este partido"); return false; }
+    if (final.length > maxOnCourt) { showToast(`Solo puede haber ${maxOnCourt} en pista`); return false; }
+    if (final.filter((id) => (players.find((p) => p.id === id) || {}).position === "POR").length > 1) { showToast("Ya hay un portero en pista"); return false; }
+    moverQuinteto(final, salen, entran);
+    // Se va el portero y no entra otro de plantilla: si solo entra uno, para él.
+    if (salen.includes(keeperOnCourtId)) setChosenGoalkeeperId(entran.length === 1 ? entran[0] : null);
+    pushUndo({ kind: "cambio", antes, portero: chosenGoalkeeperId, texto, clave });
+    if (clave) ponExtra({ planHechos: [...(extra.planHechos || []), clave] });
+    showToast(texto);
+    saveDraftNow();
+    return true;
+  };
+  const moverQuinteto = (final, salen, entran) => {
+    commitTime();
+    salen.forEach(closeStint);
+    entran.forEach((id) => openStint(id, halfRef.current));
+    onCourtRef.current = final;
+    setOnCourt(final);
+  };
+
+  const anotarVoz = (r) => {
+    if (r.tipo === "cambio") {
+      if (onCourt.includes(r.entra.id) || !onCourt.includes(r.sale.id)) { showToast("Ese cambio no cuadra con quien está en pista"); return; }
+      ponerQuinteto(onCourt.map((id) => (id === r.sale.id ? r.entra.id : id)), `Entra ${r.entra.name} por ${r.sale.name}`);
+      return;
+    }
+    if (r.key === "saves") {
+      if (!keeperOnCourtId) { showToast("No hay portero en pista"); return; }
+      anotarOcasion("save");
+    } else if (r.tipo === "gol") finalizeGoalEvent({ type: "for", authorId: r.jugador.id, authorName: r.jugador.name, phase: null });
+    else if (ZONED_KEYS.has(r.key)) finalizeZonedAction(null, null, { key: r.key, label: DISCIPLINE_LABEL[r.key] || ZONED_LABEL[r.key], playerId: r.jugador.id, playerName: r.jugador.name });
+    else accionDeJugador(r.jugador, r.key, DISCIPLINE_LABEL[r.key] || r.key);
   };
 
   const doGoalkeeperSwap = (incomingId) => {
@@ -1056,7 +1115,7 @@ export function useAppController() {
   // Deshacer en varios pasos: cada pulsación quita el registro anterior (gol,
   // tarjeta, falta, tiro, pérdida, tiempo muerto...), del más reciente al más
   // antiguo. La pila vive en memoria: tras recargar la app empieza vacía.
-  const pushUndo = (entry) => setUndoStack((prev) => [...prev.slice(-49), entry]);
+  const pushUndo = (entry) => { vibrar("ok"); setUndoStack((prev) => [...prev.slice(-49), entry]); };
 
   // El gol guarda su propio autor, así que deshacerlo resta el gol a quien
   // tocaba aunque por medio haya pasado cualquier otra cosa. Si el gol se
@@ -1064,6 +1123,7 @@ export function useAppController() {
   const undoLast = () => {
     const entry = undoStack[undoStack.length - 1];
     if (!entry) return;
+    vibrar("deshacer");
     setUndoStack((prev) => prev.slice(0, -1));
     setLastEvent(null);
     setLastGoalEvent(null);
@@ -1077,6 +1137,15 @@ export function useAppController() {
       showToast("Gol deshecho");
       return;
     }
+    if (entry.kind === "cambio") {
+      const vuelven = entry.antes.filter((id) => !sentOffIds.has(id)).slice(0, maxOnCourt), ahora = onCourtRef.current;
+      moverQuinteto(vuelven, ahora.filter((id) => !vuelven.includes(id)), vuelven.filter((id) => !ahora.includes(id)));
+      setChosenGoalkeeperId(entry.portero);
+      if (entry.clave) ponExtra({ planHechos: (extra.planHechos || []).filter((k) => k !== entry.clave) });
+      showToast("Cambio deshecho");
+      saveDraftNow();
+      return;
+    }
     if (entry.kind === "rivalShot") {
       setRivalShots((prev) => prev.filter((s) => s.id !== entry.id));
       showToast("Tiro rival deshecho");
@@ -1086,6 +1155,7 @@ export function useAppController() {
     if (entry.rivalShotId) setRivalShots((prev) => prev.filter((s) => s.id !== entry.rivalShotId));
     if (entry.kind === "timeout") {
       setTimeouts((prev) => prev.filter((t) => t.id !== entry.id));
+      setTmHasta(null);
       showToast("Tiempo muerto deshecho");
       return;
     }
@@ -1196,11 +1266,20 @@ export function useAppController() {
   // fuente única de verdad (`onCourt`) — nunca se recalculan después, así
   // el historial no se desincroniza con sustituciones posteriores.
   const armGoal = () => { setActionsPopoverOpen(false); setPendingAction(null); setGoalWizard({ type: "for", authorId: null, authorName: null }); };
-  const armRivalGoal = () => { setPendingAction(null); setGoalWizard({ type: "against", authorId: null, authorName: null }); };
+  const armRivalGoal = ({ phase = null, dorsalRival = null, goalZone = null } = {}) => {
+    setPendingAction(null);
+    const w = { type: "against", authorId: null, authorName: null, phase, dorsalRival, goalZone };
+    if (directo.golRapido || (phase && goalZone)) finalizeGoalEvent(w); else setGoalWizard({ ...w, mouthPending: !!phase });
+  };
   // Autogol del rival: gol a favor que no es de ningún jugador nuestro. Se
   // registra directo (sin autor, asistencia ni zona de finalización).
   const registerRivalOwnGoal = () => finalizeGoalEvent({ type: "for", authorId: null, authorName: null, assistId: null, assistName: null, phase: "En propia", zone: null, ownGoal: true });
   const cancelGoalWizard = () => setGoalWizard(null);
+  // Gol rápido (opcional): se guarda ya, con su minuto y su quinteto; la fase y lo demás quedan por completar.
+  const golDe = (player) => {
+    const w = { type: "for", authorId: player.id, authorName: player.name };
+    if (directo.golRapido) finalizeGoalEvent({ ...w, phase: null }); else setGoalWizard(w);
+  };
 
   // El "−" del marcador rival quita el ultimo gol rival de verdad (su evento),
   // no solo el numero: si no, el marcador y el resumen/fases/informe se
@@ -1231,7 +1310,8 @@ export function useAppController() {
       ownGoal: isFor && !!wizard.ownGoal, // autogol del rival: suma a favor sin autor nuestro
       assistId: isFor ? (wizard.assistId || null) : null,
       assistName: isFor ? (wizard.assistName || null) : null,
-      phase: wizard.phase,
+      phase: wizard.phase || null, // null = por completar
+      ...(!isFor && wizard.dorsalRival ? { dorsalRival: wizard.dorsalRival } : {}),
       goalZone: wizard.goalZone || null, // additive: dónde entró en la portería
       zone: isFor ? (wizard.zone || null) : null,
       half,
@@ -1245,7 +1325,7 @@ export function useAppController() {
     if (isFor) {
       if (wizard.authorId) bump(wizard.authorId, "goals", 1);
       if (wizard.assistId) bump(wizard.assistId, "assists", 1);
-      showToast(wizard.ownGoal ? "Autogol del rival — a favor" : `Gol de ${wizard.authorName}${wizard.assistId ? ` — asist. ${wizard.assistName}` : ""} — ${wizard.phase}`);
+      showToast(wizard.ownGoal ? "Autogol del rival — a favor" : `Gol de ${wizard.authorName}${wizard.assistId ? ` — asist. ${wizard.assistName}` : ""} — ${wizard.phase || "fase por completar"}`);
       // Marcar nosotros resuelve la expulsión del rival más antigua que
       // siga sirviéndose -- la superioridad dura 2 minutos de juego o hasta
       // que marquemos, lo que pase antes.
@@ -1256,7 +1336,7 @@ export function useAppController() {
       });
     } else {
       setRivalScore((v) => v + 1);
-      showToast(`Gol rival — ${wizard.phase}`);
+      showToast(`Gol rival — ${wizard.phase || "fase por completar"}`);
       // El gol del rival resuelve la roja más antigua que siga sirviéndose
       // -- es justo la otra condición (además de los 2 minutos) que
       // devuelve al equipo a jugar con los de siempre.
@@ -1275,7 +1355,7 @@ export function useAppController() {
   const choosePhase = (phaseKey) => {
     if (!goalWizard) return;
     // Gol rival: falta solo dónde entró en la portería (opcional).
-    if (goalWizard.type === "against") { setGoalWizard({ ...goalWizard, phase: phaseKey, mouthPending: true }); return; }
+    if (goalWizard.type === "against") { armRivalGoal({ phase: phaseKey, dorsalRival: goalWizard.dorsalRival, goalZone: goalWizard.goalZone }); return; }
     setGoalWizard({ ...goalWizard, phase: phaseKey });
   };
 
@@ -1308,6 +1388,11 @@ export function useAppController() {
       if (ev.authorId) bump(ev.authorId, "goals", -1, ev.half);
       if (newAuthorId) bump(newAuthorId, "goals", 1, newHalf);
     }
+    const newAssistId = patch.assistId !== undefined ? patch.assistId : ev.assistId;
+    if (ev.type === "for" && ((newAssistId || null) !== (ev.assistId || null) || newHalf !== ev.half)) {
+      if (ev.assistId) bump(ev.assistId, "assists", -1, ev.half);
+      if (newAssistId) bump(newAssistId, "assists", 1, newHalf);
+    }
     setGoalEvents((prev) => prev.map((e) => (e.id === ev.id ? { ...e, ...patch } : e)));
     setEditingGoal(null);
     showToast("Gol editado");
@@ -1335,7 +1420,7 @@ export function useAppController() {
       const rp = players.find((p) => p.id === playerId);
       return rp ? row.name === rp.name && String(row.number) === String(rp.number) : false;
     };
-    const adjustGoals = (rows, playerId, delta) => rows.map((p) => (rosterMatch(p, playerId) ? { ...p, goals: Math.max(0, (p.goals || 0) + delta) } : p));
+    const adjustGoals = (rows, playerId, delta, key = "goals") => rows.map((p) => (rosterMatch(p, playerId) ? { ...p, [key]: Math.max(0, (p[key] || 0) + delta) } : p));
     let matchPlayers = match.players;
     let halvesArr = Array.isArray(match.halves) ? match.halves : [];
     const newHalf = patch.half !== undefined ? patch.half : event.half;
@@ -1349,6 +1434,13 @@ export function useAppController() {
         matchPlayers = adjustGoals(matchPlayers, newAuthorId, 1);
         halvesArr = halvesArr.map((h) => (h.half === newHalf ? { ...h, players: adjustGoals(h.players, newAuthorId, 1) } : h));
       }
+    }
+    const newAssistId = patch.assistId !== undefined ? patch.assistId : event.assistId;
+    if (event.type === "for" && ((newAssistId || null) !== (event.assistId || null) || newHalf !== event.half)) {
+      [[event.assistId, event.half, -1], [newAssistId, newHalf, 1]].filter(([id]) => id).forEach(([id, h0, d]) => {
+        matchPlayers = adjustGoals(matchPlayers, id, d, "assists");
+        halvesArr = halvesArr.map((h) => (h.half === h0 ? { ...h, players: adjustGoals(h.players, id, d, "assists") } : h));
+      });
     }
     const goalEvents = (match.goalEvents || []).map((e) => (e.id === event.id ? { ...e, ...patch } : e));
     const updated = { ...match, players: matchPlayers, halves: halvesArr, goalEvents };
@@ -1376,6 +1468,7 @@ export function useAppController() {
     const ev = { id: `to-${Date.now()}`, team, half: h, remaining: remainingNow };
     const usedNow = timeouts.filter((t) => t.team === team && t.half === h).length + 1;
     setTimeouts((prev) => [...prev, ev]);
+    setTmHasta(Date.now() + 60000);
     setLastGoalEvent(null);
     setLastEvent({ timeoutId: ev.id });
     pushUndo({ kind: "timeout", id: ev.id });
@@ -1391,17 +1484,16 @@ export function useAppController() {
     setPendingAction(null);
     setRivalChance({ half: h, remaining: remainingNow, result });
   };
-  const pickRivalResult = (result) => {
-    // El gol usa su registro de siempre, que ya pide la fase.
-    if (result === "goal") { setRivalChance(null); armRivalGoal(); return; }
-    setRivalChance((c) => ({ ...c, result }));
-  };
-  const finishRivalChance = (phase) => {
-    const { half: h, remaining: rem, result } = rivalChance;
+  // `datos`: { phase, dorsalRival, goalZone }, todo opcional.
+  const anotarOcasion = (result, datos = {}) => {
+    const h = rivalChance ? rivalChance.half : halfRef.current;
+    const rem = rivalChance ? rivalChance.remaining : currentRemaining();
+    const { phase = null, dorsalRival = null, goalZone = null } = datos;
     setRivalChance(null);
-    const shot = { id: `rs-${Date.now()}`, half: h, remaining: rem, result, phase, saved: result === "save" };
+    if (result === "goal") { armRivalGoal(datos); return; }
+    const shot = { id: `rs-${Date.now()}`, half: h, remaining: rem, result, phase, saved: result === "save", ...(dorsalRival ? { dorsalRival } : {}), ...(goalZone && result === "save" ? { goalZone } : {}) };
     setRivalShots((prev) => [...prev, shot]);
-    const detail = [{ out: "Fuera", post: "Al palo", save: "Parada" }[result], phase && (GOAL_PHASES.find((p) => p.key === phase) || {}).label].filter(Boolean).join(" · ");
+    const detail = [{ out: "Fuera", post: "Al palo", save: "Parada" }[result], phase && (GOAL_PHASES.find((p) => p.key === phase) || {}).label, dorsalRival && `nº ${dorsalRival}`].filter(Boolean).join(" · ");
     setLastGoalEvent(null);
     if (result === "save" && keeperOnCourtId) {
       bump(keeperOnCourtId, "saves", 1, h);
@@ -1459,13 +1551,13 @@ export function useAppController() {
   const cancelZonedWizard = () => setZonedActionWizard(null);
   // Tras un fallo al pintar: se cierra lo que hubiera abierto, para no volver a caer en lo mismo.
   const cerrarVentanas = () => {
-    [setGoalWizard, setZonedActionWizard, setPendingAction, setRivalChance, setSubPickerFor, setGoalkeeperSwapFor, setEditingGoal, setEditingSavedGoal, setEditingAction, setStatPlayer, setConvocatoriaMode, setCropTarget, setViewingReport, setReportMetaFor].forEach((set) => set(null));
+    [setMenuJugador, setGoalWizard, setZonedActionWizard, setPendingAction, setRivalChance, setSubPickerFor, setGoalkeeperSwapFor, setEditingGoal, setEditingSavedGoal, setEditingAction, setStatPlayer, setConvocatoriaMode, setCropTarget, setViewingReport, setReportMetaFor].forEach((set) => set(null));
     [setActionsPopoverOpen, setCardsPopoverOpen, setKeeperRedPrompt, setSummaryOpen, setBackupOpen, setTeamManagerOpen, setConfirmEnd].forEach((set) => set(false));
   };
 
-  const finalizeZonedAction = (zoneKey, goalZone) => {
-    if (!zonedActionWizard || !zonedActionWizard.playerId) return;
-    const { key, label, playerId, playerName } = zonedActionWizard;
+  const finalizeZonedAction = (zoneKey, goalZone, wizard = zonedActionWizard) => {
+    if (!wizard || !wizard.playerId) return;
+    const { key, label, playerId, playerName } = wizard;
     // Tiro a puerta: antes de guardar, dónde fue en la portería (opcional).
     if (key === "shotsOn" && goalZone === undefined) { setZonedActionWizard({ ...zonedActionWizard, zone: zoneKey }); return; }
     bump(playerId, key, 1, null, zoneKey);
@@ -1487,7 +1579,7 @@ export function useAppController() {
       // bump ya apiló la acción: se le apunta su evento de zona para poder deshacerlo o corregirlo.
       setUndoStack((prev) => prev.map((e, i) => (i === prev.length - 1 ? { ...e, zoneId: ev.id } : e)));
     }
-    showToast(`${label} — ${playerName} · ${PITCH_ZONE_LABEL[zoneKey]}`);
+    showToast(`${label} — ${playerName}${zoneKey ? ` · ${PITCH_ZONE_LABEL[zoneKey]}` : ""}`);
     setZonedActionWizard(null);
     saveDraftNow();
   };
@@ -1643,11 +1735,8 @@ export function useAppController() {
   };
   const suspenderGuardado = () => { autosaveSuspended.current = true; };
 
-  const finishMatch = async () => {
-    if (extra.cedido && !window.confirm("Pasaste este partido a otro dispositivo. Si lo finalizas aquí, se guarda lo que ves en esta pantalla y no lo que se haya anotado en el otro. ¿Seguir?")) return;
-    commitTime();
-    onCourtRef.current.forEach((id) => closeStint(id)); // cierra las rotaciones que seguían en pista
-    autosaveSuspended.current = true;
+  // El partido tal y como se guarda; también lo usa la hoja del descanso.
+  const armarPartido = () => {
     const convocadosList = convocados
       ? players.filter((p) => convocados.includes(p.id)).map((p) => ({ id: p.id, name: p.name, number: p.number }))
       : players.map((p) => ({ id: p.id, name: p.name, number: p.number }));
@@ -1658,7 +1747,7 @@ export function useAppController() {
       id: p.id, name: p.name, number: p.number, position: p.position, isGK: p.isGK,
       ...emptyStats(), ...((statsMap || {})[p.id] || {}),
     }));
-    const record = {
+    return {
       date: extra.fechaPartido || new Date().toISOString(), rivalName, teamGoals, rivalScore, teamFouls, rivalTeamFouls, halfLength, venue, startTime: matchStartTime,
       ...(foulEvents.length ? { foulEvents } : {}), ...(rivalExpulsionEvents.length ? { rivalExpulsionEvents } : {}), ...(rivalShots.length ? { rivalShots } : {}), // additive: minuto de cada falta de equipo y expulsion rival
       // additive: solo si la prórroga no es la de siempre (3'), para no cambiar los partidos de antes
@@ -1677,7 +1766,20 @@ export function useAppController() {
       rotations: rotationsRef.current, // additive: cada entrada y salida de la pista de cada jugador
       timeouts, // additive: tiempos muertos pedidos (equipo, parte y minuto)
       ...(tagEvents.length ? { tagEvents } : {}), // additive: botonera propia
+      // additive: ayudas opcionales del directo, solo si se usaron
+      ...(extra.tanda && extra.tanda.lanzamientos.length ? { tanda: extra.tanda } : {}),
+      ...(extra.notaDescanso ? { notaDescanso: extra.notaDescanso } : {}),
+      ...(extra.plan ? { plan: extra.plan } : {}), ...(extra.objetivos ? { objetivos: extra.objetivos } : {}),
+      ...(Object.values(extra.notasRival || {}).some(Boolean) ? { notasRival: extra.notasRival } : {}),
     };
+  };
+
+  const finishMatch = async () => {
+    if (extra.cedido && !window.confirm("Pasaste este partido a otro dispositivo. Si lo finalizas aquí, se guarda lo que ves en esta pantalla y no lo que se haya anotado en el otro. ¿Seguir?")) return;
+    commitTime();
+    onCourtRef.current.forEach((id) => closeStint(id)); // cierra las rotaciones que seguían en pista
+    autosaveSuspended.current = true;
+    const record = armarPartido();
     let saved = false;
     try {
       await storage.set(`matches:${activeTeamId}:${record.date}`, JSON.stringify(record));
@@ -1849,9 +1951,9 @@ export function useAppController() {
     tramos[p.id] = total - base[p.id];
   });
   const liveAvisos = [
-    ...avisoRelojParado({ running, seconds, remaining, parado, anotado: undoStack.length > paradaRef.current.registros, enPausa: timeouts.some((t) => t.half === half && t.remaining === remaining), opciones: directo }),
-    ...avisosDirecto({ running, idleSeconds, goalEvents, teamGoals, rivalScore }),
-    ...(avisosBanco ? avisosBanquillo({ enPista, tramos, faltas: teamFouls[half] || 0, faltasRival: rivalTeamFouls[half] || 0, limiteDoble: teamConfig.rules.foulsForDoublePenalty, goalEvents }) : []),
+    ...avisoRelojParado({ running, seconds, remaining, parado, anotado: undoStack.filter((u) => u.kind !== "cambio").length > paradaRef.current.registros, enPausa: timeouts.some((t) => t.half === half && t.remaining === remaining), opciones: directo }),
+    ...avisosDirecto({ running, idleSeconds, goalEvents, teamGoals, rivalScore }).filter((a) => a.key !== "phase" || !directo.golRapido),
+    ...(avisosBanco ? avisosBanquillo({ enPista, tramos, faltas: teamFouls[half] || 0, faltasRival: rivalTeamFouls[half] || 0, limiteDoble: teamConfig.rules.foulsForDoublePenalty, goalEvents, personales: stats, avisoAmarilla: directo.avisoAmarilla, faltasPersonales: directo.faltasPersonales }) : []),
   ];
   const endChecks = confirmEnd ? matchChecks({ goalEvents, teamGoals, rivalScore, players, convocados, stats, statsByHalf, teamFouls }) : [];
   const onCourtCount = onCourt.length;
@@ -1867,6 +1969,7 @@ export function useAppController() {
   // suya), solo se enseña como aviso con su propio mini-crono.
   const activeRivalShortHanded = rivalShortHandedRestrictions.filter((r) => r.half === half && (r.startRemaining - remaining) < 120);
   const restrictionTimeLeft = (r) => Math.max(0, 120 - (r.startRemaining - remaining));
+  const noDisponibles = new Set([...sentOffIds, ...(extra.lesionados || []), ...(convocados ? players.filter((p) => !convocados.includes(p.id)).map((p) => p.id) : [])]);
   const currentTeamFouls = accumulatedFouls(teamFouls, half);
   const currentRivalTeamFouls = accumulatedFouls(rivalTeamFouls, half);
 
@@ -1959,6 +2062,7 @@ export function useAppController() {
     saveStatus,
     liveAvisos,
     directo, extra, ponExtra, cederPartido, suspenderGuardado, seconds,
+    setGoalWizard, menuJugador, setMenuJugador, tocarPista, accionDeJugador, ponerQuinteto, anotarVoz, anotarOcasion, armarPartido, noDisponibles, setRivalExpulsionEvents, rivalExpulsionEvents, rivalShots, halfCuts, tmHasta, setTmHasta,
     avisosBanco,
     toggleAvisosBanco,
     editTeamField,
@@ -2015,8 +2119,6 @@ export function useAppController() {
     roster,
     registerRivalOwnGoal,
     armRivalChance,
-    pickRivalResult,
-    finishRivalChance,
     rivalChance,
     setRivalChance,
     registerTimeout,

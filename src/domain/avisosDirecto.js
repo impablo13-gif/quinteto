@@ -30,10 +30,19 @@ export function avisoRelojParado({ running, seconds = 0, remaining = 0, parado =
   return [];
 }
 
+/* Riesgo de un jugador por amarilla o por faltas; null si nada. 0 faltas = apagado. */
+export function marcaDisciplina(s, { avisoAmarilla = true, faltasPersonales = 3 } = {}) {
+  if (!s) return null;
+  if (avisoAmarilla && s.yellow > 0 && !s.red) return { key: "amarilla", texto: "está en pista con amarilla", corto: "Con amarilla" };
+  if (faltasPersonales > 0 && (s.fouls || 0) >= faltasPersonales) return { key: "personales", texto: `lleva ${s.fouls} faltas`, corto: `${s.fouls} faltas` };
+  return null;
+}
+
 /* Ayudante de banquillo (opcional): relevos, límite de faltas y cinco que está encajando. */
 export const STINT_SECONDS = 5 * 60; // más seguido que esto, propone relevo
-export function avisosBanquillo({ enPista = [], tramos = {}, faltas = 0, faltasRival = 0, limiteDoble = 6, goalEvents = [] } = {}) {
+export function avisosBanquillo({ enPista = [], tramos = {}, faltas = 0, faltasRival = 0, limiteDoble = 6, goalEvents = [], personales = {}, avisoAmarilla = false, faltasPersonales = 0 } = {}) {
   const out = [];
+  enPista.forEach((p) => { const m = marcaDisciplina(personales[p.id], { avisoAmarilla, faltasPersonales }); if (m) out.push({ key: `${m.key}-${p.id}`, text: `${p.name} ${m.texto}.` }); });
   enPista.filter((p) => !p.isGK && (tramos[p.id] || 0) >= STINT_SECONDS)
     .forEach((p) => out.push({ key: `tramo-${p.id}`, text: `${p.name} lleva ${Math.floor(tramos[p.id] / 60)} min seguidos.` }));
   if (faltas === limiteDoble - 1) out.push({ key: "faltas", text: `Lleváis ${faltas} faltas: la siguiente es doble penalti.` });

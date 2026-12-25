@@ -8,14 +8,16 @@ import { fmtClock, fmtMin, halfLabel, safeImgSrc } from "../domain/match.js";
 import { GK_ACTIONS, STAT_DEFS, Square } from "../ui/catalog.jsx";
 import { Avatar, MiniBadge } from "../ui/common.jsx";
 import { Overlay } from "../ui/kit.jsx";
+export const ANCHO_BARRA = 104; // barra de acciones colocada a un lado
 /* Bottom quick-action bar for the Partido tab: tap an action, then tap a player to record it. */
-export function QuickActionBar({ hasLastEvent, lastRecord, onEditLast, onCancelLast, onGoal, onOpenActions, onOpenCards, onOpenSummary, onUndo, onFinish, compact = false }) {
+export function QuickActionBar({ hasLastEvent, lastRecord, onEditLast, onCancelLast, onGoal, onOpenActions, onOpenCards, onOpenSummary, onUndo, onFinish, compact = false, lado = "abajo" }) {
+  const alLado = lado !== "abajo";
   // En movil los 6 controles caben en UNA fila (antes saltaban a dos y la barra
   // fija se comia ~175 px de una pantalla de 844).
   return (
-    <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 80, background: T.surface, borderTop: `1px solid ${T.line}`, padding: `${compact ? 6 : 10}px ${compact ? 8 : 14}px calc(${compact ? 6 : 10}px + env(safe-area-inset-bottom, 0px))`, boxShadow: `0 -8px 24px ${alpha(T.ink, 0.35)}` }}>
+    <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 80, background: alLado && !lastRecord ? "transparent" : T.surface, borderTop: alLado && !lastRecord ? "none" : `1px solid ${T.line}`, padding: `${compact ? 6 : 10}px ${compact ? 8 : 14}px calc(${compact ? 6 : 10}px + env(safe-area-inset-bottom, 0px))`, ...(alLado ? { paddingTop: 0, pointerEvents: "none" } : { boxShadow: `0 -8px 24px ${alpha(T.ink, 0.35)}` }) }}>
       {lastRecord && (
-        <div aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: 700, margin: "0 auto 8px", fontSize: 12, color: T.dim, minWidth: 0 }}>
+        <div aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: 700, margin: alLado ? "8px auto 0" : "0 auto 8px", fontSize: 12, color: T.dim, minWidth: 0, pointerEvents: "auto" }}>
           <span style={{ flexShrink: 0, fontSize: 10, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase" }}>Último</span>
           <span style={{ flexShrink: 0, borderRadius: 999, padding: "2px 9px", fontSize: 11, fontWeight: 700, color: T.ink, background: { accent: T.accent, positive: T.positive, negative: T.negative, warning: T.warning }[lastRecord.tone] || T.surface3, ...(lastRecord.tone === "neutral" ? { color: T.text } : {}) }}>{lastRecord.label}</span>
           <span style={{ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: T.text }}>{lastRecord.detail}</span>
@@ -23,13 +25,15 @@ export function QuickActionBar({ hasLastEvent, lastRecord, onEditLast, onCancelL
           {onCancelLast && <button type="button" onClick={onCancelLast} style={{ flexShrink: 0, border: `1px solid ${T.line}`, background: "transparent", color: T.negative, borderRadius: 8, padding: "4px 10px", minHeight: 32, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Cancelar</button>}
         </div>
       )}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: compact ? "space-between" : "center", gap: compact ? 2 : 20, maxWidth: 700, margin: "0 auto", flexWrap: compact ? "nowrap" : "wrap" }}>
+      <div style={alLado
+        ? { position: "fixed", [lado === "izquierda" ? "left" : "right"]: 0, top: 0, bottom: 52, width: ANCHO_BARRA, boxSizing: "border-box", overflowY: "auto", background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: "8px 4px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "safe center", gap: 10, pointerEvents: "auto" }
+        : { display: "flex", alignItems: "center", justifyContent: compact ? "space-between" : "center", gap: compact ? 2 : 20, maxWidth: 700, margin: "0 auto", flexWrap: compact ? "nowrap" : "wrap" }}>
         <QuickActionButton compact={compact} icon={() => <BallIcon size={20} />} label="Gol" onClick={onGoal} accent={T.accent} />
         <QuickActionButton compact={compact} icon={ClipboardList} label="Resumen" onClick={onOpenSummary} />
         <QuickActionButton compact={compact} icon={Footprints} label="Acciones" onClick={onOpenActions} />
         <QuickActionButton compact={compact} icon={(p) => <Square {...p} />} label="Tarjeta" onClick={onOpenCards} accent={T.warning} />
         <QuickActionButton compact={compact} icon={Undo2} label="Deshacer" onClick={onUndo} disabled={!hasLastEvent} />
-        <button onClick={onFinish} style={{ ...bigBtn, background: T.white, color: T.bg, padding: compact ? "12px 11px" : "12px 18px", marginLeft: compact ? 2 : 8, fontSize: compact ? 12 : 13, flexShrink: 0 }}>
+        <button onClick={onFinish} style={{ ...bigBtn, background: T.white, color: T.bg, padding: compact || alLado ? "12px 9px" : "12px 18px", marginLeft: alLado ? 0 : compact ? 2 : 8, fontSize: compact ? 12 : 13, flexShrink: 0 }}>
           <Save size={16} /> Finalizar
         </button>
       </div>
@@ -146,7 +150,7 @@ export function FoulsDots({ label, value, onInc, onDec, compact = false, limit =
 export const STINT_WARN_SECONDS = 4 * 60;
 const STINT_FULL_SECONDS = 6 * 60;
 
-export function PlayerCard({ player, stats, onCourt, accumulatedSeconds, stintSeconds, isKeeperCard, isActingKeeper, armed, onTap, onOpenStats, compact = false }) {
+export function PlayerCard({ player, stats, onCourt, accumulatedSeconds, stintSeconds, isKeeperCard, isActingKeeper, armed, onTap, onOpenStats, compact = false, riesgo = null, ritmo = null }) {
   const hasBadges = stats.goals > 0 || stats.yellow > 0 || stats.red > 0 || stats.fouls > 0 || stats.saves > 0;
   // En pista: superficie clara con borde y franja superior de marca (volt);
   // el portero (o portero-jugador) con las suyas en azul y su etiqueta. El
@@ -226,6 +230,8 @@ export function PlayerCard({ player, stats, onCourt, accumulatedSeconds, stintSe
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: compact ? 4 : 6, gap: 6, minHeight: 22 }}>
         <div style={{ display: "flex", gap: compact ? 3 : 6, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
+          {onCourt && riesgo && <MiniBadge color={photo ? T.white : T.warning}><AlertTriangle size={11} style={{ verticalAlign: "-0.15em" }} /> {riesgo.corto}</MiniBadge>}
+          {ritmo && <span title={`Minutos ${ritmo} respecto a su objetivo`} aria-label={`Minutos ${ritmo} respecto a su objetivo`} style={{ fontSize: 11, fontWeight: 700, color: photo ? T.white : T.dim }}>{{ "por debajo": "▼ min", "en línea": "● min", "por encima": "▲ min" }[ritmo]}</span>}
           {hasBadges && (
             <>
               {stats.goals > 0 && <MiniBadge color={fgColor}><BallIcon size={11} /> {stats.goals}</MiniBadge>}

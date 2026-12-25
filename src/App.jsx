@@ -20,7 +20,7 @@ import { TeamManagerModal } from "./features/home/TeamManagerModal.jsx";
 import { BackupModal } from "./features/backup/BackupModal.jsx";
 import { Comprobacion } from "./live/Comprobacion.jsx";
 import { DraftRecoveryModal } from "./features/backup/DraftRecoveryModal.jsx";
-import { ClockAdjust, ClockDial, FoulsDots, PlayerCard, QuickActionBar, StatDrawer, TrainingPlayerCard } from "./live/controls.jsx";
+import { ANCHO_BARRA, ClockAdjust, ClockDial, FoulsDots, PlayerCard, QuickActionBar, StatDrawer, TrainingPlayerCard } from "./live/controls.jsx";
 import { ActionsPopover, AssistPopover, CardsPopover, ConvocatoriaModal, ActionEditModal, GoalEditModal, GoalMouthPicker, GoalPhasePopover, GoalkeeperSwapModal, PitchZonePicker, RivalChancePopover, SubstitutionPicker } from "./live/modals.jsx";
 import { SummaryModal } from "./live/SummaryModal.jsx";
 import { resumenCierre } from "./domain/avisosDirecto.js";
@@ -35,8 +35,14 @@ import { Overlay } from "./ui/kit.jsx";
 import { useAppController } from "./state/useAppController.jsx";
 import { describeLastRecord } from "./live/lastRecord.js";
 import { Botonera } from "./live/Botonera.jsx";
+import { ExtrasDirecto, dorsalesUsados } from "./live/ExtrasDirecto.jsx";
+import { marcaDisciplina } from "./domain/avisosDirecto.js";
+import { ritmoObjetivo } from "./domain/banquillo.js";
+import { textoTanda } from "./domain/tanda.js";
+import { leerAjuste } from "./lib/ajustes.js";
 
 export default function App() {
+  const ctrl = useAppController();
   const {
     actionsPopoverOpen,
     activeRivalShortHanded,
@@ -148,8 +154,6 @@ export default function App() {
     roster,
     registerRivalOwnGoal,
     armRivalChance,
-    pickRivalResult,
-    finishRivalChance,
     rivalChance,
     setRivalChance,
     registerTimeout,
@@ -248,13 +252,18 @@ export default function App() {
     tagEvents,
     setTagEvents,
     currentRemaining,
-  } = useAppController();
+    halfCuts,
+    anotarOcasion,
+  } = ctrl;
 
   // Cuenta y sincronizacion entre dispositivos. Tras bajar datos nuevos se recarga la pantalla,
   // pero nunca en mitad de un partido o entrenamiento: espera a que termine.
   const cuenta = useCuenta();
   const [datosNuevos, setDatosNuevos] = useState(false);
   const [comprobando, setComprobando] = useState(false);
+  // Botones de acción a un lado (ajuste de este dispositivo); en pantalla estrecha, siempre abajo.
+  const lado = view === "partido" && !narrow ? leerAjuste("barra", "abajo") : "abajo";
+  const jugadoHasta = Array.from({ length: half - 1 }, (_, i) => halfCuts[i + 1] ?? halfMinutesFor(i + 1, halfLength, overtimeLength) * 60).reduce((a, b) => a + b, 0) + halfMinutesFor(half, halfLength, overtimeLength) * 60 - remaining;
   const ocupado = matchInProgress || trainingSeconds > 0;
   useEffect(() => {
     if (loading || !cuenta.usuario) return undefined;
@@ -275,6 +284,7 @@ export default function App() {
       background: T.bg, color: T.text, fontFamily: FONTS.ui,
       paddingBottom: focusMode ? `calc(104px + env(safe-area-inset-bottom, 0px))` : 0,
       paddingTop: "env(safe-area-inset-top, 0px)",
+      ...(lado === "izquierda" ? { paddingLeft: ANCHO_BARRA } : lado === "derecha" ? { paddingRight: ANCHO_BARRA } : {}),
       ...(isFullscreen
         ? { position: "fixed", inset: 0, zIndex: 9999, overflowY: "auto", minHeight: "100dvh" }
         : { position: "relative", minHeight: "100dvh" }),
@@ -513,6 +523,8 @@ export default function App() {
                 onUndo={() => setTagEvents((prev) => prev.slice(0, -1))} />
             )}
 
+            <ExtrasDirecto c={ctrl} />
+
             {activeShortHanded.length > 0 && (
               <div style={{ background: alpha(T.negative, 0.18), border: `1.5px solid ${T.negative}`, borderRadius: 12, padding: "8px 14px", marginBottom: 14, fontSize: 12, color: T.text }}>
                 <CardIcon size={12} color={T.negative} /> Jugando con {maxOnCourt} en pista — {activeShortHanded.length > 1 ? `${activeShortHanded.length} rojas sirviéndose` : "roja sirviéndose"} (2 min de juego o hasta gol del rival)
@@ -566,6 +578,8 @@ export default function App() {
                   <PlayerCard
                     key={p.id} player={p} stats={stats[p.id] || emptyStats()} onCourt={isOn}
                     accumulatedSeconds={accumulatedSeconds} stintSeconds={stintSeconds}
+                    riesgo={marcaDisciplina(stats[p.id], directo)}
+                    ritmo={extra.objetivos ? ritmoObjetivo(extra.objetivos[p.id], (stats[p.id] || {}).seconds || 0, jugadoHasta, halfLength * 120) : null}
                     isKeeperCard={isKeeperCard} isActingKeeper={isKeeperCard && isActingKeeper} compact={narrow}
                     armed={!!pendingAction || !!(goalWizard && goalWizard.type === "for" && !goalWizard.authorId) || !!(zonedActionWizard && !zonedActionWizard.playerId)}
                     onTap={() => handlePlayerTap(p)}
@@ -660,12 +674,12 @@ export default function App() {
       )}
 
       {rivalChance && (
-        <RivalChancePopover chance={rivalChance} onResult={pickRivalResult} onPhase={finishRivalChance} onClose={() => (rivalChance.result ? finishRivalChance(null) : setRivalChance(null))} />
+        <RivalChancePopover chance={rivalChance} usados={dorsalesUsados(ctrl)} onSave={anotarOcasion} onClose={() => (rivalChance.result ? anotarOcasion(rivalChance.result) : setRivalChance(null))} />
       )}
 
       {goalWizard && (goalWizard.type === "against" || goalWizard.authorId) && !goalWizard.phase && (
         <GoalPhasePopover
-          goalWizard={goalWizard}
+          goalWizard={goalWizard} usados={goalWizard.type === "against" ? dorsalesUsados(ctrl) : []} onDorsal={(dorsalRival) => ctrl.setGoalWizard({ ...goalWizard, dorsalRival })}
           onPick={choosePhase}
           onClose={cancelGoalWizard}
         />
@@ -911,7 +925,7 @@ export default function App() {
           onOpenSummary={() => setSummaryOpen(true)}
           onUndo={undoLast}
           onFinish={() => setConfirmEnd(true)}
-          compact={narrow}
+          compact={narrow} lado={lado}
         />
       )}
 

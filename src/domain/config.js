@@ -15,6 +15,7 @@ import { POS_LABEL, POSITIONS, OT_HALF_MIN } from "./match.js";
 import { GOAL_PHASES, GOAL_PHASE_GROUPS } from "./catalog.js";
 import { PHASE_COLORS } from "../brand/tokens.js";
 import { normalizeBotonera } from "./botonera.js";
+import { normalizarFinales, normalizarGrupos } from "./banquillo.js";
 import { normalizarDirecto } from "./opcionesDirecto.js";
 
 export const DEFAULT_RULES = Object.freeze({
@@ -87,7 +88,8 @@ export function normalizeConfig(raw) {
   });
   const botonera = normalizeBotonera(c.botonera);
   const directo = normalizarDirecto(c.directo);
-  return { rules, positions, phases, customPhases, ...(botonera ? { botonera } : {}), ...(directo ? { directo } : {}) };
+  const grupos = normalizarGrupos(c.grupos), finales = normalizarFinales(c.finales);
+  return { rules, positions, phases, customPhases, ...(botonera ? { botonera } : {}), ...(directo ? { directo } : {}), ...(grupos ? { grupos } : {}), ...(finales ? { finales } : {}) };
 }
 
 export const isDefaultConfig = (raw) => {

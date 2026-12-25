@@ -1,7 +1,8 @@
 /* Movido desde src/App.jsx sin cambios de logica (fase 3, DISENO-TRANSFORMACION.md §8.2). */
 import { REPORT, contrastRatio } from "../brand/tokens.js";
 import { fmtClock, fmtMin, groupRotations, halfLabel, halfScore, halvesOf, hasActivity, matchHalvesPresent } from "../domain/match.js";
-import { DISCIPLINE_LABEL, GOAL_PHASES, GOAL_PHASE_GROUPS, PITCH_ZONE_LABEL, ZONED_LABEL } from "../domain/catalog.js";
+import { filasTanda, textoTanda } from "../domain/tanda.js";
+import { DISCIPLINE_LABEL, GOAL_MOUTH_ZONES, GOAL_PHASES, GOAL_PHASE_GROUPS, PITCH_ZONE_LABEL, ZONED_LABEL } from "../domain/catalog.js";
 import { dateLabelOf, sanitizeFileName } from "../lib/files.js";
 import { resumenPartesRows } from "../resumenPartes.js";
 /* Excel export ------------------------------------------------------ */
@@ -41,12 +42,24 @@ export const playerRow = (p) => ({
   Recuperaciones: p.recoveries || 0, Pérdidas: p.turnovers || 0,
 });
 
+const RESULTADO_RIVAL = { out: "Fuera", post: "Al palo", save: "Parada" };
+export const rivalShotRowsOf = (match) => (match.rivalShots || []).map((s) => ({
+  Parte: s.half, "Tiempo restante": fmtClock(s.remaining), Resultado: RESULTADO_RIVAL[s.result] || (s.saved ? "Parada" : ""),
+  Fase: (GOAL_PHASES.find((p) => p.key === s.phase) || {}).label || "", "Dorsal rival": s.dorsalRival || "", Portería: (GOAL_MOUTH_ZONES.find((z) => z.key === s.goalZone) || {}).label || "",
+}));
+const extraSheets = (XLSX, wb, m, suf = "") => {
+  const tiros = rivalShotRowsOf(m), tanda = filasTanda(m).map((x) => ({ Orden: x.n, Equipo: x.equipo, Lanza: x.lanzador, Resultado: x.resultado, Portero: x.portero }));
+  if (tiros.length) addSheet(XLSX, wb, tiros, `Tiros rival${suf}`);
+  if (tanda.length) addSheet(XLSX, wb, tanda, `Penaltis${suf}`);
+};
+
 export const goalRowsOf = (match) => (match.goalEvents || []).map((ev) => ({
   Parte: ev.half,
   "Tiempo restante": fmtClock(ev.remaining !== undefined ? ev.remaining : ev.seconds),
   Tipo: ev.type === "for" ? "A favor" : "En contra",
   Autor: ev.authorName || (ev.ownGoal ? "Autogol del rival" : ""),
-  Fase: ev.phase,
+  Fase: ev.phase || "",
+  ...(ev.dorsalRival ? { "Dorsal rival": ev.dorsalRival } : {}),
   "Jugadores en pista": (ev.onCourt || []).map((p) => `#${p.number} ${p.name}`).join(", "),
 }));
 
@@ -144,6 +157,7 @@ export async function exportClubDataToExcel(matches, trainings, teamName) {
         "1ª parte": `${h1.favor}-${h1.contra}`,
         "2ª parte": `${h2.favor}-${h2.contra}`,
         ...(otHalves.length ? { "Prórroga": otHalves.map((h) => { const sc = halfScore(m, h); return `${sc.favor}-${sc.contra}`; }).join(" / ") } : {}),
+        ...(textoTanda(m) ? { Penaltis: textoTanda(m).trim() } : {}),
         "Duración parte (min)": m.halfLength,
       };
     });
@@ -176,6 +190,7 @@ export async function exportClubDataToExcel(matches, trainings, teamName) {
 
       const rotRows = rotationRowsOf(m);
       if (rotRows.length) addSheet(XLSX, wb, rotRows, `R ${dateLabel}`, `Rotaciones ${idx + 1}`);
+      extraSheets(XLSX, wb, m, ` ${dateLabel}`);
     });
   }
 
@@ -216,6 +231,7 @@ export async function exportSingleMatchToExcel(match, teamName) {
     "1ª parte": `${h1.favor}-${h1.contra}`,
     "2ª parte": `${h2.favor}-${h2.contra}`,
     ...(otHalves.length ? { "Prórroga": otHalves.map((h) => { const sc = halfScore(match, h); return `${sc.favor}-${sc.contra}`; }).join(" / ") } : {}),
+    ...(textoTanda(match) ? { Penaltis: textoTanda(match).trim() } : {}),
     "Duración parte (min)": match.halfLength,
   }];
   addSheet(XLSX, wb, summary, "Resumen");
@@ -243,6 +259,7 @@ export async function exportSingleMatchToExcel(match, teamName) {
 
   const rotRows = rotationRowsOf(match);
   if (rotRows.length) addSheet(XLSX, wb, rotRows, "Rotaciones");
+  extraSheets(XLSX, wb, match);
 
   if ((match.convocados || []).length) {
     addSheet(XLSX, wb, match.convocados.map((p) => ({ Dorsal: p.number, Jugador: p.name })), "Convocatoria");

@@ -8,6 +8,7 @@ import { selectablePhases } from "../domain/config.js";
 import { CARD_ACTIONS, GK_ACTIONS, QUICK_STAT_ACTIONS } from "../ui/catalog.jsx";
 import { Avatar } from "../ui/common.jsx";
 import { Overlay } from "../ui/kit.jsx";
+import { DorsalRival } from "./Herramientas.jsx";
 export function ActionsPopover({ onPick, onClose, keeperName }) {
   return (
     <Overlay onClose={onClose}>
@@ -67,7 +68,7 @@ export function CardsPopover({ onPick, onClose }) {
   );
 }
 
-export function GoalPhasePopover({ goalWizard, onPick, onClose }) {
+export function GoalPhasePopover({ goalWizard, onPick, onClose, onDorsal, usados = [] }) {
   const isFor = goalWizard.type === "for";
   return (
     <Overlay onClose={onClose} closeOnBackdrop={false}>
@@ -80,6 +81,7 @@ export function GoalPhasePopover({ goalWizard, onPick, onClose }) {
           <button onClick={onClose} style={iconBtnSm} aria-label="Cerrar"><X size={16} /></button>
         </div>
         <div style={{ fontSize: 11, color: T.dim, margin: "8px 0 12px" }}>Obligatorio elegir una para completar el registro.</div>
+        {!isFor && onDorsal && <DorsalRival valor={goalWizard.dorsalRival || null} usados={usados} onChange={onDorsal} />}
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {selectablePhases().map((ph) => (
@@ -93,28 +95,38 @@ export function GoalPhasePopover({ goalWizard, onPick, onClose }) {
   );
 }
 
+const selStyle = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 9, color: T.text, padding: "8px 10px", minHeight: 40, fontSize: 13, width: "100%" };
 const RIVAL_RESULTS = [["out", "Fuera"], ["post", "Al palo"], ["save", "A puerta: parada"], ["goal", "A puerta: gol"]];
 
-// Ocasión del rival en dos toques: cómo acabó y de qué fase venía.
-export function RivalChancePopover({ chance, onResult, onPhase, onClose }) {
-  const result = RIVAL_RESULTS.find(([k]) => k === chance.result);
+// Ocasión del rival: el resultado la guarda (dos toques en total); la fase, el dorsal y la zona son opcionales y van antes.
+export function RivalChancePopover({ chance, usados = [], onSave, onClose }) {
+  const [phase, setPhase] = useState(null);
+  const [dorsalRival, setDorsal] = useState(null);
+  const [goalZone, setGoalZone] = useState("");
+  const parada = chance.result === "save"; // viene de «Parada»: solo falta la fase
+  const datos = { phase, dorsalRival, goalZone: goalZone || null };
   const btn = (color) => ({ background: "transparent", border: `1.5px solid ${color}`, color, borderRadius: 10, padding: "14px 10px", fontSize: 13, fontWeight: 700, cursor: "pointer" });
   return (
     <Overlay onClose={onClose} closeOnBackdrop={false}>
-      <div style={{ ...modalCard, maxWidth: 460 }} onClick={(e) => e.stopPropagation()} className="fadein">
+      <div style={{ ...modalCard, maxWidth: 460, maxHeight: "92vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()} className="fadein">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <div>
-            <div style={{ fontSize: 11, color: T.dim }}>Ocasión rival{result ? ` · ${result[1]}` : ""}</div>
-            <div className="display" style={{ fontSize: 17, fontWeight: 600 }}>{result ? "¿De qué fase viene?" : "¿Cómo acabó?"}</div>
+            <div style={{ fontSize: 11, color: T.dim }}>Ocasión rival{parada ? " · Parada" : ""}</div>
+            <div className="display" style={{ fontSize: 17, fontWeight: 600 }}>{parada ? "¿De qué fase viene?" : "¿Cómo acabó?"}</div>
           </div>
           <button onClick={onClose} style={iconBtnSm} aria-label="Cerrar"><X size={16} /></button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-          {result
-            ? selectablePhases().map((ph) => <button key={ph.key} onClick={() => onPhase(ph.key)} style={btn(ph.color)}>{ph.label}</button>)
-            : RIVAL_RESULTS.map(([k, label]) => <button key={k} onClick={() => onResult(k)} style={btn(k === "goal" ? T.negative : T.warning)}>{label}</button>)}
+          {parada
+            ? selectablePhases().map((ph) => <button key={ph.key} onClick={() => onSave("save", { ...datos, phase: ph.key })} style={btn(ph.color)}>{ph.label}</button>)
+            : RIVAL_RESULTS.map(([k, label]) => <button key={k} onClick={() => onSave(k, datos)} style={btn(k === "goal" ? T.negative : T.warning)}>{label}</button>)}
         </div>
-        {result && <div style={{ fontSize: 11, color: T.dim, marginTop: 12 }}>Si cierras, se anota sin fase.</div>}
+        <div style={{ borderTop: `1px solid ${T.line}`, marginTop: 14, paddingTop: 10 }}>
+          <div style={{ fontSize: 11, color: T.dim, marginBottom: 6 }}>{parada ? "Si cierras, se anota sin fase." : "Opcional, antes de tocar cómo acabó:"}</div>
+          {!parada && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>{selectablePhases().map((ph) => <button key={ph.key} aria-pressed={phase === ph.key} onClick={() => setPhase(phase === ph.key ? null : ph.key)} style={{ background: phase === ph.key ? ph.color : "transparent", color: phase === ph.key ? T.ink : ph.color, border: `1.5px solid ${ph.color}`, borderRadius: 9, padding: "6px 10px", minHeight: 36, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>{ph.label}</button>)}</div>}
+          <DorsalRival valor={dorsalRival} usados={usados} onChange={setDorsal} />
+          <select value={goalZone} onChange={(e) => setGoalZone(e.target.value)} aria-label="Zona de la portería (opcional)" style={selStyle}><option value="">Zona de la portería (gol o parada)</option>{GOAL_MOUTH_ZONES.map((z) => <option key={z.key} value={z.key}>{z.label}</option>)}</select>
+        </div>
       </div>
     </Overlay>
   );
@@ -508,6 +520,10 @@ export function GoalkeeperSwapModal({ outgoing, benchPlayers, stats, onPick, onC
 export function GoalEditModal({ event, players, presentHalves, halfLength, overtimeLength, onSave, onClose }) {
   const [authorId, setAuthorId] = useState(event.ownGoal ? "OWN" : (event.authorId || null)); // "OWN" = autogol del rival
   const [phase, setPhase] = useState(event.phase || null);
+  const [assistId, setAssistId] = useState(event.assistId || "");
+  const [zone, setZone] = useState(event.zone || "");
+  const [goalZone, setGoalZone] = useState(event.goalZone || "");
+  const [dorsalRival, setDorsal] = useState(event.dorsalRival || null);
   const [half, setHalf] = useState(event.half || 1);
   const initialRemaining = event.remaining !== undefined ? event.remaining : (event.seconds || 0);
   const [mm, setMm] = useState(String(Math.floor(initialRemaining / 60)));
@@ -518,12 +534,12 @@ export function GoalEditModal({ event, players, presentHalves, halfLength, overt
   const remaining = Math.max(0, Math.min(maxRemaining, (Number(mm) || 0) * 60 + (Number(ss) || 0)));
   return (
     <Overlay onClose={onClose}>
-      <div style={{ ...modalCard, maxWidth: 460 }} onClick={(e) => e.stopPropagation()} className="fadein">
+      <div style={{ ...modalCard, maxWidth: 460, maxHeight: "92vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()} className="fadein">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
           <div className="display" style={{ fontSize: 17, fontWeight: 600 }}>Editar gol</div>
           <button onClick={onClose} style={iconBtnSm} aria-label="Cerrar"><X size={16} /></button>
         </div>
-        <div style={{ fontSize: 11, color: T.dim, margin: "6px 0 12px" }}>Se puede corregir quién marcó, de qué fase vino y el minuto exacto.</div>
+        <div style={{ fontSize: 11, color: T.dim, margin: "6px 0 12px" }}>Se puede corregir o completar todo; solo la fase es obligatoria.</div>
 
         <div style={{ fontSize: 11, fontWeight: 600, color: T.dim, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>¿Cuándo?</div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
@@ -569,12 +585,21 @@ export function GoalEditModal({ event, players, presentHalves, halfLength, overt
           ))}
         </div>
 
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
+          {isFor ? <>
+            {authorId !== "OWN" && <select value={assistId} onChange={(e) => setAssistId(e.target.value)} aria-label="Asistencia" style={selStyle}><option value="">Sin asistencia</option>{players.filter((p) => p.id !== authorId).map((p) => <option key={p.id} value={p.id}>Asistencia: {p.number} · {p.name}</option>)}</select>}
+            <select value={zone} onChange={(e) => setZone(e.target.value)} aria-label="Zona del campo" style={selStyle}><option value="">Zona del campo: sin dato</option>{[...new Set([...PITCH_ZONES_FINE.map((z) => z.key), ...(zone ? [zone] : [])])].map((k) => <option key={k} value={k}>{PITCH_ZONE_LABEL[k] || k}</option>)}</select>
+          </> : <DorsalRival valor={dorsalRival} usados={[]} onChange={setDorsal} />}
+          <select value={goalZone} onChange={(e) => setGoalZone(e.target.value)} aria-label="Zona de la portería" style={selStyle}><option value="">Zona de la portería: sin dato</option>{GOAL_MOUTH_ZONES.map((z) => <option key={z.key} value={z.key}>{z.label}</option>)}</select>
+        </div>
+
         <button
           disabled={(isFor && !authorId) || !phase}
           onClick={() => {
             const own = isFor && authorId === "OWN";
             const author = isFor && !own ? players.find((p) => p.id === authorId) : null;
-            onSave({ authorId: isFor && !own ? authorId : null, authorName: isFor ? (own ? null : (author ? author.name : "")) : null, ownGoal: own, phase, half, remaining });
+            onSave({ authorId: isFor && !own ? authorId : null, authorName: isFor ? (own ? null : (author ? author.name : "")) : null, ownGoal: own, phase, half, remaining, goalZone: goalZone || null,
+              ...(isFor ? { zone: zone || null, assistId: own || assistId === authorId ? null : assistId || null, assistName: own || assistId === authorId || !assistId ? null : (players.find((p) => p.id === assistId) || { name: event.assistName || null }).name } : { dorsalRival: dorsalRival || undefined }) });
           }}
           style={{ ...bigBtn, justifyContent: "center", width: "100%", background: (isFor && !authorId) || !phase ? T.surface3 : T.accent, color: (isFor && !authorId) || !phase ? T.dim : T.ink, cursor: (isFor && !authorId) || !phase ? "default" : "pointer" }}
         >

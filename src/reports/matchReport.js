@@ -6,6 +6,8 @@ import { POSITIONS, POS_LABEL, fmtClock, fmtMin, groupRotations, halfLabel, half
 import { GOAL_PHASES, PITCH_ZONES, POS_GROUP_COLOR } from "../domain/catalog.js";
 import { pluralLabel } from "../domain/config.js";
 import { momentsSvg, goalMouthSvg, chronologyHtml } from "./charts.js";
+import { filasTanda, textoTanda } from "../domain/tanda.js";
+import { resumenDorsales, tirosRival } from "../domain/rival.js";
 import { goalMouthCounts } from "../domain/insights.js";
 import { REPORT as R, REPORT_FONT, alpha as tint, contrastRatio, legibleOn, reportTheme } from "../brand/tokens.js";
 import { BRAND } from "../brand/brand.js";
@@ -428,6 +430,13 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
       </div>`;
   })();
 
+  // Tiros del rival, sus dorsales y la tanda: solo si se anotaron.
+  const tr = tirosRival(match), dorsales = resumenDorsales([match]), tanda = filasTanda(match);
+  const lineas = (titulo, filas) => (filas.length ? `<div data-pdf-block="true" style="border:1px solid ${R.line}; border-radius:10px; padding:10px 14px; margin-top:14px; font-size:10px; line-height:1.6; color:${R.inkSoft};"><b style="color:${R.ink};">${titulo}</b><br/>${filas.map(esc).join("<br/>")}</div>` : "");
+  const rivalHtml = lineas("Tiros del rival", tr ? [`${tr.total} en total: ${tr.goles} gol, ${tr.paradas} parada, ${tr.palo} al palo, ${tr.fuera} fuera`] : [])
+    + lineas("Dorsales del rival", dorsales.map((d) => `Nº ${d.dorsal}: ${[d.goles && `${d.goles} gol (${d.fases.join(", ")})`, d.tiros && `${d.tiros} tiro sin gol`, d.expulsiones && `${d.expulsiones} expulsión`, d.nota].filter(Boolean).join(" · ")}`))
+    + lineas(`Tanda de penaltis${textoTanda(match)}`, tanda.map((x) => `${x.n}. ${x.equipo} · ${x.lanzador} · ${x.resultado}${x.portero ? ` · portero ${x.portero}` : ""}`));
+
   const incidenceHtml = (() => {
     const allShots = [...shotOnEvents, ...shotOffEvents, ...shotPostEvents, ...goalZoneEvents];
     if (!allShots.length) return "";
@@ -645,7 +654,7 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
           <div style="font-size:9.5px; font-weight:700; letter-spacing:1px; opacity:0.75; text-transform:uppercase; margin-bottom:6px;">${competitionLabel} · ${esc(dateStr)}</div>
           <div style="display:flex; align-items:center; gap:10px; justify-content:flex-end;">
             <span style="font-size:14px; font-weight:700;">${esc(teamName || "Equipo")}</span>
-            <span style="background:${R.bg}; color:${R.ink}; border-radius:9px; padding:5px 14px; font-size:18px; font-weight:800; letter-spacing:0.5px;">${esc(match.teamGoals)} - ${esc(match.rivalScore)}</span>
+            <span style="background:${R.bg}; color:${R.ink}; border-radius:9px; padding:5px 14px; font-size:18px; font-weight:800; letter-spacing:0.5px;">${esc(match.teamGoals)} - ${esc(match.rivalScore)}${textoTanda(match)}</span>
             <span style="font-size:14px; font-weight:700;">${esc(match.rivalName || "Rival")}</span>
             ${safeImgSrc(match.rivalCrest) ? `<img src="${safeImgSrc(match.rivalCrest)}" style="width:26px; height:26px; border-radius:6px; object-fit:cover; background:${R.bg};" />` : ""}
           </div>
@@ -697,6 +706,7 @@ export function buildMatchReportHtml(rawMatch, teamName, rosterPlayers, teamCres
       ${presenceSectionHtml}
       ${balanceSectionHtml}
       ${shotsHtml}
+      ${rivalHtml}
       ${mouthHtml}
       ${turnoverRecoverySectionHtml}
       ${conclusionsHtml}
@@ -751,6 +761,7 @@ export function buildMatchJsonPayload(match, teamName) {
       teamFouls: match.teamFouls || {},
       rivalTeamFouls: match.rivalTeamFouls || {},
       ...(match.foulEvents ? { foulEvents: match.foulEvents } : {}), ...(match.rivalExpulsionEvents ? { rivalExpulsionEvents: match.rivalExpulsionEvents } : {}), ...(match.rivalShots ? { rivalShots: match.rivalShots } : {}),
+      ...(match.tanda ? { tanda: match.tanda } : {}), ...(match.notasRival ? { notasRival: match.notasRival } : {}),
       reportGeneratedAt: match.reportGeneratedAt || new Date().toISOString(),
     },
   };

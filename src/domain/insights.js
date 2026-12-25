@@ -323,6 +323,7 @@ export function goalkeeperRows(m) {
     return {
       name: p.name, number: p.number, seconds: n(p.seconds), saves, conceded,
       savePct: saves + conceded ? saves / (saves + conceded) : null,
+      approx: ((m.rivalShots || []).filter((s) => s.saved).length) < saves || !Array.isArray(m.rivalShots), // sin todos los tiros del rival anotados
       oneVsOne: n(p.gkOneVsOne), interceptions: n(p.gkInterceptions), distOk: n(p.gkDistOk), distBad: n(p.gkDistBad),
       distPct: n(p.gkDistOk) + n(p.gkDistBad) ? n(p.gkDistOk) / (n(p.gkDistOk) + n(p.gkDistBad)) : null,
     };
@@ -336,9 +337,9 @@ export function goalkeeperSeason(matches) {
   [...matches].sort((a, b) => new Date(a.date) - new Date(b.date)).forEach((m) => goalkeeperRows(m).forEach((g) => {
     const k = `${String(g.name).trim().toLowerCase()}#${g.number}`;
     const e = by.get(k) || { name: g.name, number: g.number, matches: 0, seconds: 0, saves: 0, conceded: 0, oneVsOne: 0, interceptions: 0, distOk: 0, distBad: 0, last: [] };
-    e.matches += 1; e.seconds += g.seconds; e.saves += g.saves; e.conceded += g.conceded;
+    e.matches += 1; e.approx = e.approx || g.approx; e.seconds += g.seconds; e.saves += g.saves; e.conceded += g.conceded;
     e.oneVsOne += g.oneVsOne; e.interceptions += g.interceptions; e.distOk += g.distOk; e.distBad += g.distBad;
-    e.last.push({ date: m.date, rival: m.rivalName, saves: g.saves, conceded: g.conceded, savePct: g.savePct });
+    e.last.push({ date: m.date, rival: m.rivalName, saves: g.saves, conceded: g.conceded, savePct: g.savePct, approx: g.approx });
     by.set(k, e);
   }));
   return [...by.values()].map((e) => ({
