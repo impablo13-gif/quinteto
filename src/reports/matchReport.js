@@ -4,7 +4,7 @@ import { buildBalanceBody } from "../balanceHtml.js";
 import { MATCH_FORMAT, MATCH_VERSION } from "../data/formats.js";
 import { POSITIONS, POS_LABEL, fmtClock, fmtMin, groupRotations, halfLabel, halfMinutesFor, halfScore, matchHalvesPresent, resolveRosterPlayer, safeImgSrc, topCombosTogether, withCoarseZones } from "../domain/match.js";
 import { GOAL_PHASES, PITCH_ZONES, POS_GROUP_COLOR } from "../domain/catalog.js";
-import { pluralLabel } from "../domain/config.js";
+import { BASE_PHASE_KEYS, pluralLabel } from "../domain/config.js";
 import { momentsSvg, goalMouthSvg, chronologyHtml } from "./charts.js";
 import { filasTanda, textoTanda } from "../domain/tanda.js";
 import { resumenDorsales, tirosRival } from "../domain/rival.js";
@@ -742,7 +742,12 @@ export function matchReportTitle(match, teamName) {
 // otra app los lea. Los campos de `partido` son los mismos que en el formato
 // de la app de origen (data/formats.js): hay herramientas que ya los leen, así
 // que no se renombran ni se quitan; añadir campos nuevos sí es seguro.
+// Fases creadas o renombradas por el usuario que salen en este partido: clave -> nombre que ve.
+const fasesPropias = (match) => Object.fromEntries([...(match.goalEvents || []), ...(match.rivalShots || [])]
+  .map((e) => GOAL_PHASES.find((p) => p.key === e.phase)).filter((p) => p && (p.label !== p.key || !BASE_PHASE_KEYS.has(p.key))).map((p) => [p.key, p.label]));
+
 export function buildMatchJsonPayload(match, teamName) {
+  const fases = fasesPropias(match);
   return {
     formato: MATCH_FORMAT,
     version: MATCH_VERSION,
@@ -769,6 +774,8 @@ export function buildMatchJsonPayload(match, teamName) {
       rotations: match.rotations || [],
       timeouts: match.timeouts || [],
       ...(match.marchas ? { marchas: match.marchas } : {}),
+      ...(Object.keys(fases).length ? { fasesPropias: fases } : {}),
+      ...(match.plan ? { plan: match.plan } : {}),
       teamFouls: match.teamFouls || {},
       rivalTeamFouls: match.rivalTeamFouls || {},
       ...(match.foulEvents ? { foulEvents: match.foulEvents } : {}), ...(match.rivalExpulsionEvents ? { rivalExpulsionEvents: match.rivalExpulsionEvents } : {}), ...(match.rivalShots ? { rivalShots: match.rivalShots } : {}),

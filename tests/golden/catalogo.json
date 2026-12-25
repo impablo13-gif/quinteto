@@ -1,0 +1,69 @@
+{
+  "fases": [
+    "ABP",
+    "Ataque Posicional",
+    "Incorporación",
+    "Recuperación",
+    "Transición",
+    "5x4",
+    "4x5",
+    "4x3",
+    "3x4",
+    "6M (Penalti)",
+    "10M (Doble penalti)",
+    "En propia"
+  ],
+  "posiciones": [
+    "POR",
+    "CIE",
+    "ALA",
+    "PIV"
+  ],
+  "zonas": [
+    "def-izq",
+    "def-centro",
+    "def-der",
+    "medio-izq",
+    "medio-centro",
+    "medio-der",
+    "ataque-izq",
+    "ataque-centro",
+    "ataque-der"
+  ],
+  "zonasFinas": {
+    "f1-izq": "def-izq",
+    "f1-centro": "def-centro",
+    "f1-der": "def-der",
+    "f2-izq": "def-izq",
+    "f2-centro": "def-centro",
+    "f2-der": "def-der",
+    "f3-izq": "medio-izq",
+    "f3-centro": "medio-centro",
+    "f3-der": "medio-der",
+    "f4-izq": "medio-izq",
+    "f4-centro": "medio-centro",
+    "f4-der": "medio-der",
+    "f5-izq": "ataque-izq",
+    "f5-centro": "ataque-centro",
+    "f5-der": "ataque-der",
+    "f6-izq": "ataque-izq",
+    "f6-centro": "ataque-centro",
+    "f6-der": "ataque-der"
+  },
+  "acciones": [
+    "turnovers",
+    "recoveries",
+    "shotsOn",
+    "shotsOff",
+    "shotsPost",
+    "fouls",
+    "foulsReceived"
+  ],
+  "portero": [
+    "saves",
+    "gkOneVsOne",
+    "gkInterceptions",
+    "gkDistOk",
+    "gkDistBad"
+  ]
+}

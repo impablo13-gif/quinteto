@@ -212,3 +212,20 @@ test("golden · copia de seguridad: que entra y que no", async () => {
     resumen: { equipos: s.equipos.map((t) => t.name), partidos: s.partidos, entrenos: s.entrenos, jugadores: s.jugadores },
   });
 });
+
+test("golden · nombres que comparte con Nexo (fases, zonas, posiciones, acciones)", async () => {
+  // Si falla: copiar tests/golden/catalogo.json a Nexo (tests/fixtures/quinteto-catalogo.json) y pasar allí las pruebas.
+  const { catalogo } = await import("./apoyo/catalogo.mjs");
+  checkGolden("catalogo", catalogo);
+});
+
+test("las fases creadas o renombradas viajan con el nombre que ve el usuario", async () => {
+  const { applyConfig } = await vite.ssrLoadModule("/src/domain/config.js");
+  const conFase = (phase) => ({ ...ALL.completo.match, goalEvents: [{ ...ALL.completo.match.goalEvents[0], phase }] });
+  try {
+    applyConfig({ customPhases: [{ key: "Saque largo", group: 8 }], phases: { "Transición": { label: "Contra" } } });
+    assert.deepEqual(App.buildMatchJsonPayload(conFase("Saque largo"), TEAM).partido.fasesPropias, { "Saque largo": "Saque largo" });
+    assert.deepEqual(App.buildMatchJsonPayload(conFase("Transición"), TEAM).partido.fasesPropias, { "Transición": "Contra" });
+  } finally { applyConfig(null); }
+  assert.equal("fasesPropias" in App.buildMatchJsonPayload(conFase("ABP"), TEAM).partido, false);
+});
