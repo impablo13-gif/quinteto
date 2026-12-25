@@ -11,6 +11,7 @@ import { siguienteCambio } from "../domain/banquillo.js";
 import { mismoRival, resumenDorsales } from "../domain/rival.js";
 import { sonar } from "../lib/senales.js";
 import { AccionesJugador, DorsalRival, Grupos, MenuMas, NoDisponibles, NotasFinal, Objetivos, PanelFinal, PlanCambios, ProximoCambio } from "./Herramientas.jsx";
+import { hayPlanNexo, PlanNexo } from "./Nexo.jsx";
 import { Tanda } from "./Tanda.jsx";
 import { Descanso } from "./Descanso.jsx";
 import { CuentaAtras, Pizarra } from "./Pizarra.jsx";
@@ -20,6 +21,7 @@ import { DorsalesRival } from "../ui/ExtrasPartido.jsx";
 export function ExtrasDirecto({ c }) {
   const [ventana, setVentana] = useState(null); // mas | plan | grupos | objetivos | final | lesion | rival | descanso | pizarra | tanda
   const cerrar = () => setVentana(null);
+  const [verPlan, setVerPlan] = useState(false);
   const convocables = c.players.filter((p) => !c.convocados || c.convocados.includes(p.id));
   const config = c.teams.find((t) => t.id === c.activeTeamId)?.config || {};
   const guardarConfig = (patch) => c.handleTeamConfig(c.activeTeamId, { ...config, ...patch });
@@ -73,10 +75,13 @@ export function ExtrasDirecto({ c }) {
       {c.activeRivalShortHanded.map((r) => { const ev = c.rivalExpulsionEvents.find((e) => e.id === r.id); return ev ? <DorsalRival key={r.id} valor={ev.dorsalRival || null} usados={[]} onChange={(d) => c.setRivalExpulsionEvents((l) => l.map((e) => (e.id === r.id ? { ...e, dorsalRival: d || undefined } : e)))} /> : null; })}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
         <Button size="sm" variant="ghost" icon={MoreHorizontal} onClick={() => setVentana("mas")}>Más</Button>
+        {hayPlanNexo(c.extra.nexo) && <Button size="sm" variant="ghost" aria-expanded={verPlan} onClick={() => setVerPlan(!verPlan)}>Plan</Button>}
         {(config.grupos || []).length > 0 && <Button size="sm" variant="ghost" onClick={() => setVentana("grupos")}>Grupos</Button>}
         {(empate || c.extra.tanda) && <Button size="sm" variant="primary" onClick={() => setVentana("tanda")}>Tanda de penaltis</Button>}
         <BotonVoz players={convocables} onAnotar={c.anotarVoz} />
       </div>
+
+      {verPlan && c.extra.nexo && <PlanNexo nexo={c.extra.nexo} onClose={() => setVerPlan(false)} />}
 
       {ventana === "mas" && <MenuMas opciones={opciones} onClose={() => setVentana((v) => (v === "mas" ? null : v))} />}
       {c.menuJugador && <AccionesJugador player={c.menuJugador} onPick={(k, label) => c.accionDeJugador(c.menuJugador, k, label)} onSacar={() => c.tocarPista(c.menuJugador)} onClose={() => c.setMenuJugador(null)} />}

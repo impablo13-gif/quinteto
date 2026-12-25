@@ -10,6 +10,7 @@ import { copiarEnCarpeta } from "../lib/carpetaCopias.js";
 import { enPractica } from "../lib/practica.js";
 import { partidilloDraftKey } from "../domain/partidillos.js";
 import { cincoInicial } from "../domain/convocatoria.js";
+import { planDesdeTramos } from "../domain/nexo.js";
 import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, isNamed, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
 import { inferCut, mergeHalfBack } from "../domain/halves.js";
 import { marca, sumarTiempoFuera } from "../domain/reloj.js";
@@ -1241,8 +1242,8 @@ export function useAppController() {
   // convocatoria a mitad de partido borraba minutos, goles y tarjetas:
   //  · "nuevo"  → arranca de cero.
   //  · "editar" → solo cambia la lista de convocados; no toca nada de lo jugado.
-  const confirmConvocatoria = (selectedIds, mode, { titulares, invitados = [] } = {}) => {
-    const conInvitados = invitados.length ? { invitados } : {};
+  const confirmConvocatoria = (selectedIds, mode, { titulares, invitados = [], nuevos = [], partido = {}, extra: extraNuevo } = {}) => {
+    const conInvitados = { ...(invitados.length ? { invitados } : {}), ...extraNuevo };
     if (mode === "editar") {
       commitTime();
       const removed = onCourt.filter((id) => !selectedIds.includes(id));
@@ -1263,14 +1264,14 @@ export function useAppController() {
     setClockRunning(false);
     secondsRef.current = 0;
     setSeconds(0); setHalf(1); halfRef.current = 1; setRivalScore(0); setTeamFouls({}); setRivalTeamFouls({});
-    setRivalName("Rival"); setRivalCrest(null); setVenue(""); setCompetition(""); setMatchStartTime(null);
+    setRivalName(partido.rival || "Rival"); setRivalCrest(null); setVenue(partido.pabellon || ""); setCompetition(partido.competicion || ""); setMatchStartTime(null);
     setHalfLength(teamRules.halfMinutes); halfLenRef.current = teamRules.halfMinutes;
     setOvertimeLength(teamRules.overtimeHalfMinutes); otLenRef.current = teamRules.overtimeHalfMinutes;
     setStatsByHalf({});
     rotationsRef.current = []; marchasRef.current = []; setRotations([]);
     setChosenGoalkeeperId(null);
     setConvocados(selectedIds);
-    const startingFive = cincoInicial(titulares, selectedIds, [...roster, ...invitados]);
+    const startingFive = cincoInicial(titulares, selectedIds, [...roster, ...nuevos, ...invitados]);
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
@@ -1279,6 +1280,35 @@ export function useAppController() {
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocatoriaMode(null);
     setView("partido");
+  };
+
+  // Convocatoria preparada en Nexo (domain/nexo.js). `filas`: a quién corresponde cada uno.
+  // La pareja queda en la ficha (nexoId): la próxima vez no se pregunta.
+  const empezarDesdeNexo = (datos, filas) => {
+    const de = Object.fromEntries(datos.jugadores.map((j) => [j.id, j]));
+    const idDe = {}, nuevos = [], invitados = [];
+    datos.jugadores.forEach((j, i) => {
+      const v = filas[j.id];
+      if (!v || v === "NO") return;
+      if (v !== "NUEVO" && v !== "INVITADO") { idDe[j.id] = v; return; }
+      const f = { id: `${v === "NUEVO" ? "p" : "inv-"}${Date.now()}${i}`, name: j.nombre, number: j.dorsal ?? 0, position: j.posicion, isGK: j.posicion === "POR", photo: null, nexoId: j.id };
+      idDe[j.id] = f.id;
+      if (v === "NUEVO") nuevos.push(f); else invitados.push({ ...f, invitado: true });
+    });
+    const next = [...roster.map((p) => {
+      const nid = Object.keys(idDe).find((k) => idDe[k] === p.id);
+      if (nid) return { ...p, nexoId: nid, number: de[nid].dorsal ?? p.number };
+      if (!idDe[p.nexoId]) return p;
+      const { nexoId, ...sin } = p; // esa pareja se acaba de corregir
+      return sin;
+    }), ...nuevos];
+    setPlayers(next); persistRoster(next);
+    const capitan = datos.jugadores.find((j) => j.capitan && idDe[j.id]);
+    const plan = planDesdeTramos(datos.rotaciones, idDe, teamRules.halfMinutes);
+    confirmConvocatoria(Object.values(idDe), "nuevo", {
+      titulares: datos.jugadores.filter((j) => j.titular && idDe[j.id]).map((j) => idDe[j.id]), nuevos, invitados, partido: datos.partido,
+      extra: { ...(plan ? { plan } : {}), nexo: { id: datos.id, url: datos.url, plan: datos.plan, ...(capitan ? { capitan: capitan.nombre } : {}) } },
+    });
   };
 
   // Pasar el partido a otro dispositivo: aquí queda en pausa y marcado como cedido.
@@ -1300,7 +1330,7 @@ export function useAppController() {
     // sacarle la foto al informe — los partidos guardados antes de esto no
     // lo tienen, y el informe entonces cae en buscar por nombre y dorsal.
     const rowsFrom = (statsMap) => players.map((p) => ({
-      id: p.id, name: p.name, number: p.number, position: p.position, isGK: p.isGK, ...(p.invitado ? { invitado: true } : {}),
+      id: p.id, name: p.name, number: p.number, position: p.position, isGK: p.isGK, ...(p.invitado ? { invitado: true } : {}), ...(p.nexoId ? { nexoId: p.nexoId } : {}),
       ...emptyStats(), ...((statsMap || {})[p.id] || {}),
     }));
     return {
@@ -1327,6 +1357,7 @@ export function useAppController() {
       ...(extra.tanda && extra.tanda.lanzamientos.length ? { tanda: extra.tanda } : {}),
       ...(extra.notaDescanso ? { notaDescanso: extra.notaDescanso } : {}),
       ...(extra.plan ? { plan: extra.plan } : {}), ...(extra.objetivos ? { objetivos: extra.objetivos } : {}),
+      ...(extra.nexo ? { nexo: { id: extra.nexo.id, url: extra.nexo.url } } : {}), ...((extra.lesionados || []).length ? { lesionados: extra.lesionados } : {}),
       ...(Object.values(extra.notasRival || {}).some(Boolean) ? { notasRival: extra.notasRival } : {}),
     };
   };
@@ -1743,7 +1774,7 @@ export function useAppController() {
     showToast,
     sortedPlayers,
     standalone,
-    startNewMatch,
+    startNewMatch, empezarDesdeNexo,
     startNextHalf,
     statP,
     stats,

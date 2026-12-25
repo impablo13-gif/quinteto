@@ -7,9 +7,9 @@ import { Button, Eyebrow, Overlay } from "../ui/kit.jsx";
 import { fmtClock, fmtMin } from "../domain/match.js";
 import { SITUACIONES, meterGrupo, repartoIgual, segundosPrevistos, situacion, tramosPorParte } from "../domain/banquillo.js";
 
-const small = { fontSize: 12, color: T.dim, lineHeight: 1.45 };
-const campo = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 9, color: T.text, padding: "8px 10px", fontSize: 14, minHeight: 40, boxSizing: "border-box" };
-const Ventana = ({ titulo, sub, onClose, ancho = 520, children }) => (
+export const small = { fontSize: 12, color: T.dim, lineHeight: 1.45 };
+export const campo = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 9, color: T.text, padding: "8px 10px", fontSize: 14, minHeight: 40, boxSizing: "border-box" };
+export const Ventana = ({ titulo, sub, onClose, ancho = 520, children }) => (
   <Overlay onClose={onClose} label={titulo}>
     <div style={{ ...modalCard, maxWidth: ancho, maxHeight: "88vh", overflowY: "auto" }} className="fadein" onClick={(e) => e.stopPropagation()}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 10 }}>

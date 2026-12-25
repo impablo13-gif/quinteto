@@ -319,7 +319,7 @@ export function ActionEditModal({ title, event, playerId, players, onSave, onClo
   );
 }
 
-export function ConvocatoriaModal({ players: plantilla, initialSelected, initialInvitados, mode, matches = [], onConfirm, onClose, onAddPlayer, onSavePlayer }) {
+export function ConvocatoriaModal({ players: plantilla, initialSelected, initialInvitados, mode, matches = [], traer, onConfirm, onClose, onAddPlayer, onSavePlayer }) {
   const [invitados, setInvitados] = useState(initialInvitados || []);
   const players = [...plantilla, ...invitados];
   const [selected, setSelected] = useState(() => new Set(initialSelected || players.filter(disponible).map((p) => p.id)));
@@ -376,6 +376,7 @@ export function ConvocatoriaModal({ players: plantilla, initialSelected, initial
             ? "Cambia quién está convocado. Los minutos, goles y tarjetas del partido no se tocan."
             : "Elige qué jugadores de la plantilla están convocados para este partido."}
         </div>
+        {!editing && traer && <div style={{ marginBottom: 10 }}>{traer}</div>}
 
         <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
           {ultima && <button onClick={repetirUltima} title={`La del partido contra ${ultima.rival || "el último rival"}`} style={{ ...ghostBtn, fontSize: 11, padding: "6px 10px" }}>Repetir la última</button>}

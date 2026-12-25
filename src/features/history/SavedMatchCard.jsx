@@ -50,6 +50,7 @@ export function SavedMatchCard({ match: m, teamName, teamCrest, rosterPlayers, i
                   genera solo al pulsar aquí — no al finalizar el partido, para
                   no interrumpir justo entonces. Antes pide los datos de
                   cabecera (ciudad, pabellón, competición...). */}
+              {m.nexo && m.nexo.url && <a href={`${m.nexo.url}#/jornada?id=${encodeURIComponent(m.nexo.id)}&vista=post`} target="_blank" rel="noreferrer" style={{ ...ghostBtn, fontSize: 11, padding: "5px 10px", textDecoration: "none" }}>Jornada en Nexo</a>}
               <button onClick={() => onCreateReport(m)} style={{ ...ghostBtn, fontSize: 11, padding: "5px 10px", borderColor: T.accent, color: T.accent, fontWeight: 700 }}><ClipboardList size={12} /> Crear informe</button>
               <button onClick={(e) => { e.stopPropagation(); onDelete(); }} style={{ ...ghostBtn, fontSize: 11, padding: "5px 10px", borderColor: T.negative, color: T.negative }}><Trash2 size={12} /> Borrar</button>
             </div>

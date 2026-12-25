@@ -43,6 +43,8 @@ import { marcaDisciplina } from "./domain/avisosDirecto.js";
 import { ritmoObjetivo } from "./domain/banquillo.js";
 import { textoTanda } from "./domain/tanda.js";
 import { leerAjuste } from "./lib/ajustes.js";
+import { TraerDeNexo } from "./live/Nexo.jsx";
+import { EnlaceNexo } from "./features/history/EnlaceNexo.jsx";
 
 export default function App() {
   const ctrl = useAppController();
@@ -263,6 +265,7 @@ export default function App() {
   // pero nunca en mitad de un partido o entrenamiento: espera a que termine.
   const cuenta = useCuenta();
   const [datosNuevos, setDatosNuevos] = useState(false);
+  const [partidoAbierto, setPartidoAbierto] = useState(null); // el que pide un enlace de Nexo
   const [comprobando, setComprobando] = useState(false);
   // Botones de acción a un lado (ajuste de este dispositivo); en pantalla estrecha, siempre abajo.
   const lado = view === "partido" && !narrow ? leerAjuste("barra", "abajo") : "abajo";
@@ -647,7 +650,7 @@ export default function App() {
         {view === "historial" && (
           <HistoryView
             teams={teams} onUpdateMatch={updateSavedMatch} matches={savedMatches} trainings={savedTrainings} teamId={activeTeamId} teamName={activeTeam.name} teamCrest={activeTeam.crest} teamColors={activeTeam.colors}
-            rosterPlayers={players}
+            rosterPlayers={players} abrir={partidoAbierto}
             subTab={historySubTab} onSubTabChange={setHistorySubTab}
             onExport={() => exportClubDataToExcel(savedMatches, savedTrainings, activeTeam.name)}
             onOpenBackup={() => setBackupOpen(true)}
@@ -715,11 +718,15 @@ export default function App() {
         <GoalMouthPicker title="¿Dónde fue el tiro?" subtitle={`Tiro a puerta de ${zonedActionWizard.playerName}`} onPick={(gz) => finalizeZonedAction(zonedActionWizard.zone, gz)} />
       )}
 
+      <EnlaceNexo teams={teams} activeTeamId={activeTeamId} matches={savedMatches} matchInProgress={matchInProgress} onSwitchTeam={switchTeam} onImportar={() => setBackupOpen(true)}
+        onAbrir={(date) => { setPartidoAbierto(date); setHistorySubTab("partidos"); setView("historial"); }} />
+
       {convocatoriaMode && (
         <ConvocatoriaModal
           players={roster.filter(isNamed)}
           initialSelected={convocatoriaMode === "editar" ? convocados : null}
           mode={convocatoriaMode}
+          traer={<TraerDeNexo roster={roster.filter(isNamed)} hayPartido={matchInProgress} onEmpezar={ctrl.empezarDesdeNexo} />}
           onConfirm={(ids, datos) => confirmConvocatoria(ids, convocatoriaMode, datos)}
           matches={savedMatches} onSavePlayer={savePlayerEdit}
           initialInvitados={convocatoriaMode === "editar" ? extra.invitados : undefined}

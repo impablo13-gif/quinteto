@@ -22,8 +22,8 @@ import { ScorerView } from "./visiones/ScorerView.jsx";
 import { EstudioView } from "./visiones/EstudioView.jsx";
 import { ObjetivosPartido } from "./ObjetivosPartido.jsx";
 import { ALL, NO_COMPETITION, filterMatches } from "../../domain/filters.js";
-export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, trainings, teamId, teamName, teamCrest, teamColors, rosterPlayers, subTab, onSubTabChange, onExport, onOpenBackup, onDeleteMatch, onRestoreMatch, onCreateReport, onEditGoal, onNewTraining }) {
-  const [open, setOpen] = useState(null);
+export function HistoryView({ abrir, teams = [], onUpdateMatch, matches: allMatches, trainings, teamId, teamName, teamCrest, teamColors, rosterPlayers, subTab, onSubTabChange, onExport, onOpenBackup, onDeleteMatch, onRestoreMatch, onCreateReport, onEditGoal, onNewTraining }) {
+  const [open, setOpen] = useState(abrir || null);
   // Temporada / competición / rival. Por defecto todo: se ve lo de siempre.
   const [filters, setFilters] = useState({ season: ALL, competition: ALL, rival: ALL });
   const total = allMatches.length + trainings.length;
