@@ -18,6 +18,8 @@ import { dateLabelOf, fileToDataUrl, isStandaloneApp, sanitizeFileName } from ".
 import { exportSingleMatchToExcel } from "../reports/excel.js";
 import { buildMatchReportHtml, matchReportTitle } from "../reports/matchReport.js";
 import { useIsNarrow } from "../ui/common.jsx";
+import { usePantallaEncendida } from "../lib/pantallaEncendida.js";
+import { leerAjuste } from "../lib/ajustes.js";
 
 export function useAppController() {
   const [view, setView] = useState("inicio");
@@ -503,6 +505,12 @@ export function useAppController() {
       window.removeEventListener("pagehide", onHide);
     };
   }, [commitTime, commitTrainingTime, saveDraftNow]);
+
+  usePantallaEncendida(!loading && (view === "partido" || view === "entrenamiento"), () => {
+    if (leerAjuste("aviso-pantalla", false)) return;
+    localStorage.setItem("quinteto:aviso-pantalla", "true");
+    showToast("Este dispositivo no deja mantener la pantalla encendida: alarga su tiempo de apagado en los ajustes");
+  });
 
   /* ---- instalación y actualizaciones de la PWA ---- */
   const updateReadyRef = useRef(false);
