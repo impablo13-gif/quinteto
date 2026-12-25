@@ -9,6 +9,7 @@ import { requestPersistence, storage } from "../storage.js";
 import { appEvent } from "../brand/brand.js";
 import { copiarEnCarpeta } from "../lib/carpetaCopias.js";
 import { enPractica } from "../lib/practica.js";
+import { partidilloDraftKey } from "../domain/partidillos.js";
 import { cincoInicial } from "../domain/convocatoria.js";
 import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, hideUnnamed, isNamed, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
 import { inferCut, mergeHalfBack } from "../domain/halves.js";
@@ -1924,11 +1925,11 @@ export function useAppController() {
   // plantilla (con fotos), los partidos y los entrenos se quedaban en el
   // dispositivo y viajaban en cada copia de seguridad sin forma de quitarlos.
   const purgeTeamData = async (id) => {
-    for (const prefix of [`matches:${id}:`, `trainings:${id}:`, `playernote:${id}:`]) {
+    for (const prefix of [`matches:${id}:`, `trainings:${id}:`, `playernote:${id}:`, `partidillos:${id}:`]) {
       const found = await storage.list(prefix);
       for (const key of (found && found.keys) || []) await storage.del(key);
     }
-    for (const key of [`roster:${id}`, `seasonnote:${id}`, matchDraftKey(id), trainingDraftKey(id)]) await storage.del(key);
+    for (const key of [`roster:${id}`, `seasonnote:${id}`, `busquedas:${id}`, `plantillasinforme:${id}`, matchDraftKey(id), trainingDraftKey(id), partidilloDraftKey(id)]) await storage.del(key);
   };
 
   const removeTeamAction = async (id) => {
