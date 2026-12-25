@@ -5,7 +5,10 @@ import { AlertTriangle, CheckCheck, Trophy, ChevronLeft, ChevronRight, Clipboard
 import { appEvent } from "./brand/brand.js";
 import { T, bigBtn, ghostBtn, iconBtnSm, modalCard, alpha } from "./theme/theme.js";
 import { FONTS } from "./brand/tokens.js";
-import { MAX_HALVES, clamp, emptyStats, fmtClock, halfLabel, halfMinutesFor, matchHalvesPresent } from "./domain/match.js";
+import { BandaPractica } from "./ui/BandaPractica.jsx";
+import { enPractica } from "./lib/practica.js";
+import { Partidillo } from "./features/training/Partidillo.jsx";
+import { isNamed, MAX_HALVES, clamp, emptyStats, fmtClock, halfLabel, halfMinutesFor, matchHalvesPresent } from "./domain/match.js";
 import { COMPETITION_SUGGESTIONS } from "./domain/catalog.js";
 import { exportClubDataToExcel } from "./reports/excel.js";
 import { Avatar, CrestAvatar, PhotoCropEditor, ScoreColumn } from "./ui/common.jsx";
@@ -266,7 +269,7 @@ export default function App() {
   const jugadoHasta = Array.from({ length: half - 1 }, (_, i) => halfCuts[i + 1] ?? halfMinutesFor(i + 1, halfLength, overtimeLength) * 60).reduce((a, b) => a + b, 0) + halfMinutesFor(half, halfLength, overtimeLength) * 60 - remaining;
   const ocupado = matchInProgress || trainingSeconds > 0;
   useEffect(() => {
-    if (loading || !cuenta.usuario) return undefined;
+    if (loading || !cuenta.usuario || enPractica) return undefined;
     iniciarSincronizacion();
     const off = alLlegarDatos(() => setDatosNuevos(true));
     return () => { off(); pararSincronizacion(); };
@@ -289,6 +292,7 @@ export default function App() {
         ? { position: "fixed", inset: 0, zIndex: 9999, overflowY: "auto", minHeight: "100dvh" }
         : { position: "relative", minHeight: "100dvh" }),
     }}>
+      {enPractica && <BandaPractica />}
       <RescateError relojVivo={running || trainingRunning} onFallo={saveDraftNow} onContinuar={cerrarVentanas} textoContinuar={view === "partido" ? "Continuar el partido" : "Continuar"}>
       {focusMode && (
         <>
@@ -484,7 +488,7 @@ export default function App() {
             onReframeCrest={() => handleTeamCrestReframe(activeTeamId, activeTeam.crest)}
             onRemoveCrest={() => handleTeamCrestRemove(activeTeamId)}
             onOpenTeams={() => setTeamManagerOpen(true)}
-            teamCount={teams.length}
+            teamCount={teams.length} teams={teams} onSwitchTeam={switchTeam}
             matches={savedMatches}
             trainings={savedTrainings}
             onNewMatch={startNewMatch}
@@ -618,6 +622,7 @@ export default function App() {
 
         {view === "entrenamiento" && (
           <div className="fadein">
+            <Partidillo teamId={activeTeamId} players={players} showToast={showToast} />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Dumbbell size={16} color={T.accent} />
@@ -712,10 +717,12 @@ export default function App() {
 
       {convocatoriaMode && (
         <ConvocatoriaModal
-          players={players}
-          initialSelected={convocados}
+          players={roster.filter(isNamed)}
+          initialSelected={convocatoriaMode === "editar" ? convocados : null}
           mode={convocatoriaMode}
-          onConfirm={(ids) => confirmConvocatoria(ids, convocatoriaMode)}
+          onConfirm={(ids, datos) => confirmConvocatoria(ids, convocatoriaMode, datos)}
+          matches={savedMatches} onSavePlayer={savePlayerEdit}
+          initialInvitados={convocatoriaMode === "editar" ? extra.invitados : undefined}
           onAddPlayer={addPlayerQuick}
           onClose={() => setConvocatoriaMode(null)}
         />
@@ -875,7 +882,7 @@ export default function App() {
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={() => setConfirmRemoveTeam(null)} style={{ ...ghostBtn, flex: 1, justifyContent: "center" }}>Cancelar</button>
-              <button onClick={() => removeTeamAction(confirmRemoveTeam.id)} style={{ ...bigBtn, flex: 1, justifyContent: "center", background: T.negative, color: T.white }}><Trash2 size={15} /> Borrar</button>
+              <button onClick={() => removeTeamAction(confirmRemoveTeam.id)} style={{ ...bigBtn, flex: 1, justifyContent: "center", background: T.negative, color: T.ink }}><Trash2 size={15} /> Borrar</button>
             </div>
           </div>
         </Overlay>
@@ -891,7 +898,7 @@ export default function App() {
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={() => setConfirmRemovePlayer(null)} style={{ ...ghostBtn, flex: 1, justifyContent: "center" }}>Cancelar</button>
-              <button onClick={() => removePlayer(confirmRemovePlayer.id)} style={{ ...bigBtn, flex: 1, justifyContent: "center", background: T.negative, color: T.white }}><Trash2 size={15} /> Quitar</button>
+              <button onClick={() => removePlayer(confirmRemovePlayer.id)} style={{ ...bigBtn, flex: 1, justifyContent: "center", background: T.negative, color: T.ink }}><Trash2 size={15} /> Quitar</button>
             </div>
           </div>
         </Overlay>
@@ -976,7 +983,7 @@ export default function App() {
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={() => setConfirmDeleteMatch(null)} style={{ ...ghostBtn, flex: 1, justifyContent: "center" }}>Cancelar</button>
-              <button onClick={() => deleteMatch(confirmDeleteMatch.date)} style={{ ...bigBtn, flex: 1, justifyContent: "center", background: T.negative, color: T.white }}><Trash2 size={15} /> Borrar</button>
+              <button onClick={() => deleteMatch(confirmDeleteMatch.date)} style={{ ...bigBtn, flex: 1, justifyContent: "center", background: T.negative, color: T.ink }}><Trash2 size={15} /> Borrar</button>
             </div>
           </div>
         </Overlay>

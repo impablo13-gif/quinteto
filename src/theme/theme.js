@@ -1,9 +1,16 @@
 /* Tema de la interfaz: lo que leen los componentes. Todo sale de
  * src/brand/tokens.js; aqui solo se dan nombres de uso y variantes con
  * transparencia. Ningun componente debe escribir un color literal. */
-import { PALETTE, PAPER, alpha } from "../brand/tokens.js";
+import { PALETTE as OSCURA, PALETTE_LIGHT, PAPER, alpha } from "../brand/tokens.js";
+import { leerAjuste } from "../lib/ajustes.js";
 
 export { alpha, PAPER };
+
+/* Tema de este dispositivo: oscuro (el de siempre), claro o automático.
+ * shortcut: se decide al abrir la app, pasar a variables CSS si hay que cambiarlo sin recargar. */
+const tema = leerAjuste("tema", "oscuro");
+export const temaClaro = tema === "claro" || (tema === "auto" && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: light)").matches);
+export const PALETTE = temaClaro ? PALETTE_LIGHT : OSCURA;
 
 export const T = {
   // superficies y texto

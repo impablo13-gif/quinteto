@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PALETTE, PAPER, alpha, rgbTriplet } from "../src/brand/tokens.js";
+import { PALETTE, PALETTE_LIGHT, PAPER, alpha, rgbTriplet } from "../src/brand/tokens.js";
 
 const lum = (hex) => {
   const c = rgbTriplet(hex).split(",").map((x) => Number(x) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -13,11 +13,10 @@ const lum = (hex) => {
 };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-test("contraste AA (4,5:1) de los pares que usa la interfaz", () => {
-  const P = PALETTE;
+for (const [tema, P] of [["oscuro", PALETTE], ["claro", PALETTE_LIGHT]]) test(`contraste AA (4,5:1) de los pares que usa la interfaz: tema ${tema}`, () => {
   const pairs = [
     ["texto / fondo", P.text, P.bg], ["texto / superficie 3", P.text, P.surface3], ["secundario / fondo", P.textMuted, P.bg],
-    ["secundario / superficie 2", P.textMuted, P.surface2], ["marca / fondo", P.accent, P.bg], ["tinta / marca", P.ink, P.accent],
+    ["secundario / superficie 2", P.textMuted, P.surface2], ["marca / superficie 2", P.accent, P.surface2], ["aviso / superficie 2", P.warning, P.surface2], ["marca / fondo", P.accent, P.bg], ["tinta / marca", P.ink, P.accent],
     ["positivo / fondo", P.positive, P.bg], ["negativo / fondo", P.negative, P.bg], ["aviso / fondo", P.warning, P.bg],
     ["portero / fondo", P.gk, P.bg], ["tinta / negativo", P.ink, P.negative], ["tinta / positivo", P.ink, P.positive],
     ["tinta / aviso", P.ink, P.warning], ["tinta / portero", P.ink, P.gk], ["tinta / info", P.ink, P.info],

@@ -79,7 +79,7 @@ export function playerMatchRows(matches) {
       if (!wasCalled) return;
       const b = bal.get(key) || { favor: 0, contra: 0 };
       rows.push({
-        key, name: p.name, number: p.number, position: p.position || "", isGK: !!p.isGK,
+        key, name: p.name, number: p.number, position: p.position || "", isGK: !!p.isGK, ...(p.invitado ? { invitado: true } : {}),
         matchDate: m.date, rival: m.rivalName || "Rival",
         teamGoals: n(m.teamGoals), rivalGoals: n(m.rivalScore),
         played: n(p.seconds) > 0,
@@ -137,7 +137,7 @@ export function aggregate(rows) {
    Solo entran los que fueron convocados al menos una vez en el periodo. */
 export function seasonTable(matches, period = { mode: "all" }) {
   const chosen = selectMatches(matches, period);
-  const rows = playerMatchRows(chosen);
+  const rows = playerMatchRows(chosen).filter((r) => !r.invitado); // un invitado de un día no entra en las medias
   const byKey = new Map();
   rows.forEach((r) => {
     if (!byKey.has(r.key)) byKey.set(r.key, { key: r.key, name: r.name, number: r.number, position: r.position, isGK: r.isGK, rows: [] });

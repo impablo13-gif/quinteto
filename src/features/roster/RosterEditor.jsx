@@ -2,6 +2,7 @@
 import { Plus, Shirt, Trash2 } from "lucide-react";
 import { T, ghostBtn, iconBtnSm } from "../../theme/theme.js";
 import { POSITIONS, POS_LABEL } from "../../domain/match.js";
+import { ESTADOS, disponible } from "../../domain/convocatoria.js";
 import { EditableAvatar } from "../../ui/common.jsx";
 export function RosterEditor({ players, onAdd, onRemove, onSave, onNewFile, onReframe }) {
   return (
@@ -22,7 +23,15 @@ export function RosterEditor({ players, onAdd, onRemove, onSave, onNewFile, onRe
             <select value={p.position} onChange={(e) => onSave(p.id, { position: e.target.value, isGK: e.target.value === "POR" })} style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 6px" }}>
               {POSITIONS.map((pos) => <option key={pos} value={pos}>{POS_LABEL[pos]}</option>)}
             </select>
-            <button onClick={() => onRemove(p.id)} style={{ ...iconBtnSm, width: 34, height: 34, color: T.negative }}><Trash2 size={15} /></button>
+            <select aria-label={`Disponibilidad de ${p.name}`} value={(p.estado && p.estado.tipo) || ""} onChange={(e) => onSave(p.id, { estado: e.target.value ? { ...(p.estado || {}), tipo: e.target.value } : null })} style={{ background: T.surface2, border: `1px solid ${disponible(p) ? T.line : T.warning}`, borderRadius: 8, color: disponible(p) ? T.dim : T.warning, padding: "8px 6px" }}>
+              {ESTADOS.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
+            </select>
+            {!disponible(p) && (
+              <label style={{ fontSize: 11, color: T.dim, display: "inline-flex", alignItems: "center", gap: 6 }}>Vuelta prevista
+                <input type="date" value={p.estado.vuelta || ""} onChange={(e) => onSave(p.id, { estado: { ...p.estado, vuelta: e.target.value || undefined } })} style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "7px 6px" }} />
+              </label>
+            )}
+            <button aria-label={`Quitar a ${p.name}`} onClick={() => onRemove(p.id)} style={{ ...iconBtnSm, width: 34, height: 34, color: T.negative }}><Trash2 size={15} /></button>
           </div>
         ))}
       </div>

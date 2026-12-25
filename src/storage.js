@@ -11,6 +11,7 @@
  */
 
 import { BRAND } from "./brand/brand.js";
+import { datosDePractica, enPractica } from "./lib/practica.js";
 
 // Nombre propio de la app (ver brand.js: nunca el de otra app del mismo dominio).
 const DB_NAME = BRAND.dbName;
@@ -21,11 +22,12 @@ let dbPromise = null;
 let fallback = null; // Map usada solo si IndexedDB no esta disponible
 
 function memFallback() {
-  if (!fallback) fallback = new Map();
+  if (!fallback) fallback = new Map(enPractica ? Object.entries(datosDePractica()) : []);
   return fallback;
 }
 
 function openDb() {
+  if (enPractica) return Promise.reject(new Error("modo práctica: solo memoria"));
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") return reject(new Error("sin IndexedDB"));
@@ -90,7 +92,7 @@ export const storage = {
       return true;
     } catch (e) {
       memFallback().set(key, value);
-      return false;
+      return enPractica; // en práctica, la memoria es lo previsto
     }
   },
 
@@ -123,7 +125,7 @@ export const storage = {
 };
 
 // false si se esta usando la memoria (IndexedDB no disponible): no se sincroniza desde ahi.
-storage.persistent = () => fallback === null;
+storage.persistent = () => !enPractica && fallback === null;
 
 /* Vuelca todo el contenido de una vez, para las copias de seguridad.
    Las claves y los valores se leen en la MISMA transaccion: si se leyeran por

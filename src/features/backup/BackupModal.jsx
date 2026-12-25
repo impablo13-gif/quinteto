@@ -8,6 +8,9 @@ import { Overlay } from "../../ui/kit.jsx";
 import { storage } from "../../storage.js";
 import { sincronizarAhora } from "../../nube.js";
 import { aplicarTraspaso, esTraspaso, traspasoKey } from "../../domain/traspaso.js";
+import { enPractica } from "../../lib/practica.js";
+import { CarpetaCopias } from "./CarpetaCopias.jsx";
+import { RevisarCopia } from "./RevisarCopia.jsx";
 import { sanitizeFileName } from "../../lib/files.js";
 /* SUBCOMPONENTS ---------------------------------------------------- */
 
@@ -76,11 +79,11 @@ export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, on
     } catch (e) { setError(e.message); }
   };
 
-  const importar = async (mode) => {
+  const importar = async (mode, solo) => {
     if (!pending) return;
     setBusy(true); setError(null);
     try {
-      await applyBackup(pending.backup, mode);
+      await applyBackup(solo || pending.backup, mode);
       showToast("Copia importada — recargando…");
       // Recargar es lo más limpio: la app vuelve a leer todo desde cero y no
       // queda nada del estado anterior en pantalla.
@@ -112,7 +115,8 @@ export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, on
           </div>
         )}
 
-        {!pending && (
+        {enPractica && <div style={{ fontSize: 13 }}>En el modo práctica no se hacen copias: los datos son inventados y desaparecen al salir.</div>}
+        {!pending && !enPractica && (
           <>
             <div style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -127,6 +131,8 @@ export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, on
                 <Share2 size={15} /> {busy ? "Preparando…" : "Crear y compartir copia"}
               </button>
             </div>
+
+            <CarpetaCopias onHecha={onExported} />
 
             {traspaso.onCeder && (
               <div style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 10 }}>
@@ -144,7 +150,7 @@ export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, on
             <div style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <Upload size={15} color={T.text} />
-                <span className="display" style={{ fontSize: 15, fontWeight: 600 }}>Importar copia</span>
+                <span className="display" style={{ fontSize: 15, fontWeight: 600 }}>Comprobar o importar copia</span>
               </div>
               <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.5, marginBottom: 12 }}>
                 {clockBusy
@@ -192,7 +198,9 @@ export function BackupModal({ onClose, showToast, clockBusy, matchInProgress, on
               </div>
             </div>
 
-            <div style={{ fontSize: 12, color: T.text, fontWeight: 600, marginBottom: 8 }}>¿Cómo quieres importarla?</div>
+            <RevisarCopia backup={pending.backup} busy={busy} onAplicar={(solo) => importar("anadir", solo)} />
+
+            <div style={{ fontSize: 12, color: T.text, fontWeight: 600, marginBottom: 8 }}>¿Quieres importarla entera?</div>
 
             <button onClick={() => importar("anadir")} disabled={busy} style={{ width: "100%", textAlign: "left", background: T.surface2, border: `1.5px solid ${T.line}`, borderRadius: 12, padding: 14, cursor: busy ? "default" : "pointer", color: T.text, marginBottom: 8 }}>
               <div className="display" style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Añadir estos equipos</div>

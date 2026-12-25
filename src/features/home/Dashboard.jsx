@@ -6,6 +6,7 @@ import { ArrowRight, DatabaseBackup, Download, Dumbbell, Play, RefreshCw, Settin
 import { T } from "../../theme/theme.js";
 import { seasonSummary } from "../../analisis.js";
 import { seasonTable, selectMatches } from "../../jugadores.js";
+import { ResumenEquipos } from "./ResumenEquipos.jsx";
 import { CrestAvatar } from "../../ui/common.jsx";
 import { Button, Card, EmptyState, Eyebrow, Notice, Segmented, StatCard } from "../../ui/kit.jsx";
 
@@ -71,7 +72,7 @@ function RankList({ title, rows, valueOf, empty }) {
 }
 
 export function Dashboard({
-  team, onPickCrest, onReframeCrest, onRemoveCrest, onOpenTeams, teamCount,
+  team, onPickCrest, onReframeCrest, onRemoveCrest, onOpenTeams, teamCount, teams = [], onSwitchTeam,
   matches, trainings, onNewMatch, onNewTraining, onGoMatches,
   matchInProgress, onResumeMatch, updateReady, onApplyUpdate,
   lastBackupAt, onOpenBackup, standalone, canInstall, onInstall, onGoTeam,
@@ -98,7 +99,7 @@ export function Dashboard({
         <div style={{ flex: "1 1 200px", minWidth: 0 }}>
           <h1 className="display" style={{ margin: 0, fontSize: 32, fontWeight: 700, lineHeight: 1.05 }}>{team.name}</h1>
           <div style={{ fontSize: 13, color: T.dim, marginTop: 4 }}>
-            {[team.subtitle, `${matches.length} partido${matches.length === 1 ? "" : "s"}`, `${trainings.length} entreno${trainings.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+            {[team.subtitle, `${matches.length} partido${matches.length === 1 ? "" : "s"}`, `${trainings.length} entreno${trainings.length === 1 ? "" : "s"}`, lastBackupAt && `Última copia: ${new Date(lastBackupAt).toLocaleDateString("es-ES")}`].filter(Boolean).join(" · ")}
           </div>
         </div>
         <Button variant="ghost" size="sm" icon={Settings} onClick={onOpenTeams}>{teamCount > 1 ? `Cambiar equipo (${teamCount})` : "Gestionar equipos"}</Button>
@@ -135,6 +136,8 @@ export function Dashboard({
         <Button variant="primary" size="lg" icon={Play} onClick={onNewMatch} style={{ flex: "1 1 220px" }}>Nuevo partido</Button>
         <Button variant="secondary" size="lg" icon={Dumbbell} onClick={onNewTraining} style={{ flex: "1 1 220px" }}>Nuevo entrenamiento</Button>
       </div>
+
+      <ResumenEquipos teams={teams} activeId={team.id} matches={matches} onOpen={onSwitchTeam} />
 
       {!matches.length ? (
         <EmptyState icon={Trophy} title="Aún no hay partidos">

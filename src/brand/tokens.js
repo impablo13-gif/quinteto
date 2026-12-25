@@ -40,6 +40,16 @@ export const PALETTE = Object.freeze({
   orange: "#E08A3C",
 });
 
+/* Tema claro de alto contraste (gimnasios y exteriores con mucha luz). Mismos
+ * significados; la tinta sobre rellenos vivos pasa a ser clara. */
+export const PALETTE_LIGHT = Object.freeze({
+  bg: "#FFFFFF", surface: "#F4F6F2", surface2: "#E9EDE5", surface3: "#DDE3D8",
+  line: "rgba(14,17,16,0.28)", overlay: "rgba(5,7,6,0.55)", shadow: "rgba(0,0,0,0.25)",
+  text: "#0E1110", textMuted: "#454F43", white: "#0E1110", ink: "#FFFFFF",
+  accent: "#3A6200",
+  positive: "#0B6157", negative: "#B01B2B", warning: "#7A4B00", gk: "#1E4FA8", info: "#17598A", orange: "#8F4A0C",
+});
+
 /* Para fondos claros dentro de la app (marcador de fases) y para informes. */
 export const PAPER = Object.freeze({
   bg: "#FFFFFF",
@@ -94,11 +104,11 @@ export function rgbTriplet(hex) {
 export const alpha = (hex, a) => `rgba(${rgbTriplet(hex)},${a})`;
 
 /* Variables CSS con los mismos valores, para index.css y estilos globales. */
-export function cssVariables() {
+export function cssVariables(PALETTE_ACTIVA = PALETTE) {
   const v = {
-    "--q-bg": PALETTE.bg, "--q-surface": PALETTE.surface, "--q-text": PALETTE.text, "--q-text-muted": PALETTE.textMuted,
-    "--q-accent": PALETTE.accent, "--q-accent-rgb": rgbTriplet(PALETTE.accent), "--q-ink": PALETTE.ink,
-    "--q-positive": PALETTE.positive, "--q-negative": PALETTE.negative, "--q-warning": PALETTE.warning, "--q-gk": PALETTE.gk,
+    "--q-bg": PALETTE_ACTIVA.bg, "--q-surface": PALETTE_ACTIVA.surface, "--q-text": PALETTE_ACTIVA.text, "--q-text-muted": PALETTE_ACTIVA.textMuted,
+    "--q-accent": PALETTE_ACTIVA.accent, "--q-accent-rgb": rgbTriplet(PALETTE_ACTIVA.accent), "--q-ink": PALETTE_ACTIVA.ink,
+    "--q-positive": PALETTE_ACTIVA.positive, "--q-negative": PALETTE_ACTIVA.negative, "--q-warning": PALETTE_ACTIVA.warning, "--q-gk": PALETTE_ACTIVA.gk,
     "--q-font-ui": FONTS.ui, "--q-font-display": FONTS.display,
   };
   return `:root{${Object.entries(v).map(([k, val]) => `${k}:${val}`).join(";")}}`;

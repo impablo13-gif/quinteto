@@ -2,7 +2,10 @@
  * Una marca lleva dos relojes: `d` (hora del sistema) y `p` (reloj monótono).
  * Manda la hora del sistema porque sigue contando con la tablet dormida; el
  * monótono solo entra si alguien atrasa la hora, que dejaba el reloj clavado. */
-export const marca = () => ({ d: Date.now(), p: performance.now() });
+export const marca = () => { const d = Date.now(), p = performance.now(); return ritmo === 1 && !desvio ? { d, p } : { d: d + desvio + (p - desde) * (ritmo - 1), p: p + desvio + (p - desde) * (ritmo - 1) }; };
+/* Reloj acelerado, solo para el modo práctica: al cambiar de ritmo no hay saltos. */
+let ritmo = 1, desvio = 0, desde = 0;
+export function ponRitmo(r) { const p = performance.now(); desvio += (p - desde) * (ritmo - 1); desde = p; ritmo = r; }
 
 export function transcurridoMs(desde, ahora) {
   const d = ahora.d - desde.d, p = ahora.p - desde.p;

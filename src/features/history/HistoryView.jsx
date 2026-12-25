@@ -8,6 +8,7 @@ import { SavedMatchCard } from "./SavedMatchCard.jsx";
 import { Papelera } from "./Papelera.jsx";
 import { SeasonGoalStatsView } from "./SeasonGoalStatsView.jsx";
 import { SeasonAnalysisView } from "./SeasonAnalysisView.jsx";
+import { HistorialPartidillos } from "../training/Partidillo.jsx";
 import { SeasonPlayersView } from "./SeasonPlayersView.jsx";
 import { SeasonZonesView } from "./SeasonZonesView.jsx";
 import { HeadToHead, MatchFilters } from "./MatchFilters.jsx";
@@ -142,6 +143,8 @@ export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, tr
         )
       )}
 
+      {subTab === "entrenamientos" && <HistorialPartidillos teamId={teamId} />}
+
       {subTab === "estadisticas" && !hideEmpty && (
         <SeasonGoalStatsView
           matches={matches} teamName={teamName}
@@ -151,7 +154,7 @@ export function HistoryView({ teams = [], onUpdateMatch, matches: allMatches, tr
 
       {subTab === "zonas" && !hideEmpty && <SeasonZonesView matches={matches} teamName={teamName} />}
 
-      {subTab === "jugadores" && !hideEmpty && <SeasonPlayersView matches={matches} teamId={teamId} teamName={teamName} teamColors={teamColors} scopeLabel={scopeLabel} />}
+      {subTab === "jugadores" && !hideEmpty && <SeasonPlayersView matches={matches} todos={allMatches} onUpdateMatch={onUpdateMatch} teamId={teamId} teamName={teamName} teamColors={teamColors} scopeLabel={scopeLabel} />}
 
       {subTab === "informes" && !hideEmpty && <MatchReportsView onUpdateMatch={onUpdateMatch} onExportExcel={onExport} onOpenBackup={onOpenBackup} matches={matches} teamId={teamId} teamName={teamName} teamCrest={teamCrest} teamColors={teamColors} rosterPlayers={rosterPlayers} trainings={trainings} />}
 

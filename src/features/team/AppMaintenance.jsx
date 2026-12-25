@@ -8,9 +8,12 @@ import { useEffect, useState } from "react";
 import { Download, RefreshCw, WifiOff } from "lucide-react";
 import { T } from "../../theme/theme.js";
 import { Button, Card, Eyebrow } from "../../ui/kit.jsx";
+import { useAjuste } from "../../lib/ajustes.js";
+import { enPractica, entrarEnPractica } from "../../lib/practica.js";
 import { listaSinConexion } from "../../lib/sinConexion.js";
 
 export function AppMaintenance({ canInstall, onInstall, standalone, updateReady, onApplyUpdate, onCheckUpdate, matchInProgress, onForceUpdate }) {
+  const [tema, setTema] = useAjuste("tema", "oscuro");
   const [confirmForce, setConfirmForce] = useState(false);
   const [offline, setOffline] = useState(null);
   useEffect(() => { let vivo = true; listaSinConexion().catch(() => ({ ok: false, motivo: "No se pudo comprobar" })).then((r) => { if (vivo) setOffline(r); }); return () => { vivo = false; }; }, []);
@@ -44,6 +47,21 @@ export function AppMaintenance({ canInstall, onInstall, standalone, updateReady,
         <WifiOff size={13} aria-hidden="true" />
         {!offline ? "Comprobando el modo sin conexión…" : offline.ok ? "Lista para usar sin conexión" : offline.motivo} · los datos se guardan solo en este dispositivo
       </div>
+
+      <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, flexWrap: "wrap" }}>
+        Colores en este dispositivo
+        <select value={tema} disabled={matchInProgress} onChange={(e) => { setTema(e.target.value); window.location.reload(); }} style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", minHeight: 40 }}>
+          <option value="oscuro">Oscuro</option><option value="claro">Claro (mucha luz)</option><option value="auto">Según el dispositivo</option>
+        </select>
+        {matchInProgress && <span style={{ fontSize: 12, color: T.dim }}>Se puede cambiar al acabar el partido.</span>}
+      </label>
+
+      {!enPractica && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: T.dim, flexWrap: "wrap" }}>
+          <Button size="sm" variant="secondary" disabled={matchInProgress} onClick={entrarEnPractica}>Practicar un partido</Button>
+          <span style={{ flex: "1 1 220px" }}>Con un equipo inventado, para aprender o enseñar a otro. No se guarda nada.</span>
+        </div>
+      )}
 
       {/* La versión que corre en ESTE dispositivo: es lo único que permite saber
           si una actualización ha llegado de verdad. */}

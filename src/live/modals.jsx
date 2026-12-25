@@ -6,6 +6,7 @@ import { POSITIONS, POS_LABEL, fmtMin, halfLabel, halfMinutesFor } from "../doma
 import { GOAL_MOUTH_ZONES, PITCH_ZONES_FINE, PITCH_ZONE_LABEL } from "../domain/catalog.js";
 import { selectablePhases } from "../domain/config.js";
 import { CARD_ACTIONS, GK_ACTIONS, QUICK_STAT_ACTIONS } from "../ui/catalog.jsx";
+import { disponible, dorsalesRepetidos, invitadosPrevios, motivo, ultimaConvocatoria } from "../domain/convocatoria.js";
 import { Avatar } from "../ui/common.jsx";
 import { Overlay } from "../ui/kit.jsx";
 import { DorsalRival } from "./Herramientas.jsx";
@@ -318,8 +319,25 @@ export function ActionEditModal({ title, event, playerId, players, onSave, onClo
   );
 }
 
-export function ConvocatoriaModal({ players, initialSelected, mode, onConfirm, onClose, onAddPlayer }) {
-  const [selected, setSelected] = useState(() => new Set(initialSelected || players.map((p) => p.id)));
+export function ConvocatoriaModal({ players: plantilla, initialSelected, initialInvitados, mode, matches = [], onConfirm, onClose, onAddPlayer, onSavePlayer }) {
+  const [invitados, setInvitados] = useState(initialInvitados || []);
+  const players = [...plantilla, ...invitados];
+  const [selected, setSelected] = useState(() => new Set(initialSelected || players.filter(disponible).map((p) => p.id)));
+  const [titulares, setTitulares] = useState([]); // vacío: el cinco de siempre
+  const [soloHoy, setSoloHoy] = useState(false);
+  const [aviso, setAviso] = useState(null);
+  const ultima = mode === "editar" ? null : ultimaConvocatoria(matches, plantilla);
+  const previos = invitadosPrevios(matches).filter((g) => !players.some((p) => p.id === g.id)).slice(0, 6);
+  const repetidos = dorsalesRepetidos(players.filter((p) => selected.has(p.id)));
+  const repetirUltima = () => {
+    const fuera = ultima.ids.filter((id) => !disponible(plantilla.find((p) => p.id === id)));
+    setSelected(new Set([...ultima.ids.filter((id) => !fuera.includes(id)), ...invitados.map((p) => p.id)]));
+    setTitulares(ultima.titulares.filter((id) => !fuera.includes(id)));
+    const nombres = [...fuera.map((id) => plantilla.find((p) => p.id === id).name), ...ultima.faltan];
+    setAviso(nombres.length ? `No se han marcado: ${nombres.join(", ")} (no disponibles o ya no están en la plantilla).` : null);
+  };
+  const invitar = (g) => { setInvitados((l) => [...l, g]); setSelected((prev) => new Set(prev).add(g.id)); };
+  const toggleTitular = (id) => setTitulares((l) => (l.includes(id) ? l.filter((x) => x !== id) : l.length >= 5 ? l : [...l, id]));
   // Alta rápida: un jugador que falta en la plantilla (fichaje de última hora,
   // alguien de otro equipo que completa la convocatoria...) se crea aquí mismo,
   // solo con nombre y dorsal; la foto, si se quiere, se pone luego en Plantilla.
@@ -334,14 +352,15 @@ export function ConvocatoriaModal({ players, initialSelected, mode, onConfirm, o
     const number = newNumber === "" ? nextNumber() : Math.round(Number(newNumber));
     if (!Number.isFinite(number) || number < 0 || number > 99) { setAddError("El dorsal debe ser un número entre 0 y 99."); return; }
     if (players.some((p) => Number(p.number) === number)) { setAddError(`El dorsal ${number} ya lo lleva otro jugador.`); return; }
-    const created = onAddPlayer({ name: newName.trim() || `Jugador ${number}`, number, position: newPos });
-    setSelected((prev) => new Set(prev).add(created.id));
+    const datos = { name: newName.trim() || `Jugador ${number}`, number, position: newPos };
+    if (soloHoy) invitar({ id: `inv-${Date.now()}`, ...datos, isGK: newPos === "POR", photo: null, invitado: true });
+    else { const created = onAddPlayer(datos); setSelected((prev) => new Set(prev).add(created.id)); }
     setNewName(""); setNewNumber(""); setAddError(null);
     if (nameRef.current) nameRef.current.focus();
     setTimeout(() => { if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight; }, 0);
   };
   const toggle = (id) => setSelected((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  const selectAll = () => setSelected(new Set(players.map((p) => p.id)));
+  const selectAll = () => setSelected(new Set(players.filter(disponible).map((p) => p.id)));
   const selectNone = () => setSelected(new Set());
   const editing = mode === "editar";
 
@@ -358,12 +377,16 @@ export function ConvocatoriaModal({ players, initialSelected, mode, onConfirm, o
             : "Elige qué jugadores de la plantilla están convocados para este partido."}
         </div>
 
-        <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          <button onClick={selectAll} style={{ ...ghostBtn, fontSize: 11, padding: "6px 10px" }}><CheckCheck size={12} /> Todos</button>
+        <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+          {ultima && <button onClick={repetirUltima} title={`La del partido contra ${ultima.rival || "el último rival"}`} style={{ ...ghostBtn, fontSize: 11, padding: "6px 10px" }}>Repetir la última</button>}
+          <button onClick={selectAll} style={{ ...ghostBtn, fontSize: 11, padding: "6px 10px" }}><CheckCheck size={12} /> Todos los disponibles</button>
           <button onClick={selectNone} style={{ ...ghostBtn, fontSize: 11, padding: "6px 10px" }}>Ninguno</button>
           <div style={{ flex: 1 }} />
           <span style={{ fontSize: 11, color: T.dim, alignSelf: "center" }}>{selected.size} convocados</span>
         </div>
+
+        {aviso && <div role="status" style={{ fontSize: 12, color: T.warning, marginBottom: 8 }}>{aviso}</div>}
+        {repetidos.map((r) => <div key={r.number} role="status" style={{ fontSize: 12, color: T.warning, marginBottom: 8 }}>Dorsal {r.number} repetido: {r.nombres.join(" y ")}. Puedes seguir así.</div>)}
 
         {onAddPlayer && (
           <div style={{ background: T.surface2, border: `1px dashed ${T.line}`, borderRadius: 10, padding: 8, marginBottom: 10 }}>
@@ -383,30 +406,44 @@ export function ConvocatoriaModal({ players, initialSelected, mode, onConfirm, o
               </select>
               <button onClick={addNew} style={{ ...bigBtn, background: T.accent, color: T.ink, padding: "9px 12px", flexShrink: 0 }}><Plus size={15} /> Añadir</button>
             </div>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.dim, marginTop: 8, minHeight: 28, cursor: "pointer" }}>
+              <input type="checkbox" checked={soloHoy} onChange={(e) => setSoloHoy(e.target.checked)} /> Invitado solo para este partido (no entra en la plantilla ni en las medias)
+            </label>
+            {soloHoy && previos.length > 0 && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                <span style={{ fontSize: 11, color: T.dim, alignSelf: "center" }}>Ya vinieron:</span>
+                {previos.map((g) => <button key={g.id} onClick={() => invitar(g)} style={{ ...ghostBtn, fontSize: 11, padding: "6px 10px" }}><Plus size={11} /> {g.name} · {g.number}</button>)}
+              </div>
+            )}
             {addError && <div style={{ fontSize: 11, color: T.negative, marginTop: 6 }}>{addError}</div>}
           </div>
         )}
 
         <div ref={listRef} style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
           {players.map((p) => {
-            const isIn = selected.has(p.id);
+            const isIn = selected.has(p.id), nd = motivo(p), titular = titulares.includes(p.id);
             return (
-              <button key={p.id} onClick={() => toggle(p.id)} style={{ display: "flex", alignItems: "center", gap: 10, background: isIn ? alpha(T.accent, 0.075) : T.surface2, border: `1.5px solid ${isIn ? T.accent : T.line}`, borderRadius: 10, padding: "8px 10px", cursor: "pointer", textAlign: "left" }}>
+              <div key={p.id} style={{ display: "flex", gap: 6, alignItems: "stretch" }}>
+              <button aria-pressed={isIn} onClick={() => toggle(p.id)} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, background: isIn ? alpha(T.accent, 0.075) : T.surface2, border: `1.5px solid ${isIn ? T.accent : T.line}`, borderRadius: 10, padding: "8px 10px", cursor: "pointer", textAlign: "left" }}>
                 <Avatar player={p} size={36} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-                  <div style={{ fontSize: 10, color: T.dim }}>{p.position}</div>
+                  <div style={{ fontSize: nd ? 11 : 10, color: nd ? T.warning : T.dim }}>{p.position}{p.invitado ? " · Invitado" : ""}{nd ? ` · ${nd.texto}` : ""}</div>
                 </div>
                 <div className="display" style={{ fontSize: 24, fontWeight: 700, color: isIn ? T.accent : T.dim, flexShrink: 0 }}>{p.number}</div>
                 <div style={{ width: 22, height: 22, borderRadius: 6, border: `2px solid ${isIn ? T.accent : T.line}`, background: isIn ? T.accent : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   {isIn && <Check size={14} color={T.ink} />}
                 </div>
               </button>
+              {nd && nd.vencido && onSavePlayer && <button onClick={() => { onSavePlayer(p.id, { estado: null }); setSelected((prev) => new Set(prev).add(p.id)); }} style={{ ...ghostBtn, fontSize: 11, padding: "6px 8px", borderColor: T.warning }}>Ya está</button>}
+              {!editing && isIn && <button aria-pressed={titular} title="Empieza en pista" onClick={() => toggleTitular(p.id)} style={{ ...ghostBtn, fontSize: 11, padding: "6px 8px", ...(titular ? { background: T.accent, color: T.ink, borderColor: T.accent } : {}) }}>Titular</button>}
+              </div>
             );
           })}
         </div>
 
-        <button onClick={() => onConfirm(Array.from(selected))} disabled={!selected.size} style={{ ...bigBtn, justifyContent: "center", background: selected.size ? T.accent : T.surface3, color: selected.size ? T.ink : T.dim, marginTop: 14, opacity: selected.size ? 1 : 0.6, cursor: selected.size ? "pointer" : "default" }}>
+        {!editing && <div style={{ fontSize: 11, color: T.dim, marginTop: 10 }}>{titulares.filter((id) => selected.has(id)).length ? `Titulares: ${titulares.filter((id) => selected.has(id)).length} de 5${titulares.length < 5 ? " (el resto, por orden de lista)" : ""}.` : "Sin titulares marcados, empiezan los primeros de la lista."} El cinco se puede cambiar antes de empezar.</div>}
+        <button onClick={() => onConfirm(Array.from(selected), { titulares, invitados: invitados.filter((p) => selected.has(p.id) || editing) })} disabled={!selected.size} style={{ ...bigBtn, justifyContent: "center", background: selected.size ? T.accent : T.surface3, color: selected.size ? T.ink : T.dim, marginTop: 14, opacity: selected.size ? 1 : 0.6, cursor: selected.size ? "pointer" : "default" }}>
           {editing ? "Guardar convocatoria" : "Confirmar convocatoria y empezar"}
         </button>
       </div>

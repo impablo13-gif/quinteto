@@ -7,6 +7,9 @@ import { aPapelera } from "../papelera.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestPersistence, storage } from "../storage.js";
 import { appEvent } from "../brand/brand.js";
+import { copiarEnCarpeta } from "../lib/carpetaCopias.js";
+import { enPractica } from "../lib/practica.js";
+import { cincoInicial } from "../domain/convocatoria.js";
 import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, hideUnnamed, isNamed, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
 import { inferCut, mergeHalfBack } from "../domain/halves.js";
 import { avance, marca, salto, sumarTiempoFuera } from "../domain/reloj.js";
@@ -33,7 +36,6 @@ export function useAppController() {
   const [teamManagerOpen, setTeamManagerOpen] = useState(false);
 
   const [roster, setPlayers] = useState([]); // plantilla completa (se edita y se guarda)
-  const players = useMemo(() => roster.filter(isNamed), [roster]); // los que juegan y salen en informes
   const [onCourt, setOnCourt] = useState([]);
   // Cada accion y cada segundo se anotan en la parte en la que ocurren:
   // { 1: { jugadorId: stats }, 2: { ... } }. El total del partido se calcula
@@ -46,6 +48,8 @@ export function useAppController() {
   const [timeouts, setTimeouts] = useState([]);
   // Datos opcionales del partido en curso (traspaso, tanda, plan, notas…). Va entero en el borrador.
   const [extra, setExtra] = useState({});
+  // Los que juegan y salen en informes: la plantilla y los invitados de este partido.
+  const players = useMemo(() => [...roster.filter(isNamed), ...(extra.invitados || [])], [roster, extra.invitados]);
   const ponExtra = (patch) => setExtra((prev) => ({ ...prev, ...patch }));
   const [undoStack, setUndoStack] = useState([]); // registros que "Deshacer" puede quitar, del más antiguo al más reciente
   // Cada entrada y salida de la pista de cada jugador, ya cerrada: quién,
@@ -781,7 +785,8 @@ export function useAppController() {
     // encaje y se descarta lo que ya no existe, sin inventar jugadores.
     // `d.stats` es el formato antiguo (sin desglose): entra como 1ª parte.
     const savedHalves = d.statsByHalf || (d.stats ? { 1: d.stats } : {});
-    const validIds = new Set(players.map((p) => p.id));
+    const conocidos = [...roster.filter(isNamed), ...((d.extra && d.extra.invitados) || [])];
+    const validIds = new Set(conocidos.map((p) => p.id));
     const mergedHalves = {};
     Object.entries(savedHalves).forEach(([h, halfMap]) => {
       const clean = {};
@@ -792,7 +797,7 @@ export function useAppController() {
     });
     setStatsByHalf(mergedHalves);
 
-    const oc = pickStartingFive((d.onCourt || []).filter((id) => validIds.has(id)), players);
+    const oc = pickStartingFive((d.onCourt || []).filter((id) => validIds.has(id)), conocidos);
     setOnCourt(oc);
     onCourtRef.current = oc;
 
@@ -1688,13 +1693,15 @@ export function useAppController() {
   // convocatoria a mitad de partido borraba minutos, goles y tarjetas:
   //  · "nuevo"  → arranca de cero.
   //  · "editar" → solo cambia la lista de convocados; no toca nada de lo jugado.
-  const confirmConvocatoria = (selectedIds, mode) => {
+  const confirmConvocatoria = (selectedIds, mode, { titulares, invitados = [] } = {}) => {
+    const conInvitados = invitados.length ? { invitados } : {};
     if (mode === "editar") {
       commitTime();
       const removed = onCourt.filter((id) => !selectedIds.includes(id));
       removed.forEach((id) => closeStint(id));
       if (removed.includes(chosenGoalkeeperId)) setChosenGoalkeeperId(null);
       setConvocados(selectedIds);
+      ponExtra({ invitados });
       setOnCourt((prev) => {
         const kept = prev.filter((id) => selectedIds.includes(id));
         if (kept.length !== prev.length) showToast("Se quitó de la pista a quien ya no está convocado");
@@ -1715,11 +1722,11 @@ export function useAppController() {
     rotationsRef.current = []; setRotations([]);
     setChosenGoalkeeperId(null);
     setConvocados(selectedIds);
-    const startingFive = pickStartingFive(selectedIds, players);
+    const startingFive = cincoInicial(titulares, selectedIds, [...roster, ...invitados]);
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
     setLastEvent(null);
-    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setExtra({}); setUndoStack([]);
+    setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setExtra(conInvitados); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
     setConvocatoriaMode(null);
@@ -1745,7 +1752,7 @@ export function useAppController() {
     // sacarle la foto al informe — los partidos guardados antes de esto no
     // lo tienen, y el informe entonces cae en buscar por nombre y dorsal.
     const rowsFrom = (statsMap) => players.map((p) => ({
-      id: p.id, name: p.name, number: p.number, position: p.position, isGK: p.isGK,
+      id: p.id, name: p.name, number: p.number, position: p.position, isGK: p.isGK, ...(p.invitado ? { invitado: true } : {}),
       ...emptyStats(), ...((statsMap || {})[p.id] || {}),
     }));
     return {
@@ -1785,12 +1792,14 @@ export function useAppController() {
     try {
       await storage.set(`matches:${activeTeamId}:${record.date}`, JSON.stringify(record));
       saved = true;
-      showToast("Partido guardado — exportando Excel…");
+      showToast(enPractica ? "Partido de práctica terminado" : "Partido guardado — exportando Excel…");
     } catch (e) { showToast("No se pudo guardar el partido"); }
     // El borrador solo se borra si el partido quedó guardado de verdad; si el
     // guardado falla, la copia sigue ahí para poder recuperarlo.
     if (saved) { await clearMatchDraft(activeTeamId); if (extra.cedido) await storage.del(traspasoKey(activeTeamId)); }
-    try { await exportSingleMatchToExcel(record, activeTeam.name); } catch (e) {}
+    const copia = saved ? await copiarEnCarpeta().catch(() => null) : null;
+    if (copia && !copia.error) markBackupDone();
+    if (!enPractica) try { await exportSingleMatchToExcel(record, activeTeam.name); } catch (e) {}
     // El informe en PDF ya NO se abre solo: se genera a propósito con el
     // botón "Crear informe" del partido, aquí en el Historial adonde se
     // llega justo después de finalizar.
@@ -1798,7 +1807,8 @@ export function useAppController() {
     if (saved) resetMatch();
     loadHistoryFor(activeTeamId); setHistorySubTab("partidos"); setView("historial");
     // Recordatorio de copia: los datos solo viven en este dispositivo (AUDIT M4). Se ofrece, no se impone.
-    if (saved && (!lastBackupAt || Date.now() - new Date(lastBackupAt).getTime() > 7 * 86400000)) setBackupOpen(true);
+    if (copia && copia.error) showToast(copia.error);
+    if (saved && !enPractica && !(copia && !copia.error) && (!lastBackupAt || Date.now() - new Date(lastBackupAt).getTime() > 7 * 86400000)) setBackupOpen(true);
     autosaveSuspended.current = false;
   };
 

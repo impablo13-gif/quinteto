@@ -1,6 +1,6 @@
 /* Símbolo y logotipo de Quinteto: la pista vista desde arriba. Misma
  * geometría que los iconos de la PWA (tools/make-icons.mjs). */
-import { PALETTE } from "./tokens.js";
+import { PALETTE } from "../theme/theme.js";
 import { BRAND } from "./brand.js";
 
 export function LogoMark({ size = 28, tile = PALETTE.surface2 }) {

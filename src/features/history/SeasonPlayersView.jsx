@@ -6,12 +6,15 @@ import { storage } from "../../storage.js";
 import { ZONE_ACTIONS, collectZoneEvents } from "../../zonas.js";
 import { playerReport, seasonTable, selectMatches, seriesToCsv, tableToCsv } from "../../jugadores.js";
 import { buildPlayerReportHtml } from "../../fichaHtml.js";
+import { invitadosRepetidos, unirInvitado } from "../../domain/convocatoria.js";
 import { T, ghostBtn, alpha } from "../../theme/theme.js";
 import { periodFromValue, periodLabelOf } from "../../domain/match.js";
 import { PLAYER_COLS } from "../../ui/catalog.jsx";
 import { downloadTextFile, sanitizeFileName } from "../../lib/files.js";
 import { exportReportToPdf } from "../../reports/pdf.js";
-export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scopeLabel = "" }) {
+export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scopeLabel = "", todos = matches, onUpdateMatch }) {
+  const repetidos = useMemo(() => invitadosRepetidos(todos), [todos]);
+  const unir = (r) => { if (window.confirm(`¿Juntar los ${r.partidos} partidos de ${r.name} en una sola ficha? Hazlo solo si es la misma persona. Pasará a contar en las tablas de la temporada.`)) onUpdateMatch(unirInvitado(todos, r.ids)); };
   const [periodValue, setPeriodValue] = useState("all");
   const [selected, setSelected] = useState(null);
   const [compareMode, setCompareMode] = useState(false);
@@ -170,6 +173,13 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
         <div style={{ fontSize: 12, color: T.dim, marginBottom: 10 }}>{compareKeys.length < 2 ? `Toca ${compareKeys.length ? "otro jugador" : "dos o tres jugadores"} de la tabla para compararlos.` : compareKeys.length === 3 ? "Máximo tres jugadores. Quita uno para cambiarlo." : "Puedes añadir uno más."}</div>
       )}
       {compareMode && <PlayerComparator players={compareKeys.map((k) => table.find((p) => p.key === k)).filter(Boolean)} onRemove={toggleCompare} />}
+
+      {onUpdateMatch && repetidos.map((r) => (
+        <div key={r.name} style={{ fontSize: 12, color: T.dim, marginBottom: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {r.name} ha venido de invitado a {r.partidos} partidos.
+          <button onClick={() => unir(r)} style={{ ...ghostBtn, fontSize: 12, padding: "6px 10px" }}>Unir en una ficha</button>
+        </div>
+      ))}
 
       {dupNames && (
         <div style={{ background: alpha(T.warning, 0.12), border: `1px solid ${T.warning}`, borderRadius: 10, padding: "8px 12px", fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
