@@ -11,7 +11,7 @@ import { Overlay } from "../../ui/kit.jsx";
 // observaciones) más el rival "por si acaso" hay que corregirlo a toro
 // pasado. Se guardan en el propio partido para no volver a pedirlos si se
 // regenera el informe más adelante.
-export const reportFieldLabelStyle = { fontSize: 11, fontWeight: 600, color: T.dim, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4, display: "block" };
+export const reportFieldLabelStyle = { fontSize: 12, fontWeight: 600, color: T.dim, marginBottom: 4, display: "block" };
 // Definido fuera del componente a propósito: si se define dentro, React lo
 // trata como un tipo de componente nuevo en cada render (porque cambia la
 // propia referencia de la función) y desmonta y vuelve a montar cada campo
@@ -42,7 +42,7 @@ export function ReportMetaModal({ match, onGenerate, onClose }) {
     try { setRivalCrest(await fileToDataUrl(file)); } catch (e) {}
   };
 
-  const inputStyle = { width: "100%", background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", fontSize: 13, boxSizing: "border-box" };
+  const inputStyle = { width: "100%", background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", fontSize: 14, boxSizing: "border-box" };
 
   return (
     <Overlay onClose={onClose}>
@@ -51,7 +51,7 @@ export function ReportMetaModal({ match, onGenerate, onClose }) {
           <div className="display" style={{ fontSize: 17, fontWeight: 600 }}>Crear informe</div>
           <button onClick={onClose} style={iconBtnSm} aria-label="Cerrar"><X size={16} /></button>
         </div>
-        <div style={{ fontSize: 11, color: T.dim, margin: "6px 0 14px" }}>
+        <div style={{ fontSize: 12, color: T.dim, margin: "6px 0 14px" }}>
           Datos para la cabecera del informe — quedan guardados en este partido para la próxima vez.
         </div>
 
@@ -99,7 +99,7 @@ export function ReportMetaModal({ match, onGenerate, onClose }) {
         <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
           <button
             onClick={() => onGenerate(meta())}
-            style={{ ...bigBtn, justifyContent: "center", flex: "2 1 200px", background: T.accent, color: T.ink }}
+            style={{ ...bigBtn, justifyContent: "center", flex: "2 1 200px", background: T.action, color: T.ink }}
           >
             <ClipboardList size={15} /> Generar informe
           </button>

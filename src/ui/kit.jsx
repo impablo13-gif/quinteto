@@ -27,6 +27,13 @@ export function Overlay({ onClose, style, label, children, closeOnBackdrop = tru
     if (first && typeof first.focus === "function") first.focus({ preventScroll: true });
     else if (node) node.focus({ preventScroll: true });
     const onKey = (e) => {
+      // El tabulador no sale de la ventana abierta.
+      if (e.key === "Tab" && node && overlayStack[overlayStack.length - 1] === me) {
+        const all = [...node.querySelectorAll("button:not(:disabled), [href], input:not(:disabled), select, textarea, summary, [tabindex='0']")].filter((el) => el.getClientRects().length);
+        const edge = e.shiftKey ? all[0] : all[all.length - 1];
+        if (all.length && (document.activeElement === edge || !node.contains(document.activeElement))) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
+        return;
+      }
       if (e.key !== "Escape" || overlayStack[overlayStack.length - 1] !== me) return;
       if (typeof closeRef.current === "function") { e.stopPropagation(); closeRef.current(); }
     };
@@ -55,14 +62,14 @@ export function Overlay({ onClose, style, label, children, closeOnBackdrop = tru
 }
 
 /* ---------- Botones ---------- */
-const BTN_SIZES = { sm: { height: 36, padding: "0 12px", fontSize: 12 }, md: { height: 44, padding: "0 16px", fontSize: 14 }, lg: { height: 56, padding: "0 22px", fontSize: 16 } };
+const BTN_SIZES = { sm: { minHeight: 44, padding: "0 12px", fontSize: 14 }, md: { minHeight: 44, padding: "0 16px", fontSize: 15 }, lg: { minHeight: 56, padding: "0 22px", fontSize: 16 } };
 
 export function Button({ variant = "secondary", size = "md", icon: Icon, children, style, ...rest }) {
   const v = {
-    primary: { background: T.accent, color: T.ink, border: "1px solid transparent" },
-    secondary: { background: T.surface2, color: T.text, border: `1px solid ${T.line}` },
+    primary: { background: T.action, color: T.ink, border: `1px solid ${T.accent}` },
+    secondary: { background: T.surface2, color: T.text, border: `1px solid ${T.outline}` },
     ghost: { background: "transparent", color: T.text, border: `1px solid ${T.line}` },
-    danger: { background: T.negative, color: T.ink, border: "1px solid transparent" },
+    danger: { background: T.negative, color: T.onTone, border: "1px solid transparent" },
   }[variant];
   const s = BTN_SIZES[size];
   return (
@@ -119,7 +126,7 @@ export function SectionHeader({ title, subtitle, right }) {
     <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
       <div style={{ minWidth: 0 }}>
         <h1 className="display" style={{ margin: 0, fontSize: 28, fontWeight: 700, lineHeight: 1.05, letterSpacing: 0.2 }}>{title}</h1>
-        {subtitle && <div style={{ fontSize: 13, color: T.dim, marginTop: 4 }}>{subtitle}</div>}
+        {subtitle && <div style={{ fontSize: 14, color: T.dim, marginTop: 4 }}>{subtitle}</div>}
       </div>
       {right && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{right}</div>}
     </div>
@@ -128,7 +135,7 @@ export function SectionHeader({ title, subtitle, right }) {
 
 /* Etiqueta pequeña en mayúsculas para encabezar bloques. */
 export function Eyebrow({ children, style }) {
-  return <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.1, textTransform: "uppercase", color: T.dim, ...(style || {}) }}>{children}</div>;
+  return <div style={{ fontSize: 12, fontWeight: 600, color: T.dim, ...(style || {}) }}>{children}</div>;
 }
 
 /* Indicador: etiqueta, cifra grande y una línea de contexto. */
@@ -138,7 +145,7 @@ export function StatCard({ label, value, detail, detailColor, children }) {
       <Eyebrow>{label}</Eyebrow>
       {value !== null && value !== undefined && <div className="display" style={{ fontSize: 34, fontWeight: 700, lineHeight: 1 }}>{value}</div>}
       {children}
-      {detail && <div style={{ fontSize: 12, color: detailColor || T.dim }}>{detail}</div>}
+      {detail && <div style={{ fontSize: 13, color: detailColor || T.dim }}>{detail}</div>}
     </Card>
   );
 }
@@ -156,7 +163,7 @@ export function Segmented({ options, value, onChange, label }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.value)}
-            style={{ border: "none", borderRadius: 9, padding: "8px 14px", minHeight: 36, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", cursor: "pointer", background: active ? T.surface3 : "transparent", color: active ? T.text : T.dim, boxShadow: active ? `inset 0 -2px 0 ${T.accent}` : "none" }}
+            style={{ border: "none", borderRadius: 9, padding: "8px 14px", minHeight: 44, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", cursor: "pointer", background: active ? T.surface3 : "transparent", color: active ? T.text : T.dim, boxShadow: active ? `inset 0 -2px 0 ${T.accent}` : "none" }}
           >
             {o.label}
           </button>
@@ -171,7 +178,7 @@ export function EmptyState({ icon: Icon, title, children, action }) {
     <div style={{ padding: "28px 20px", textAlign: "center", border: `1px dashed ${T.line}`, borderRadius: 14, color: T.dim, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
       {Icon && <Icon size={28} aria-hidden="true" />}
       <div className="display" style={{ fontSize: 18, fontWeight: 600, color: T.text }}>{title}</div>
-      {children && <div style={{ fontSize: 13, lineHeight: 1.5, maxWidth: 420 }}>{children}</div>}
+      {children && <div style={{ fontSize: 14, lineHeight: 1.5, maxWidth: 420 }}>{children}</div>}
       {action}
     </div>
   );
@@ -189,8 +196,19 @@ export function Notice({ tone = "accent", icon: Icon, children, action, onClick 
       style={{ display: "flex", alignItems: "center", gap: 12, background: alpha(color, 0.08), border: `1px solid ${alpha(color, 0.55)}`, borderRadius: 12, padding: "10px 14px", cursor: onClick ? "pointer" : "default", flexWrap: "wrap" }}
     >
       {Icon && <Icon size={18} color={color} aria-hidden="true" style={{ flexShrink: 0 }} />}
-      <div style={{ flex: "1 1 200px", fontSize: 13, lineHeight: 1.45, minWidth: 0 }}>{children}</div>
+      <div style={{ flex: "1 1 200px", fontSize: 14, lineHeight: 1.45, minWidth: 0 }}>{children}</div>
       {action}
     </div>
+  );
+}
+
+/* Campo con su etiqueta visible (y accesible) encima y una ayuda opcional. */
+export function Field({ label, hint, children }) {
+  return (
+    <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 14, fontWeight: 600, color: T.text }}>
+      {label}
+      {children}
+      {hint && <span style={{ fontSize: 14, fontWeight: 400, color: T.dim }}>{hint}</span>}
+    </label>
   );
 }

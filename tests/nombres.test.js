@@ -26,13 +26,14 @@ test("ningún archivo usa un nombre sin definir", () => {
   assert.deepEqual(malos, []);
 });
 
-test("App solo pide al controlador lo que el controlador da", () => {
+test("la interfaz solo pide al controlador lo que el controlador da", () => {
   const app = readFileSync(join(raiz, "App.jsx"), "utf8");
   const ctl = readFileSync(join(raiz, "state", "useAppController.jsx"), "utf8");
   const nombres = (s) => new Set(s.replace(/\/\/.*$/gm, "").split(",").map((x) => x.trim().split(":")[0].trim()).filter((x) => /^[\w$]+$/.test(x)));
-  const pide = nombres(app.match(/const \{([^}]*)\} = ctrl;/)[1]);
+  const directo = ["MatchScreen", "MatchMenu"].map((f) => readFileSync(join(raiz, "live", `${f}.jsx`), "utf8"));
+  const pide = new Set([app, ...directo].flatMap((s) => [...nombres(s.match(/const \{([^}]*)\} = app;/)[1])]));
   const extras = readFileSync(join(raiz, "live", "ExtrasDirecto.jsx"), "utf8");
-  for (const [, n] of [...extras.matchAll(/\bc\.(\w+)/g), ...app.matchAll(/\bctrl\.(\w+)/g)]) pide.add(n);
+  for (const [, n] of [...extras.matchAll(/\bc\.(\w+)/g), ...[app, ...directo].flatMap((s) => [...s.matchAll(/\bapp\.(\w+)/g)])]) pide.add(n);
   const da = nombres(ctl.slice(ctl.lastIndexOf("  return {") + 10));
   assert.deepEqual([...pide].filter((n) => !da.has(n)), []);
 });

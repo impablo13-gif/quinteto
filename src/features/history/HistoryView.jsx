@@ -1,5 +1,5 @@
 /* Movido desde src/App.jsx sin cambios de logica (fase 3, DISENO-TRANSFORMACION.md §8.2). */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dumbbell, FileSpreadsheet } from "lucide-react";
 import { T, ghostBtn } from "../../theme/theme.js";
 import { fmtMin } from "../../domain/match.js";
@@ -25,7 +25,13 @@ import { ALL, NO_COMPETITION, filterMatches } from "../../domain/filters.js";
 export function HistoryView({ abrir, teams = [], onUpdateMatch, matches: allMatches, trainings, teamId, teamName, teamCrest, teamColors, rosterPlayers, subTab, onSubTabChange, onExport, onOpenBackup, onDeleteMatch, onRestoreMatch, onCreateReport, onEditGoal, onNewTraining }) {
   const [open, setOpen] = useState(abrir || null);
   // Temporada / competición / rival. Por defecto todo: se ve lo de siempre.
-  const [filters, setFilters] = useState({ season: ALL, competition: ALL, rival: ALL });
+  // Se conservan mientras dure la sesión, aunque se salga a otra sección.
+  const filtersKey = `quinteto:filtros:${teamId}`;
+  const [filters, setFilters] = useState(() => {
+    const all = { season: ALL, competition: ALL, rival: ALL };
+    try { return { ...all, ...JSON.parse(sessionStorage.getItem(filtersKey) || "{}") }; } catch (e) { return all; }
+  });
+  useEffect(() => { try { sessionStorage.setItem(filtersKey, JSON.stringify(filters)); } catch (e) { /* modo privado */ } }, [filters, filtersKey]);
   const total = allMatches.length + trainings.length;
   // Cada destino de la navegación muestra su parte del antiguo «Historial»:
   // Partidos, Jugadores, Análisis (resumen, fases de gol y zonas) y Entrenos.
@@ -72,14 +78,14 @@ export function HistoryView({ abrir, teams = [], onUpdateMatch, matches: allMatc
       {subTab === "partidos" && rivalOn && <HeadToHead matches={matches} rival={filters.rival} />}
 
       {section !== "entrenos" && filtered && !matches.length && (
-        <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12, marginBottom: 12 }}>Ningún partido con estos filtros.</div>
+        <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12, marginBottom: 12 }}>Ningún partido con estos filtros. <Button onClick={() => setFilters({ season: ALL, competition: ALL, rival: ALL })}>Quitar filtros</Button></div>
       )}
 
       {subTab === "partidos" && !filtered && <ObjetivosPartido matches={matches} teamId={teamId} />}
 
       {subTab === "partidos" && (
         !matches.length ? (
-          filtered ? null : <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados. Finaliza un partido para verlo aquí.</div>
+          filtered ? null : <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados. Finaliza un partido para verlo aquí.</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {matches.map((m) => (
@@ -100,7 +106,7 @@ export function HistoryView({ abrir, teams = [], onUpdateMatch, matches: allMatc
 
       {subTab === "entrenamientos" && (
         !trainings.length ? (
-          <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay entrenamientos guardados. Finaliza una sesión para verla aquí.</div>
+          <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay entrenamientos guardados. Finaliza una sesión para verla aquí.</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {trainings.map((t) => {
@@ -108,16 +114,16 @@ export function HistoryView({ abrir, teams = [], onUpdateMatch, matches: allMatc
               const activeCount = t.players.filter((p) => p.seconds > 0).length;
               return (
                 <div key={t.date} style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 14, overflow: "hidden" }}>
-                  <div onClick={() => setOpen(isOpen ? null : t.date)} style={{ padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", gap: 10 }}>
+                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : t.date)} style={{ width: "100%", background: "transparent", border: "none", color: "inherit", font: "inherit", textAlign: "left", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", gap: 10 }}>
                     <div>
-                      <div style={{ fontSize: 11, color: T.dim }}>{new Date(t.date).toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" })}</div>
+                      <div style={{ fontSize: 12, color: T.dim }}>{new Date(t.date).toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" })}</div>
                       <div className="display" style={{ fontSize: 16, fontWeight: 600 }}>Duración: {fmtMin(t.durationSeconds)}</div>
                     </div>
-                    <div style={{ fontSize: 11, color: T.dim }}>{activeCount} jugador{activeCount === 1 ? "" : "es"} con actividad</div>
-                  </div>
+                    <div style={{ fontSize: 12, color: T.dim }}>{activeCount} jugador{activeCount === 1 ? "" : "es"} con actividad</div>
+                  </button>
                   {isOpen && (
                     <div style={{ borderTop: `1px solid ${T.line}`, padding: 12, overflowX: "auto" }}>
-                      <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
+                      <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse" }}>
                         <thead>
                           <tr style={{ color: T.dim, textAlign: "left" }}>
                             <th style={{ padding: "4px 6px" }}>#</th><th style={{ padding: "4px 6px" }}>Jugador</th><th style={{ padding: "4px 6px" }}>Posición</th><th style={{ padding: "4px 6px" }}>Tiempo activo</th>

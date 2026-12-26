@@ -14,3 +14,11 @@ test("botonera: un toque usa margenes; manual dura lo que medie entre pulsacione
   const m = makeTag({ name: "a", mode: "manual" }, { ...clock, startedAt: 8000 });
   assert.deepEqual([m.pre, m.post, m.id.startsWith("tag-20000-")], [0, 12, true]);
 });
+
+test("botonera: el JSON del partido lleva los cortes, y solo si los hay", async () => {
+  const { buildMatchJsonPayload } = await import("../src/reports/matchReport.js");
+  const tag = { id: "tag-1", name: "Presión", half: 1, remaining: 900, pre: 8, post: 2 };
+  const base = { date: "2026-01-01T10:00:00.000Z", players: [] };
+  assert.deepEqual(buildMatchJsonPayload({ ...base, tagEvents: [tag] }, "A").partido.tagEvents, [tag]);
+  assert.equal("tagEvents" in buildMatchJsonPayload(base, "A").partido, false);
+});

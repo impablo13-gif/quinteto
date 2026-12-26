@@ -35,18 +35,23 @@ test("reloj: reparte el tiempo a los cinco, para, corrige y acaba solo la parte"
 test("cambios: minutos, portero-jugador y nunca dos porteros", async () => {
   await empezar();
   await marcha(true); await pasar(60);
-  await hacer((a) => a.setSubPickerFor(P("p6")));
-  await hacer((a) => a.doSubstitution("p2"));
+  await hacer((a) => a.handlePlayerTap(P("p2")));
+  await hacer((a) => a.handlePlayerTap(P("p6")));
   await pasar(40);
   assert.equal(seg("p2"), 60);
   assert.equal(seg("p6"), 40);
-  await hacer((a) => a.setSubPickerFor(P("p7")));
-  await hacer((a) => a.doSubstitution("p3")); // otro portero por un jugador de campo: no se deja
+  await hacer((a) => a.handlePlayerTap(P("p3")));
+  await hacer((a) => a.handlePlayerTap(P("p7"))); // otro portero por un jugador de campo: no se deja
   assert.ok(app().onCourt.includes("p3") && !app().onCourt.includes("p7"));
-  await hacer((a) => a.setSubPickerFor(P("p2")));
-  await hacer((a) => a.doSubstitution("p1"));
+  await hacer((a) => a.handlePlayerTap(P("p1")));
+  await hacer((a) => a.handlePlayerTap(P("p2")));
   assert.equal(app().keeperOnCourtId, "p2");
   assert.equal(app().onCourt.length, 5);
+  await hacer((a) => a.undoLast()); // vuelve el portero
+  await pasar(20);
+  await hacer((a) => a.undoLast()); // y el primer cambio: los minutos, a quien estaba
+  assert.equal(app().keeperOnCourtId, "p1");
+  assert.deepEqual([seg("p2"), seg("p6")], [120, 0]);
 });
 
 test("gol y deshacer: marcador, autor, asistencia y minuto; se quita entero", async () => {
@@ -92,7 +97,7 @@ test("expulsión: sale, no vuelve, se juega con cuatro dos minutos y deshacer la
   assert.equal(app().maxOnCourt, 4);
   await pasar(121);
   assert.equal(app().maxOnCourt, 5);
-  await hacer((a) => a.setSubPickerFor(P("p3"))); await hacer((a) => a.doSubstitution("p2"));
+  await hacer((a) => a.handlePlayerTap(P("p2"))); await hacer((a) => a.handlePlayerTap(P("p3")));
   assert.ok(!app().onCourt.includes("p3"));
   await hacer((a) => a.undoLast());
   assert.ok(!app().sentOffIds.has("p3"));
@@ -163,8 +168,8 @@ test("hora real: queda en cada acción y en cada arranque, y corregir el reloj n
   assert.equal(Math.round((antes - t0) / 1000), 115); // 70 s de reloj, 115 s de verdad
   await hacer((a) => a.adjustClock(30));
   assert.equal(app().goalEvents[0].at, antes);
-  await hacer((a) => a.setSubPickerFor(P("p6")));
-  await hacer((a) => a.doSubstitution("p2"));
+  await hacer((a) => a.handlePlayerTap(P("p2")));
+  await hacer((a) => a.handlePlayerTap(P("p6")));
   await marcha(false); await hacer((a) => a.saveDraftNow());
   await abrir(); await hacer((a) => a.resumeMatchDraft(app().pendingDrafts.match));
   await hacer((a) => a.finishMatch());

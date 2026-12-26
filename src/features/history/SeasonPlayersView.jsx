@@ -78,10 +78,10 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
   };
 
   if (!matches.length) {
-    return <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados para calcular las fichas de jugador.</div>;
+    return <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados para calcular las fichas de jugador.</div>;
   }
 
-  const labelStyle = { fontSize: 10, fontWeight: 700, color: T.dim, textTransform: "uppercase", letterSpacing: 0.4, display: "block", marginBottom: 4 };
+  const labelStyle = { fontSize: 12, fontWeight: 700, color: T.dim, display: "block", marginBottom: 4 };
   const selectStyle = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", width: "100%" };
   const periodSelect = (
     <label style={{ flex: "1 1 200px" }}><span style={labelStyle}>Periodo</span>
@@ -109,7 +109,7 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
         </div>
 
         {!report ? (
-          <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12 }}>
+          <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12 }}>
             Este jugador no fue convocado en el periodo elegido. Cambia el periodo o vuelve a la plantilla.
           </div>
         ) : (
@@ -118,7 +118,7 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
               <button onClick={exportPdf} disabled={exporting} style={{ ...ghostBtn, borderColor: T.accent, color: T.accent, fontWeight: 700, opacity: exporting ? 0.6 : 1 }}><Download size={14} /> {exporting ? "Generando…" : "Descargar PDF"}</button>
               <button onClick={() => downloadTextFile(seriesToCsv(report), `${sanitizeFileName(teamName) || "equipo"}_${sanitizeFileName(report.name) || "jugador"}_partidos_${stamp}.csv`, "text/csv;charset=utf-8")} style={ghostBtn}><FileSpreadsheet size={14} /> CSV partido a partido</button>
             </div>
-            {exportError && <div style={{ color: T.negative, fontSize: 12, marginBottom: 10 }}>{exportError}</div>}
+            {exportError && <div style={{ color: T.negative, fontSize: 13, marginBottom: 10 }}>{exportError}</div>}
 
             <div style={{ overflowX: "auto", borderRadius: 12 }}>
               <div style={{ minWidth: 0 }} dangerouslySetInnerHTML={{ __html: html }} />
@@ -156,7 +156,7 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
   return (
     <div className="fadein">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: T.text, textTransform: "uppercase" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, letterSpacing: 0.5, color: T.text }}>
           <Users size={14} /> Jugadores · {periodLabel}
         </div>
         <button onClick={() => downloadTextFile(tableToCsv(table), `${sanitizeFileName(teamName) || "equipo"}_jugadores_${stamp}.csv`, "text/csv;charset=utf-8")} disabled={!table.length} style={{ ...ghostBtn, borderColor: T.accent, color: T.accent, opacity: table.length ? 1 : 0.5 }}><FileSpreadsheet size={14} /> Exportar CSV</button>
@@ -170,7 +170,7 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
         )}
       </div>
       {compareMode && (
-        <div style={{ fontSize: 12, color: T.dim, marginBottom: 10 }}>{compareKeys.length < 2 ? `Toca ${compareKeys.length ? "otro jugador" : "dos o tres jugadores"} de la tabla para compararlos.` : compareKeys.length === 3 ? "Máximo tres jugadores. Quita uno para cambiarlo." : "Puedes añadir uno más."}</div>
+        <div style={{ fontSize: 13, color: T.dim, marginBottom: 10 }}>{compareKeys.length < 2 ? `Toca ${compareKeys.length ? "otro jugador" : "dos o tres jugadores"} de la tabla para compararlos.` : compareKeys.length === 3 ? "Máximo tres jugadores. Quita uno para cambiarlo." : "Puedes añadir uno más."}</div>
       )}
       {compareMode && <PlayerComparator players={compareKeys.map((k) => table.find((p) => p.key === k)).filter(Boolean)} onRemove={toggleCompare} />}
 
@@ -182,22 +182,24 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
       ))}
 
       {dupNames && (
-        <div style={{ background: alpha(T.warning, 0.12), border: `1px solid ${T.warning}`, borderRadius: 10, padding: "8px 12px", fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
+        <div style={{ background: alpha(T.warning, 0.12), border: `1px solid ${T.warning}`, borderRadius: 10, padding: "8px 12px", fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>
           Algún jugador sale dos veces: los partidos más antiguos no guardaron su identificador y no se pueden unir con seguridad a los nuevos. Las cifras de cada fila son correctas; solo están repartidas.
         </div>
       )}
 
       {!table.length ? (
-        <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Nadie fue convocado en este periodo.</div>
+        <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Nadie fue convocado en este periodo.</div>
       ) : (
         <div style={{ overflowX: "auto", background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12 }}>
-          <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse", minWidth: 560 }}>
+          <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse", minWidth: 560 }}>
             <thead>
               <tr style={{ color: T.dim }}>
-                <th onClick={() => setSort({ key: "number", dir: 1 })} style={{ ...thS, textAlign: "left", position: "sticky", left: 0, background: T.surface, zIndex: 1 }}>Jugador</th>
+                <th aria-sort={sort.key === "number" ? (sort.dir === 1 ? "ascending" : "descending") : undefined} style={{ ...thS, textAlign: "left", position: "sticky", left: 0, background: T.surface, zIndex: 1 }}><button type="button" className="th-sort" onClick={() => setSort({ key: "number", dir: sort.key === "number" ? -sort.dir : 1 })}>Jugador{sort.key === "number" ? (sort.dir === 1 ? " ↑" : " ↓") : ""}</button></th>
                 {PLAYER_COLS.map((c) => (
-                  <th key={c.key} title={c.title} onClick={() => setSort(sort.key === c.key ? { key: c.key, dir: -sort.dir } : { key: c.key, dir: 1 })} style={{ ...thS, color: sort.key === c.key ? T.accent : T.dim }}>
+                  <th key={c.key} aria-sort={sort.key === c.key ? (sort.dir === 1 ? "descending" : "ascending") : undefined} style={{ ...thS, color: sort.key === c.key ? T.accent : T.dim }}>
+                    <button type="button" className="th-sort" title={c.title} aria-label={`Ordenar por ${c.title || c.label}`} onClick={() => setSort(sort.key === c.key ? { key: c.key, dir: -sort.dir } : { key: c.key, dir: 1 })}>
                     {c.label}{sort.key === c.key ? (sort.dir === 1 ? " ↓" : " ↑") : ""}
+                    </button>
                   </th>
                 ))}
               </tr>
@@ -207,7 +209,7 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
                 <tr key={p.key} onClick={() => (compareMode ? toggleCompare(p.key) : setSelected(p.key))} aria-selected={compareMode ? compareKeys.includes(p.key) : undefined} style={{ borderTop: `1px solid ${T.line}`, cursor: "pointer", background: compareMode && compareKeys.includes(p.key) ? alpha(T.accent, 0.08) : "transparent" }}>
                   <td style={{ ...tdS, textAlign: "left", position: "sticky", left: 0, background: T.surface, zIndex: 1 }}>
                     {compareMode && <input type="checkbox" readOnly checked={compareKeys.includes(p.key)} aria-label={`Comparar a ${p.name}`} style={{ marginRight: 6, accentColor: T.accent, verticalAlign: "middle" }} />}
-                    <span style={{ color: T.accent, fontWeight: 700 }}>{p.number}</span> {p.name}{p.isGK ? <span style={{ color: T.gk, fontSize: 10, fontWeight: 700 }}> POR</span> : ""}
+                    <span style={{ color: T.accent, fontWeight: 700 }}>{p.number}</span> {p.name}{p.isGK ? <span style={{ color: T.gk, fontSize: 12, fontWeight: 700 }}> POR</span> : ""}
                   </td>
                   {PLAYER_COLS.map((c) => {
                     const v = c.get(p);
@@ -221,7 +223,7 @@ export function SeasonPlayersView({ matches, teamId, teamName, teamColors, scope
           </table>
         </div>
       )}
-      <div style={{ fontSize: 11, color: T.dim, lineHeight: 1.5, marginTop: 10 }}>
+      <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.5, marginTop: 10 }}>
         Toca un jugador para ver su ficha y descargar el PDF. Toca una cabecera para ordenar. Solo salen los convocados en el periodo.
         El <strong style={{ color: T.text }}>+/-</strong> es contexto (depende de con quién comparte pista), no mérito individual, y solo cuenta partidos con minutos.
       </div>

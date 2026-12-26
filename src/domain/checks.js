@@ -16,7 +16,7 @@ const halfName = (h) => (h <= 2 ? `la ${h}ª parte` : `la prórroga ${h - 2}`);
 
 export function matchChecks({ goalEvents = [], teamGoals = 0, rivalScore = 0, players = [], convocados = null, stats = {}, statsByHalf = {}, teamFouls = {} } = {}) {
   const out = [];
-  const add = (level, text) => out.push({ level, text });
+  const add = (level, text, goalId) => out.push(goalId ? { level, text, goalId } : { level, text });
 
   // Marcador frente a goles anotados uno a uno.
   const forEvents = goalEvents.filter((g) => g.type === "for").length;
@@ -26,14 +26,14 @@ export function matchChecks({ goalEvents = [], teamGoals = 0, rivalScore = 0, pl
 
   // Goles sin fase.
   const noPhase = goalEvents.filter((g) => !g.phase).length;
-  if (noPhase) add("warn", `${noPhase} gol${noPhase === 1 ? "" : "es"} sin fase de gol.`);
+  if (noPhase) add("warn", `${noPhase} gol${noPhase === 1 ? "" : "es"} sin fase de gol.`, goalEvents.find((g) => !g.phase).id);
 
   // Autor o asistente que no estaba en pista en ese momento (p. ej. tras corregir un gol).
   goalEvents.forEach((g) => {
     if (g.type !== "for" || !Array.isArray(g.onCourt) || !g.onCourt.length) return;
     const ids = new Set(g.onCourt.map((p) => p.id));
-    if (g.authorId && !g.ownGoal && !ids.has(g.authorId)) add("warn", `El gol de ${g.authorName || nameOf(players, g.authorId)} está anotado a alguien que no estaba en pista en ese momento.`);
-    if (g.assistId && !ids.has(g.assistId)) add("warn", `La asistencia de ${g.assistName || nameOf(players, g.assistId)} es de alguien que no estaba en pista en ese momento.`);
+    if (g.authorId && !g.ownGoal && !ids.has(g.authorId)) add("warn", `El gol de ${g.authorName || nameOf(players, g.authorId)} está anotado a alguien que no estaba en pista en ese momento.`, g.id);
+    if (g.assistId && !ids.has(g.assistId)) add("warn", `La asistencia de ${g.assistName || nameOf(players, g.assistId)} es de alguien que no estaba en pista en ese momento.`, g.id);
   });
 
   // Convocados sin minutos.

@@ -42,7 +42,7 @@ export class RescateError extends Component {
         <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 12 }}>
           <h1 className="display" style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Algo ha fallado</h1>
           <div style={{ fontSize: 14, lineHeight: 1.5 }}>{estado}{this.props.relojVivo && " El reloj sigue contando."}</div>
-          <button type="button" onClick={this.continuar} style={{ ...bigBtn, ...btn, background: T.accent, color: T.ink, border: "none" }}>{this.props.textoContinuar || "Continuar"}</button>
+          <button type="button" onClick={this.continuar} style={{ ...bigBtn, ...btn, background: T.action, color: T.ink, border: "none" }}>{this.props.textoContinuar || "Continuar"}</button>
           <button type="button" onClick={this.descargar} style={btn}>Descargar una copia</button>
           <button type="button" onClick={() => window.location.reload()} style={btn}>Recargar</button>
           {aviso && <div role="status" style={{ fontSize: 13 }}>{aviso}</div>}

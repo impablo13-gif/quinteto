@@ -57,7 +57,7 @@ export function ExtrasDirecto({ c }) {
   return (
     <>
       {c.tmHasta && (
-        <div style={{ display: "flex", alignItems: "center", gap: 12, border: `1.5px solid ${T.line}`, borderRadius: 12, padding: "8px 12px", marginBottom: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, border: `1.5px solid ${T.line}`, borderRadius: 12, padding: "8px 12px" }}>
           <CuentaAtras hasta={c.tmHasta} /><Button size="sm" variant="primary" onClick={() => setVentana("pizarra")}>Pizarra</Button><Button size="sm" variant="ghost" onClick={() => c.setTmHasta(null)}>Ocultar</Button>
         </div>
       )}
@@ -67,13 +67,13 @@ export function ExtrasDirecto({ c }) {
       )}
       <ProximoCambio sig={sig} players={c.players} onHacer={() => c.ponerQuinteto(sig.final, "Cambio del plan hecho", sig.clave)} onSaltar={() => c.ponExtra({ planHechos: [...(c.extra.planHechos || []), sig.clave] })} />
       {pendientes.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, border: `1.5px solid ${T.warning}`, borderRadius: 12, padding: "8px 12px", marginBottom: 14, fontSize: 13 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, border: `1.5px solid ${T.warning}`, borderRadius: 12, padding: "8px 12px", fontSize: 13 }}>
           <strong>Por completar</strong>
           {pendientes.map((g) => <Button key={g.id} size="sm" onClick={() => c.setEditingGoal(g)}>{g.type === "for" ? `Gol de ${g.authorName || "—"}` : "Gol rival"} · {fmtClock(g.remaining)}</Button>)}
         </div>
       )}
       {c.activeRivalShortHanded.map((r) => { const ev = c.rivalExpulsionEvents.find((e) => e.id === r.id); return ev ? <DorsalRival key={r.id} valor={ev.dorsalRival || null} usados={[]} onChange={(d) => c.setRivalExpulsionEvents((l) => l.map((e) => (e.id === r.id ? { ...e, dorsalRival: d || undefined } : e)))} /> : null; })}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
+      <div className="ms-tools">
         <Button size="sm" variant="ghost" icon={MoreHorizontal} onClick={() => setVentana("mas")}>Más</Button>
         {hayPlanNexo(c.extra.nexo) && <Button size="sm" variant="ghost" aria-expanded={verPlan} onClick={() => setVerPlan(!verPlan)}>Plan</Button>}
         {(config.grupos || []).length > 0 && <Button size="sm" variant="ghost" onClick={() => setVentana("grupos")}>Grupos</Button>}

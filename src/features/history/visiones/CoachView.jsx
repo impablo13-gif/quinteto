@@ -80,9 +80,9 @@ export function CoachView({ matches, teamId }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, maxWidth: 520 }}>
           {[...zones].sort((a, b) => b.row - a.row || a.col - b.col).map((z) => (
             <div key={z.zone} style={{ border: `1px solid ${T.line}`, borderRadius: 10, padding: "8px 6px", textAlign: "center", background: z.pct ? `color-mix(in srgb, ${T.accent} ${Math.round(z.pct * 60)}%, ${T.surface2})` : T.surface2 }}>
-              <div style={{ fontSize: 10, color: T.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{z.label}</div>
-              <div className="display" style={{ fontSize: 20, fontWeight: 700, color: z.pct ? T.ink : T.text }}>{z.finishes ? `${z.goals}/${z.finishes}` : "—"}</div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: z.pct ? T.ink : T.dim }}>{z.pct === null ? "" : `${Math.round(z.pct * 100)}%`}</div>
+              <div style={{ fontSize: 12, color: T.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{z.label}</div>
+              <div className="display" style={{ fontSize: 20, fontWeight: 700, color: z.pct ? T.onTone : T.text }}>{z.finishes ? `${z.goals}/${z.finishes}` : "—"}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: z.pct ? T.onTone : T.dim }}>{z.pct === null ? "" : `${Math.round(z.pct * 100)}%`}</div>
             </div>
           ))}
         </div>

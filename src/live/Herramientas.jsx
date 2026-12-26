@@ -44,7 +44,7 @@ export function AccionesJugador({ player, onPick, onSacar, onClose }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         {A.map(([k, label]) => <Button key={k} onClick={() => onPick(k, label)} style={{ minHeight: 52, justifyContent: "center" }}>{label}</Button>)}
       </div>
-      <Button variant="ghost" onClick={onSacar} style={{ width: "100%", marginTop: 10, minHeight: 48, justifyContent: "center" }}>Sacar de la pista</Button>
+      <Button variant="ghost" onClick={onSacar} style={{ width: "100%", marginTop: 10, minHeight: 48, justifyContent: "center" }}>Cambiar o sacar</Button>
     </Ventana>
   );
 }
@@ -56,7 +56,7 @@ export function DorsalRival({ valor, usados, onChange }) {
   return (
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", margin: "4px 0 12px" }}>
       <span style={small}>Dorsal rival (opcional)</span>
-      {lista.map((d) => <button key={d} type="button" aria-pressed={valor === d} onClick={() => onChange(valor === d ? null : d)} style={{ minWidth: 40, minHeight: 36, borderRadius: 9, border: `1.5px solid ${valor === d ? T.accent : T.line}`, background: valor === d ? T.accent : T.surface2, color: valor === d ? T.ink : T.text, fontWeight: 700, cursor: "pointer" }}>{d}</button>)}
+      {lista.map((d) => <button key={d} type="button" aria-pressed={valor === d} onClick={() => onChange(valor === d ? null : d)} style={{ minWidth: 40, minHeight: 36, borderRadius: 9, border: `1.5px solid ${valor === d ? T.accent : T.line}`, background: valor === d ? T.action : T.surface2, color: valor === d ? T.ink : T.text, fontWeight: 700, cursor: "pointer" }}>{d}</button>)}
       <input value={otro} onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 2); setOtro(v); onChange(v || null); }} inputMode="numeric" placeholder="Nº" aria-label="Otro dorsal rival" style={{ ...campo, width: 56, minHeight: 36, padding: "4px 8px" }} />
     </div>
   );
@@ -137,7 +137,7 @@ export function PlanCambios({ plan, players, halfMinutes, onGuardar, onClose }) 
             <tr key={j.id} style={{ borderTop: `1px solid ${T.line}` }}>
               <td style={{ padding: 4, whiteSpace: "nowrap" }}>{j.number} · {j.name}{j.isGK ? " (P)" : ""}</td>
               {tramos.map((t, i) => { const on = t.includes(j.id); return (
-                <td key={i} style={{ padding: 2, textAlign: "center" }}><button type="button" aria-pressed={on} aria-label={`${j.name}, minuto ${i * p.cada}`} onClick={() => (on ? poner(i, t.filter((x) => x !== j.id)) : t.length < 5 && poner(i, [...t, j.id]))} style={{ width: 40, height: 36, borderRadius: 8, border: `1px solid ${on ? T.accent : T.line}`, background: on ? T.accent : "transparent", color: T.ink, cursor: "pointer" }}>{on && <Check size={14} />}</button></td>
+                <td key={i} style={{ padding: 2, textAlign: "center" }}><button type="button" aria-pressed={on} aria-label={`${j.name}, minuto ${i * p.cada}`} onClick={() => (on ? poner(i, t.filter((x) => x !== j.id)) : t.length < 5 && poner(i, [...t, j.id]))} style={{ width: 40, height: 36, borderRadius: 8, border: `1px solid ${on ? T.accent : T.line}`, background: on ? T.action : "transparent", color: T.ink, cursor: "pointer" }}>{on && <Check size={14} />}</button></td>
               ); })}
               <td style={{ padding: 4, textAlign: "center" }}>{fmtMin(prev[j.id] || 0)}</td>
             </tr>
@@ -158,7 +158,7 @@ export function ProximoCambio({ sig, players, onHacer, onSaltar }) {
   const nombre = (id) => (players.find((p) => p.id === id) || { name: "?" }).name;
   const toca = sig.en <= 0;
   return (
-    <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, border: `1.5px solid ${toca ? T.accent : T.line}`, borderRadius: 12, padding: "8px 12px", marginBottom: 14, fontSize: 13 }}>
+    <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, border: `1.5px solid ${toca ? T.accent : T.line}`, borderRadius: 12, padding: "8px 12px", fontSize: 13 }}>
       <strong className="display" style={{ fontSize: 16 }}>{toca ? "Toca cambio" : `Cambio en ${fmtClock(sig.en)}`}</strong>
       <span style={{ flex: 1, minWidth: 160 }}><span style={{ color: T.positive }}>{sig.entran.map(nombre).join(", ") || "—"}</span> <ArrowRight size={12} aria-label="por" /> {sig.salen.map(nombre).join(", ") || "—"}
         {sig.afectados.length > 0 && <span style={{ color: T.warning, display: "block" }}>No puede jugar: {sig.afectados.map(nombre).join(", ")}</span>}</span>
@@ -217,7 +217,7 @@ export function PanelFinal({ favor, contra, remaining, faltas, faltasRival, tiem
   const s = situacion(favor, contra), x = (finales || {})[s];
   const dato = (label, v) => <div><div style={{ fontSize: 11, color: T.dim }}>{label}</div><div className="display" style={{ fontSize: 24, fontWeight: 700 }}>{v}</div></div>;
   return (
-    <div style={{ border: `1.5px solid ${T.warning}`, borderRadius: 14, padding: 12, marginBottom: 14 }}>
+    <div style={{ border: `1.5px solid ${T.warning}`, borderRadius: 14, padding: 12 }}>
       <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>{dato("Marcador", `${favor}-${contra}`)}{dato("Quedan", fmtClock(remaining))}{dato("Faltas", `${faltas}-${faltasRival}`)}{dato("T.M. nuestros / rival", tiempos)}</div>
       <div style={{ marginTop: 8, fontSize: 16 }}><strong>{SITUACIONES.find(([k]) => k === s)[1]}:</strong> {x && (x.texto || x.ids.length) ? x.texto : <span style={small}>sin consigna preparada (Más → Final del partido)</span>}</div>
       {x && x.ids.length > 0 && <div style={{ fontSize: 14, marginTop: 4 }}>{x.ids.map((id) => players.find((p) => p.id === id)).filter(Boolean).map((p) => `${p.number} ${p.name}`).join(" · ")}</div>}

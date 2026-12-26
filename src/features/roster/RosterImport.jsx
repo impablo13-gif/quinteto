@@ -38,13 +38,13 @@ export function RosterImport({ roster, onApply, replaceLocked }) {
               <button type="button" onClick={close} style={iconBtnSm} aria-label="Cerrar"><X size={16} /></button>
             </div>
             {state.error ? (
-              <div role="alert" style={{ fontSize: 13, color: T.negative, marginBottom: 12 }}>{state.error}</div>
+              <div role="alert" style={{ fontSize: 14, color: T.negative, marginBottom: 12 }}>{state.error}</div>
             ) : (
               <>
-                <div style={{ fontSize: 12, color: T.dim, marginBottom: 10 }}>{state.fileName}</div>
+                <div style={{ fontSize: 13, color: T.dim, marginBottom: 10 }}>{state.fileName}</div>
                 {state.groups.length > 1 && (
                   <label style={{ display: "block", marginBottom: 12 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: T.dim, textTransform: "uppercase", letterSpacing: 0.4 }}>El archivo trae varias plantillas</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: T.dim, }}>El archivo trae varias plantillas</span>
                     <select value={state.group} onChange={(e) => setState({ ...state, group: Number(e.target.value) })} style={{ display: "block", width: "100%", marginTop: 4, background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", minHeight: 40 }}>
                       {state.groups.map((gr, i) => <option key={i} value={i}>{gr.label} ({gr.players.length})</option>)}
                     </select>
@@ -52,10 +52,10 @@ export function RosterImport({ roster, onApply, replaceLocked }) {
                 )}
                 <div style={{ border: `1px solid ${T.line}`, borderRadius: 10, maxHeight: 200, overflowY: "auto", marginBottom: 12 }}>
                   {g.players.map((p, i) => (
-                    <div key={i} style={{ display: "flex", gap: 10, padding: "6px 10px", borderTop: i ? `1px solid ${T.line}` : "none", fontSize: 13 }}>
+                    <div key={i} style={{ display: "flex", gap: 10, padding: "6px 10px", borderTop: i ? `1px solid ${T.line}` : "none", fontSize: 14 }}>
                       <span style={{ width: 28, color: T.accent, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{p.number ?? "—"}</span>
                       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
-                      <span style={{ color: T.dim, fontSize: 12 }}>{p.position ? POS_LABEL[p.position] : "sin posición"}{p.photo ? " · foto" : ""}</span>
+                      <span style={{ color: T.dim, fontSize: 13 }}>{p.position ? POS_LABEL[p.position] : "sin posición"}{p.photo ? " · foto" : ""}</span>
                     </div>
                   ))}
                 </div>
@@ -66,7 +66,7 @@ export function RosterImport({ roster, onApply, replaceLocked }) {
                   ].map(([value, label, hint]) => (
                     <label key={value} style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: value === "replace" && replaceLocked ? "not-allowed" : "pointer", opacity: value === "replace" && replaceLocked ? 0.5 : 1 }}>
                       <input type="radio" name="roster-mode" value={value} checked={state.mode === value} disabled={value === "replace" && replaceLocked} onChange={() => setState({ ...state, mode: value })} style={{ marginTop: 3, accentColor: T.accent }} />
-                      <span><span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span><span style={{ display: "block", fontSize: 11.5, color: T.dim, lineHeight: 1.45 }}>{hint}</span></span>
+                      <span><span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span><span style={{ display: "block", fontSize: 11.5, color: T.dim, lineHeight: 1.45 }}>{hint}</span></span>
                     </label>
                   ))}
                 </div>

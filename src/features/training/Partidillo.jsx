@@ -50,7 +50,7 @@ export function Partidillo({ teamId, players, showToast, onGuardado }) {
           })}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button disabled={!listo} onClick={() => setP(nuevoPartidillo(grupos.slice(0, usados)))} style={{ ...bigBtn, background: listo ? T.accent : T.surface3, color: listo ? T.ink : T.dim }}>Empezar</button>
+          <button disabled={!listo} onClick={() => setP(nuevoPartidillo(grupos.slice(0, usados)))} style={{ ...bigBtn, background: listo ? T.action : T.surface3, color: listo ? T.ink : T.dim }}>Empezar</button>
           <button onClick={() => setAbierto(false)} style={toque}>Cerrar</button>
         </div>
       </Card>
@@ -75,7 +75,7 @@ export function Partidillo({ teamId, players, showToast, onGuardado }) {
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <Eyebrow>Partidillo</Eyebrow>
         <span className="display" style={{ fontSize: 28, fontWeight: 700 }}>{fmtClock(p.segundos)}</span>
-        <button onClick={() => setCorre((v) => !v)} style={{ ...bigBtn, background: corre ? T.negative : T.accent, color: T.ink }}>{corre ? "Pausar" : "Iniciar"}</button>
+        <button onClick={() => setCorre((v) => !v)} style={{ ...bigBtn, background: corre ? T.negative : T.action, color: corre ? T.onTone : T.ink }}>{corre ? "Pausar" : "Iniciar"}</button>
         {p.goles.length > 0 && <button onClick={() => setP({ ...p, goles: p.goles.slice(0, -1) })} style={toque}>Quitar último gol</button>}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
@@ -100,7 +100,7 @@ export function Partidillo({ teamId, players, showToast, onGuardado }) {
       </div>
       <div style={{ fontSize: 12, color: T.dim }}>Toca a un jugador para apuntarle un gol.</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button onClick={() => cerrar(true)} style={{ ...bigBtn, background: T.accent, color: T.ink }}>Terminar y guardar</button>
+        <button onClick={() => cerrar(true)} style={{ ...bigBtn, background: T.action, color: T.ink }}>Terminar y guardar</button>
         <button onClick={() => cerrar(false)} style={toque}>Descartar</button>
       </div>
     </Card>

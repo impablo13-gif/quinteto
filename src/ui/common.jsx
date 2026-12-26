@@ -32,12 +32,12 @@ export function EditableAvatar({ player, size = 48, onNewFile, onReframe, onRemo
       onDrop={handleDrop}
     >
       <Avatar player={player} size={size} onClick={player.photo ? onReframe : () => inputRef.current && inputRef.current.click()} />
-      <button onClick={() => inputRef.current && inputRef.current.click()} style={{ position: "absolute", bottom: -2, right: -2, width: 20, height: 20, borderRadius: "50%", background: T.accent, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${T.surface}`, cursor: "pointer" }} title="Elegir otra foto">
+      <button onClick={() => inputRef.current && inputRef.current.click()} style={{ position: "absolute", bottom: -2, right: -2, width: 20, height: 20, borderRadius: "50%", background: T.action, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${T.surface}`, cursor: "pointer" }} title="Elegir otra foto">
         <Camera size={10} color={T.ink} />
       </button>
       {player.photo && (
         <button onClick={onRemove} style={{ position: "absolute", top: -4, left: -4, width: 18, height: 18, borderRadius: "50%", background: T.negative, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${T.surface}`, cursor: "pointer" }} title="Quitar foto">
-          <X size={10} color={T.ink} />
+          <X size={10} color={T.onTone} />
         </button>
       )}
       <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { onNewFile(e.target.files && e.target.files[0]); e.target.value = ""; }} />
@@ -65,12 +65,12 @@ export function CrestAvatar({ crest, size = 44, onPick, onReframe, onRemove, sha
       <div onClick={crest ? onReframe : () => inputRef.current && inputRef.current.click()} style={{ width: size, height: size, borderRadius: radius, overflow: "hidden", background: T.surface3, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${T.line}`, cursor: "pointer" }} title={crest ? "Encuadrar escudo" : "Añadir escudo"}>
         {crest ? <img src={crest} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Shield size={size * 0.5} color={T.accent} />}
       </div>
-      <button onClick={() => inputRef.current && inputRef.current.click()} style={{ position: "absolute", bottom: -4, right: -4, width: 16, height: 16, borderRadius: "50%", background: T.accent, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${T.surface}`, cursor: "pointer" }} title="Elegir escudo">
+      <button onClick={() => inputRef.current && inputRef.current.click()} style={{ position: "absolute", bottom: -4, right: -4, width: 16, height: 16, borderRadius: "50%", background: T.action, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${T.surface}`, cursor: "pointer" }} title="Elegir escudo">
         <Camera size={8} color={T.ink} />
       </button>
       {crest && (
         <button onClick={onRemove} style={{ position: "absolute", top: -4, left: -4, width: 14, height: 14, borderRadius: "50%", background: T.negative, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${T.surface}`, cursor: "pointer" }} title="Quitar escudo">
-          <X size={8} color={T.ink} />
+          <X size={8} color={T.onTone} />
         </button>
       )}
       <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { onPick(e.target.files && e.target.files[0]); e.target.value = ""; }} />
@@ -170,7 +170,7 @@ export function PhotoCropEditor({ src, onCancel, onSave }) {
     <Overlay onClose={onCancel}>
       <div style={{ ...modalCard, maxWidth: 340, textAlign: "center" }} onClick={(e) => e.stopPropagation()} className="fadein">
         <div className="display" style={{ fontSize: 17, fontWeight: 600, marginBottom: 4 }}>Encuadrar foto</div>
-        <div style={{ fontSize: 12, color: T.dim, marginBottom: 14 }}>Arrastra con el dedo para moverla</div>
+        <div style={{ fontSize: 13, color: T.dim, marginBottom: 14 }}>Arrastra con el dedo para moverla</div>
 
         <div ref={attachContainer} style={{ width: containerSize, height: containerSize, borderRadius: "50%", overflow: "hidden", margin: "0 auto", position: "relative", background: T.surface3, border: `2px solid ${T.accent}`, touchAction: "none", cursor: "grab", userSelect: "none" }}>
           <img src={src} alt="" draggable={false} style={{ position: "absolute", left: offset.x, top: offset.y, width: dispW, height: dispH, userSelect: "none", pointerEvents: "none" }} />
@@ -183,7 +183,7 @@ export function PhotoCropEditor({ src, onCancel, onSave }) {
 
         <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
           <button onClick={onCancel} style={{ ...ghostBtn, flex: 1, justifyContent: "center" }}>Cancelar</button>
-          <button onClick={save} style={{ ...bigBtn, flex: 1, justifyContent: "center", background: T.accent, color: T.ink }}><Check size={15} /> Guardar encuadre</button>
+          <button onClick={save} style={{ ...bigBtn, flex: 1, justifyContent: "center", background: T.action, color: T.ink }}><Check size={15} /> Guardar encuadre</button>
         </div>
       </div>
     </Overlay>
@@ -225,7 +225,7 @@ export function useIsNarrow(maxWidth = 600) {
 export function SectionHeading({ title, right, accent }) {
   return (
     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 6, paddingBottom: 4, borderBottom: `1px solid ${accent || T.line}` }}>
-      <span className="display" style={{ fontSize: 15, fontWeight: 600, color: accent || T.text, textTransform: "uppercase", letterSpacing: 0.5 }}>{title}</span>
+      <span className="display" style={{ fontSize: 15, fontWeight: 600, color: accent || T.text, }}>{title}</span>
       {right && <span className="display" style={{ fontSize: 15, fontWeight: 700, color: accent || T.dim }}>{right}</span>}
     </div>
   );
@@ -245,24 +245,24 @@ export function StatPill({ label, value, color }) {
   return (
     <div style={{ textAlign: "center" }}>
       <div className="display" style={{ fontSize: 22, fontWeight: 700, color }}>{value}</div>
-      <div style={{ fontSize: 9, color: T.dim, letterSpacing: 0.5, textTransform: "uppercase" }}>{label}</div>
+      <div style={{ fontSize: 12, color: T.dim }}>{label}</div>
     </div>
   );
 }
 
 export function TabBtn({ active, onClick, icon: Icon, label }) {
   return (
-    <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", background: active ? T.surface : "transparent", border: "none", borderBottom: active ? `2px solid ${T.accent}` : "2px solid transparent", color: active ? T.text : T.dim, fontSize: 13, fontWeight: 500, cursor: "pointer", borderRadius: "8px 8px 0 0" }}>
+    <button onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", background: active ? T.surface : "transparent", border: "none", borderBottom: active ? `2px solid ${T.accent}` : "2px solid transparent", color: active ? T.text : T.dim, fontSize: 14, fontWeight: 500, cursor: "pointer", borderRadius: "8px 8px 0 0" }}>
       <Icon size={15} /> {label}
     </button>
   );
 }
 
-export function MiniBadge({ children, color }) { return <span style={{ fontSize: 11, color, fontWeight: 600 }}>{children}</span>; }
+export function MiniBadge({ children, color }) { return <span style={{ fontSize: 12, color, fontWeight: 600 }}>{children}</span>; }
 
 export function SubTabBtn({ active, onClick, label }) {
   return (
-    <button onClick={onClick} style={{ padding: "6px 14px", borderRadius: 999, border: `1px solid ${active ? T.accent : T.line}`, background: active ? alpha(T.accent, 0.075) : "transparent", color: active ? T.accent : T.dim, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+    <button onClick={onClick} style={{ padding: "6px 14px", borderRadius: 999, border: `1px solid ${active ? T.accent : T.line}`, background: active ? alpha(T.accent, 0.075) : "transparent", color: active ? T.accent : T.dim, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
       {label}
     </button>
   );

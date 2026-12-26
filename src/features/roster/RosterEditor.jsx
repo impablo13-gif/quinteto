@@ -8,12 +8,12 @@ export function RosterEditor({ players, onAdd, onRemove, onSave, onNewFile, onRe
   return (
     <div className="fadein">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: T.text, textTransform: "uppercase" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, letterSpacing: 0.5, color: T.text }}>
           <Shirt size={14} /> Plantilla · {players.length}
         </div>
         <button onClick={onAdd} style={{ ...ghostBtn, borderColor: T.accent, color: T.accent }}><Plus size={14} /> Añadir jugador</button>
       </div>
-      <div style={{ fontSize: 12, color: T.dim, marginBottom: 12 }}>Toca la foto para moverla y encuadrarla, la cámara para elegir otra, o la X para quitarla. Quien siga como «Nuevo jugador» no sale en el partido ni en los informes.</div>
+      <div style={{ fontSize: 13, color: T.dim, marginBottom: 12 }}>Toca la foto para moverla y encuadrarla, la cámara para elegir otra, o la X para quitarla. Quien siga como «Nuevo jugador» no sale en el partido ni en los informes.</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {players.map((p) => (
           <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 10, flexWrap: "wrap" }}>

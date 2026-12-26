@@ -5,13 +5,13 @@ import { REPORT } from "../../../brand/tokens.js";
 
 export const box = { background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 };
 export const selectStyle = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", minHeight: 40, maxWidth: "100%" };
-export const labelStyle = { fontSize: 10, fontWeight: 700, color: T.dim, textTransform: "uppercase", letterSpacing: 0.4, display: "block", marginBottom: 4 };
+export const labelStyle = { fontSize: 12, fontWeight: 700, color: T.dim, display: "block", marginBottom: 4 };
 
 export function Section({ title, hint, right, children }) {
   return (
     <section style={box} aria-label={title}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap", marginBottom: hint ? 4 : 10 }}>
-        <div style={{ fontSize: 13, fontWeight: 700 }}>{title}</div>
+        <div style={{ fontSize: 14, fontWeight: 700 }}>{title}</div>
         {right}
       </div>
       {hint && <div style={{ fontSize: 11.5, color: T.dim, lineHeight: 1.45, marginBottom: 10 }}>{hint}</div>}

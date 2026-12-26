@@ -17,8 +17,8 @@ export const STAT_DEFS = [
   { key: "turnovers", label: "Pérdida", icon: Footprints, color: T.dim },
   { key: "fouls", label: "Falta cometida", icon: AlertTriangle, color: T.negative },
   { key: "foulsReceived", label: "Falta recibida", icon: Shield, color: T.positive },
-  { key: "yellow", label: "Amarilla", icon: Square, color: T.warning },
-  { key: "red", label: "Roja", icon: Square, color: T.negative },
+  { key: "yellow", label: "Amarilla", icon: Square, color: T.cardYellow },
+  { key: "red", label: "Roja", icon: Square, color: T.cardRed },
 ];
 
 // The bottom quick-action bar's "Acciones" button opens a picker of these.
@@ -46,8 +46,8 @@ export const GK_ACTIONS = [
 
 // The bottom bar's own dedicated "Tarjeta" button opens this separate, smaller picker.
 export const CARD_ACTIONS = [
-  { key: "yellow", label: "Amarilla", icon: (p) => <Square {...p} />, color: T.warning },
-  { key: "red", label: "Roja", icon: (p) => <Square {...p} />, color: T.negative },
+  { key: "yellow", label: "Amarilla", icon: (p) => <Square {...p} />, color: T.cardYellow },
+  { key: "red", label: "Roja", icon: (p) => <Square {...p} />, color: T.cardRed },
 ];
 
 // Sumatorio del equipo entero para esa sección (parte o total), resaltado y

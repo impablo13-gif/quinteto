@@ -15,5 +15,5 @@ export function BallIcon({ size = 16, color = "currentColor", strokeWidth = 1.75
 
 /* Tarjeta (amarilla/roja) o marca de inferioridad/superioridad. */
 export function CardIcon({ size = 12, color = T.warning }) {
-  return <span aria-hidden="true" style={{ display: "inline-block", width: size * 0.62, height: size * 0.85, background: color, borderRadius: 2, verticalAlign: "-0.1em", flexShrink: 0 }} />;
+  return <span aria-hidden="true" style={{ display: "inline-block", width: size * 0.62, height: size * 0.85, background: color, border: `1px solid ${T.outline}`, forcedColorAdjust: "none", borderRadius: 2, verticalAlign: "-0.1em", flexShrink: 0 }} />;
 }

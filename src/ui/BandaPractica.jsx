@@ -14,14 +14,14 @@ const PASOS = [
 export function BandaPractica() {
   const [paso, setPaso] = useState(0);
   const [ritmo, setRitmo] = useState(1);
-  const btn = { ...ghostBtn, fontSize: 12, padding: "6px 10px", minHeight: 36, color: T.ink, borderColor: T.ink };
+  const btn = { ...ghostBtn, fontSize: 12, padding: "6px 10px", minHeight: 36, color: T.onTone, borderColor: T.onTone };
   return (
-    <div role="status" style={{ position: "sticky", top: 0, zIndex: 95, background: T.warning, color: T.ink, padding: "6px 12px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: 13 }}>
+    <div role="status" style={{ position: "sticky", top: 0, zIndex: 95, background: T.warning, color: T.onTone, padding: "6px 12px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: 13 }}>
       <strong>Práctica</strong>
       <span style={{ flex: "1 1 240px" }}>{paso < PASOS.length ? `Paso ${paso + 1} de ${PASOS.length}: ${PASOS[paso]}` : "Equipo inventado. No se guarda nada."}</span>
       {paso < PASOS.length && <><button style={btn} onClick={() => setPaso(paso + 1)}>Siguiente</button><button style={btn} onClick={() => setPaso(PASOS.length)}>Saltar guía</button></>}
       <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>Reloj
-        <select value={ritmo} onChange={(e) => { const r = Number(e.target.value); setRitmo(r); ponRitmo(r); }} style={{ background: T.surface, color: T.text, border: `1px solid ${T.ink}`, borderRadius: 8, padding: 6 }}>
+        <select value={ritmo} onChange={(e) => { const r = Number(e.target.value); setRitmo(r); ponRitmo(r); }} style={{ background: T.surface, color: T.text, border: `1px solid ${T.onTone}`, borderRadius: 8, padding: 6 }}>
           <option value={1}>normal</option><option value={5}>5 veces más rápido</option><option value={20}>20 veces más rápido</option>
         </select>
       </label>

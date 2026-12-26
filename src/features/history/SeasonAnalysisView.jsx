@@ -72,9 +72,9 @@ export function SeasonAnalysisView({ matches, teamId, teamName, teamColors, scop
   };
 
   if (!matches.length) {
-    return <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados para analizar.</div>;
+    return <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados para analizar.</div>;
   }
-  const labelStyle = { fontSize: 10, fontWeight: 700, color: T.dim, textTransform: "uppercase", letterSpacing: 0.4, display: "block", marginBottom: 4 };
+  const labelStyle = { fontSize: 12, fontWeight: 700, color: T.dim, display: "block", marginBottom: 4 };
   const selectStyle = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", width: "100%" };
   return (
     <div className="fadein">
@@ -94,7 +94,7 @@ export function SeasonAnalysisView({ matches, teamId, teamName, teamColors, scop
         </label>
         <button onClick={exportPdf} disabled={exporting} style={{ ...ghostBtn, borderColor: T.accent, color: T.accent, fontWeight: 700, opacity: exporting ? 0.6 : 1 }}><Download size={14} /> {exporting ? "Generando…" : "Descargar memoria (PDF)"}</button>
       </div>
-      {exportError && <div style={{ color: T.negative, fontSize: 12, marginBottom: 10 }}>{exportError}</div>}
+      {exportError && <div style={{ color: T.negative, fontSize: 13, marginBottom: 10 }}>{exportError}</div>}
       <SpecialSituations matches={chosen} />
       <QuintetMinutes matches={chosen} />
       <Consulta matches={chosen} />
@@ -121,14 +121,14 @@ function SpecialSituations({ matches }) {
   const colorOf = (k) => (GOAL_PHASES.find((p) => p.key === k) || { color: T.dim }).color;
   return (
     <section aria-label="Situaciones especiales" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Situaciones especiales</div>
-      <div style={{ fontSize: 11, color: T.dim, marginBottom: 10 }}>Goles en ABP, en superioridad o inferioridad y de penalti, según la fase con que se anotó cada gol.</div>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Situaciones especiales</div>
+      <div style={{ fontSize: 12, color: T.dim, marginBottom: 10 }}>Goles en ABP, en superioridad o inferioridad y de penalti, según la fase con que se anotó cada gol.</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
         {rows.map((r) => (
           <div key={r.key} style={{ border: `1px solid ${T.line}`, borderTop: `3px solid ${colorOf(r.key)}`, borderRadius: 10, padding: "8px 10px", opacity: r.favor + r.contra ? 1 : 0.55 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: T.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{labelOf(r.key)}</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: T.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{labelOf(r.key)}</div>
             <div className="display" style={{ fontSize: 20, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{r.favor}<span style={{ color: T.dim, fontSize: 14 }}> – </span>{r.contra}</div>
-            <div style={{ fontSize: 11, color: r.diff > 0 ? T.positive : r.diff < 0 ? T.negative : T.dim }}>{r.favor + r.contra ? (r.diff > 0 ? `+${r.diff}` : r.diff < 0 ? String(r.diff) : "igualado") : "sin goles"}</div>
+            <div style={{ fontSize: 12, color: r.diff > 0 ? T.positive : r.diff < 0 ? T.negative : T.dim }}>{r.favor + r.contra ? (r.diff > 0 ? `+${r.diff}` : r.diff < 0 ? String(r.diff) : "igualado") : "sin goles"}</div>
           </div>
         ))}
       </div>
@@ -141,12 +141,12 @@ function SpecialSituations({ matches }) {
 function TendenciaTemporadas({ matches }) {
   const t = useMemo(() => tendenciaTemporadas(matches), [matches]);
   if (t.temporadas.length < 2) return null;
-  const th = { textAlign: "right", padding: "4px 6px", fontSize: 10, color: T.dim, fontWeight: 700 };
-  const td = { textAlign: "right", padding: "5px 6px", fontSize: 12, fontVariantNumeric: "tabular-nums" };
+  const th = { textAlign: "right", padding: "4px 6px", fontSize: 12, color: T.dim, fontWeight: 700 };
+  const td = { textAlign: "right", padding: "5px 6px", fontSize: 13, fontVariantNumeric: "tabular-nums" };
   const col = (r) => (r.good === null ? T.dim : r.good ? T.positive : T.negative);
   return (
     <section aria-label="Tendencia entre temporadas" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Evolución entre temporadas (media por partido)</div>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Evolución entre temporadas (media por partido)</div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead><tr><th style={{ ...th, textAlign: "left" }}>Métrica</th>{t.temporadas.map((s) => <th key={s.season} style={th}>{s.season} ({s.n})</th>)}<th style={th}>Último cambio</th></tr></thead>
@@ -158,7 +158,7 @@ function TendenciaTemporadas({ matches }) {
             </tr>))}</tbody>
         </table>
       </div>
-      <div style={{ fontSize: 11, color: T.dim, marginTop: 6 }}>Entre paréntesis, los partidos de cada temporada.{t.pequena ? " Alguna de las dos últimas tiene menos de 5 partidos: comparación orientativa." : ""} Compara temporadas con el mismo tipo de rivales y de datos registrados con cuidado.</div>
+      <div style={{ fontSize: 12, color: T.dim, marginTop: 6 }}>Entre paréntesis, los partidos de cada temporada.{t.pequena ? " Alguna de las dos últimas tiene menos de 5 partidos: comparación orientativa." : ""} Compara temporadas con el mismo tipo de rivales y de datos registrados con cuidado.</div>
     </section>
   );
 }
@@ -167,28 +167,28 @@ function Consulta({ matches }) {
   const [q, setQ] = useState("");
   const [res, setRes] = useState(null);
   const ask = (text) => { setQ(text); setRes(preguntar(text, matches)); };
-  const th = { textAlign: "left", padding: "4px 6px", fontSize: 10, color: T.dim, fontWeight: 700 };
-  const td = { padding: "6px", fontSize: 12, fontVariantNumeric: "tabular-nums" };
+  const th = { textAlign: "left", padding: "4px 6px", fontSize: 12, color: T.dim, fontWeight: 700 };
+  const td = { padding: "6px", fontSize: 13, fontVariantNumeric: "tabular-nums" };
   return (
     <section aria-label="Consulta de datos" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Consultar los datos</div>
-      <div style={{ fontSize: 11, color: T.dim, marginBottom: 8 }}>Responde solo con estadísticas guardadas; no usa IA externa ni envía nada fuera del dispositivo.</div>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Consultar los datos</div>
+      <div style={{ fontSize: 12, color: T.dim, marginBottom: 8 }}>Responde solo con estadísticas guardadas; no usa IA externa ni envía nada fuera del dispositivo.</div>
       <form onSubmit={(e) => { e.preventDefault(); ask(q); }} style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej.: recuperaciones en los últimos 5 partidos" aria-label="Pregunta" style={{ flex: 1, minWidth: 0, padding: "8px 10px", borderRadius: 8, border: `1px solid ${T.line}`, background: T.bg, color: T.text, fontSize: 13 }} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej.: recuperaciones en los últimos 5 partidos" aria-label="Pregunta" style={{ flex: 1, minWidth: 0, padding: "8px 10px", borderRadius: 8, border: `1px solid ${T.line}`, background: T.bg, color: T.text, fontSize: 14 }} />
         <button type="submit" style={ghostBtn}>Consultar</button>
       </form>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-        {EJEMPLOS.map((x) => <button key={x} type="button" onClick={() => ask(x)} style={{ ...ghostBtn, fontSize: 11 }}>{x}</button>)}
+        {EJEMPLOS.map((x) => <button key={x} type="button" onClick={() => ask(x)} style={{ ...ghostBtn, fontSize: 12 }}>{x}</button>)}
       </div>
-      {res && !res.ok && <div style={{ fontSize: 12, color: T.dim }}>{res.error}</div>}
+      {res && !res.ok && <div style={{ fontSize: 13, color: T.dim }}>{res.error}</div>}
       {res && res.ok && (
         <div style={{ overflowX: "auto" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>{res.title}</div>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{res.title}</div>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead><tr>{res.columns.map((c) => <th key={c} style={th}>{c}</th>)}</tr></thead>
             <tbody>{res.rows.map((r, i) => <tr key={i} style={{ borderTop: `1px solid ${T.line}` }}>{r.map((v, j) => <td key={j} style={td}>{v}</td>)}</tr>)}</tbody>
           </table>
-          {res.notes.map((n) => <div key={n} style={{ fontSize: 11, color: T.dim, marginTop: 6 }}>{n}</div>)}
+          {res.notes.map((n) => <div key={n} style={{ fontSize: 12, color: T.dim, marginTop: 6 }}>{n}</div>)}
         </div>
       )}
     </section>
@@ -199,12 +199,12 @@ function QuintetMinutes({ matches }) {
   const rows = useMemo(() => quintetPerformance(matches).slice(0, 8), [matches]);
   if (!rows.length) return null;
   const per = (v) => (v === null ? "—" : String(Math.round(v * 10) / 10).replace(".", ","));
-  const th = { textAlign: "right", padding: "4px 6px", fontSize: 10, color: T.dim, fontWeight: 700 };
-  const td = { textAlign: "right", padding: "6px", fontVariantNumeric: "tabular-nums", fontSize: 12 };
+  const th = { textAlign: "right", padding: "4px 6px", fontSize: 12, color: T.dim, fontWeight: 700 };
+  const td = { textAlign: "right", padding: "6px", fontVariantNumeric: "tabular-nums", fontSize: 13 };
   return (
     <section aria-label="Quintetos con minutos" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Quintetos: minutos juntos y goles</div>
-      <div style={{ fontSize: 11, color: T.dim, marginBottom: 8 }}>Minutos reales con exactamente esos 5 en pista. Los goles por 40' solo salen con 5 minutos o más juntos; «sin min.» = partidos sin rotaciones registradas.</div>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Quintetos: minutos juntos y goles</div>
+      <div style={{ fontSize: 12, color: T.dim, marginBottom: 8 }}>Minutos reales con exactamente esos 5 en pista. Los goles por 40' solo salen con 5 minutos o más juntos; «sin min.» = partidos sin rotaciones registradas.</div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead><tr><th style={{ ...th, textAlign: "left" }}>Quinteto</th><th style={th}>Min</th><th style={th}>GF</th><th style={th}>GC</th><th style={th}>Dif</th><th style={th}>GF/40'</th><th style={th}>GC/40'</th></tr></thead>

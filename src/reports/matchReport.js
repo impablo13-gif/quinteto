@@ -781,6 +781,7 @@ export function buildMatchJsonPayload(match, teamName) {
       rivalTeamFouls: match.rivalTeamFouls || {},
       ...(match.foulEvents ? { foulEvents: match.foulEvents } : {}), ...(match.rivalExpulsionEvents ? { rivalExpulsionEvents: match.rivalExpulsionEvents } : {}), ...(match.rivalShots ? { rivalShots: match.rivalShots } : {}),
       ...(match.tanda ? { tanda: match.tanda } : {}), ...(match.notasRival ? { notasRival: match.notasRival } : {}),
+      ...(match.tagEvents && match.tagEvents.length ? { tagEvents: match.tagEvents } : {}),
       reportGeneratedAt: match.reportGeneratedAt || new Date().toISOString(),
     },
   };

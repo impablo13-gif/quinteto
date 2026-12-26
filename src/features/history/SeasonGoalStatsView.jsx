@@ -9,7 +9,7 @@ import { exportSeasonGoalStatsToExcel, seasonGoalStatsRows, sumSeasonGoalCounts 
 export function StatDonut({ segments, size = 128, strokeWidth = 20 }) {
   const active = segments.filter((s) => s.value > 0);
   const total = active.reduce((s, x) => s + x.value, 0);
-  if (!total) return <div style={{ fontSize: 11, color: PAPER.faint, textAlign: "center", padding: 20 }}>Sin goles registrados.</div>;
+  if (!total) return <div style={{ fontSize: 12, color: PAPER.faint, textAlign: "center", padding: 20 }}>Sin goles registrados.</div>;
   const r = (size - strokeWidth) / 2;
   const c = size / 2;
   const circumference = 2 * Math.PI * r;
@@ -70,20 +70,20 @@ export function SeasonGoalStatsView({ matches, teamName, onRowClick }) {
   const totalAgainstAll = Object.values(totalsAgainst).reduce((a, b) => a + b, 0);
 
   if (!rows.length) {
-    return <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados para calcular el marcador de fases de gol.</div>;
+    return <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados para calcular el marcador de fases de gol.</div>;
   }
 
   const groupTotal = (totals, group) => group.phases.reduce((s, p) => s + (totals[p.key] || 0), 0);
   const maxPhaseValue = Math.max(1, ...GOAL_PHASES.map((p) => Math.max(totalsFor[p.key] || 0, totalsAgainst[p.key] || 0)));
 
-  const thGroup = (color) => ({ background: color, color: PAPER.onDark, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.3, padding: "6px 4px", textAlign: "center", whiteSpace: "nowrap" });
+  const thGroup = (color) => ({ background: color, color: PAPER.onDark, fontSize: 12, fontWeight: 800, padding: "6px 4px", textAlign: "center", whiteSpace: "nowrap" });
   const thPhase = (color) => ({ background: `${color}22`, color: PAPER.ink, fontSize: 9.5, fontWeight: 700, padding: "5px 4px", textAlign: "center", borderTop: `2px solid ${color}`, minWidth: 46 });
-  const tdNum = { padding: "5px 4px", textAlign: "center", fontSize: 12, fontVariantNumeric: "tabular-nums" };
+  const tdNum = { padding: "5px 4px", textAlign: "center", fontSize: 13, fontVariantNumeric: "tabular-nums" };
 
   return (
     <div className="fadein">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: T.text, textTransform: "uppercase" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, letterSpacing: 0.5, color: T.text }}>
           <BarChart3 size={14} /> Fases de gol de la temporada
         </div>
         <button onClick={() => exportSeasonGoalStatsToExcel(matches, teamName)} style={{ ...ghostBtn, borderColor: T.accent, color: T.accent }}>
@@ -95,7 +95,7 @@ export function SeasonGoalStatsView({ matches, teamName, onRowClick }) {
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
         {[{ label: "De dónde vienen nuestros goles", totals: totalsFor, total: totalForAll }, { label: "De dónde nos hacen goles", totals: totalsAgainst, total: totalAgainstAll }].map((block, i) => (
           <div key={i} style={{ flex: "1 1 260px", background: PAPER.bg, borderRadius: 14, padding: 14, boxShadow: `0 1px 3px ${PAPER.shadow}` }}>
-            <div style={{ fontSize: 10.5, fontWeight: 800, color: PAPER.muted, textTransform: "uppercase", textAlign: "center", marginBottom: 8 }}>{block.label}</div>
+            <div style={{ fontSize: 10.5, fontWeight: 800, color: PAPER.muted, textAlign: "center", marginBottom: 8 }}>{block.label}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <StatDonut segments={GOAL_PHASE_GROUPS.map((g) => ({ value: groupTotal(block.totals, g), color: g.color }))} />
               <div style={{ display: "flex", flexDirection: "column", gap: 5, flex: 1, minWidth: 0 }}>
@@ -118,7 +118,7 @@ export function SeasonGoalStatsView({ matches, teamName, onRowClick }) {
 
       {/* ---- Barras de comparación por fase individual, a favor vs en contra ---- */}
       <div style={{ background: PAPER.bg, borderRadius: 14, padding: 14, marginBottom: 16, boxShadow: `0 1px 3px ${PAPER.shadow}` }}>
-        <div style={{ fontSize: 10.5, fontWeight: 800, color: PAPER.muted, textTransform: "uppercase", marginBottom: 10 }}>
+        <div style={{ fontSize: 10.5, fontWeight: 800, color: PAPER.muted, marginBottom: 10 }}>
           <span style={{ color: PAL_FAVOR }}>■</span> A favor &nbsp; <span style={{ color: PAL_CONTRA }}>■</span> En contra &nbsp;·&nbsp; por fase
         </div>
         {GOAL_PHASES.filter((p) => (totalsFor[p.key] || 0) + (totalsAgainst[p.key] || 0) > 0).map((p) => (
@@ -161,7 +161,7 @@ export function SeasonGoalStatsView({ matches, teamName, onRowClick }) {
           </thead>
           <tbody>
             <tr style={{ background: PAPER.highlight }}>
-              <td style={{ padding: "6px 8px", fontWeight: 800, fontSize: 12, position: "sticky", left: 0, background: PAPER.highlight, zIndex: 1 }}>TOTALES</td>
+              <td style={{ padding: "6px 8px", fontWeight: 800, fontSize: 13, position: "sticky", left: 0, background: PAPER.highlight, zIndex: 1 }}>TOTALES</td>
               {GOAL_PHASES.map((p) => <td key={`ft-${p.key}`} style={{ ...tdNum, fontWeight: 800 }}>{totalsFor[p.key] || 0}</td>)}
               <td style={{ ...tdNum, fontWeight: 800 }}>{totalForAll}</td>
               {GOAL_PHASES.map((p) => <td key={`at-${p.key}`} style={{ ...tdNum, fontWeight: 800 }}>{totalsAgainst[p.key] || 0}</td>)}
@@ -176,7 +176,7 @@ export function SeasonGoalStatsView({ matches, teamName, onRowClick }) {
                   key={row.date} onClick={() => onRowClick && onRowClick(row.date)}
                   style={{ borderTop: `1px solid ${PAPER.line}`, background: rowBg, cursor: onRowClick ? "pointer" : "default" }}
                 >
-                  <td style={{ padding: "5px 8px", fontSize: 11, whiteSpace: "nowrap", position: "sticky", left: 0, background: rowBg, zIndex: 1 }}>
+                  <td style={{ padding: "5px 8px", fontSize: 12, whiteSpace: "nowrap", position: "sticky", left: 0, background: rowBg, zIndex: 1 }}>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                       {new Date(row.date).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" })} <span style={{ color: PAPER.subtle }}>vs {row.rivalName}</span>
                       {onRowClick && <ArrowRight size={11} color={PAPER.negative} />}

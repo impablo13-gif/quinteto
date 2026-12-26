@@ -12,8 +12,8 @@ function ResumenPartesTable({ match }) {
   if (!r.rows.length) return null;
   const showDiff = r.hasHalves && r.halves.includes(1) && r.halves.includes(2);
   const fmt = (x, v) => (v === null || v === undefined ? "—" : x.pct ? `${Math.round(v)}%` : v);
-  const cell = { padding: "5px 8px", textAlign: "right", borderBottom: `1px solid ${T.line}`, fontSize: 12 };
-  const head = { ...cell, color: T.dim, fontSize: 10, fontWeight: 800, textTransform: "uppercase" };
+  const cell = { padding: "5px 8px", textAlign: "right", borderBottom: `1px solid ${T.line}`, fontSize: 13 };
+  const head = { ...cell, color: T.dim, fontSize: 12, fontWeight: 800 };
   return (
     <div style={{ marginBottom: 22 }}>
       <SectionHeading title="Por partes y total" />
@@ -38,7 +38,7 @@ function ResumenPartesTable({ match }) {
           })}
         </tbody>
       </table>
-      {r.checks.length > 0 && <div style={{ fontSize: 11, color: T.warning, marginTop: 6 }}>⚠ Revisar: {r.checks.join(" · ")}</div>}
+      {r.checks.length > 0 && <div style={{ fontSize: 12, color: T.warning, marginTop: 6 }}>⚠ Revisar: {r.checks.join(" · ")}</div>}
     </div>
   );
 }

@@ -8,16 +8,16 @@ import { runMigrations } from "./migraciones.js";
 import "./index.css";
 import { appEvent } from "./brand/brand.js";
 import { cssVariables } from "./brand/tokens.js";
-import { PALETTE, temaClaro } from "./theme/theme.js";
+import { applyTheme, readMode, themeFor } from "./theme/mode.js";
 
 // Los tokens de marca, publicados como variables CSS antes de pintar nada
 // (index.css y los estilos globales los leen de aqui).
 {
   const tokensStyle = document.createElement("style");
   tokensStyle.id = "brand-tokens";
-  tokensStyle.textContent = cssVariables(PALETTE);
+  tokensStyle.textContent = cssVariables();
   document.head.appendChild(tokensStyle);
-  if (temaClaro) { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = PALETTE.bg; }
+  applyTheme(themeFor(readMode(), false));
 }
 
 /* El service worker es lo que hace que la app arranque sin conexion: guarda

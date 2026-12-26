@@ -14,13 +14,13 @@ export function StatsTable({ players, statsMap }) {
     return s && (s.seconds > 0 || s.goals || s.assists || s.shotsOn || s.shotsOff || s.shotsPost || s.turnovers || s.recoveries || s.fouls || s.foulsReceived || s.yellow || s.red || s.saves || s.gkOneVsOne || s.gkInterceptions || s.gkDistOk || s.gkDistBad);
   });
   if (!rows.length) {
-    return <div style={{ padding: "10px 4px", color: T.dim, fontSize: 12 }}>Sin actividad registrada en esta parte.</div>;
+    return <div style={{ padding: "10px 4px", color: T.dim, fontSize: 13 }}>Sin actividad registrada en esta parte.</div>;
   }
   const th = { padding: "4px 6px", position: "sticky", top: 0, background: T.surface };
   const td = { padding: "4px 6px" };
   return (
     <div style={{ overflowX: "auto" }}>
-      <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
+      <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse" }}>
         <thead>
           <tr style={{ color: T.dim, textAlign: "left" }}>
             <th style={th}>#</th><th style={th}>Jugador</th><th style={th}>Min</th>
@@ -64,10 +64,10 @@ export function TeamTotalsStrip({ players, statsMap }) {
       background: `linear-gradient(135deg, ${alpha(T.accent, 0.06)}, ${alpha(T.accent, 0.015)})`,
       border: `1.5px solid ${T.accent}`, borderRadius: 10, boxShadow: `0 0 16px ${alpha(T.accent, 0.09)}`,
     }}>
-      <span style={{ fontSize: 9, fontWeight: 800, color: T.accent, textTransform: "uppercase", letterSpacing: 0.6 }}>Total equipo</span>
+      <span style={{ fontSize: 12, fontWeight: 800, color: T.accent, }}>Total equipo</span>
       {TEAM_TOTAL_ITEMS.map((it) => (
         <span key={it.key} style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-          <span style={{ fontSize: 9, color: T.dim, fontWeight: 700 }}>{it.label}</span>
+          <span style={{ fontSize: 12, color: T.dim, fontWeight: 700 }}>{it.label}</span>
           <span className="display" style={{ fontSize: 15, fontWeight: 800, color: T.text }}>{totals[it.key]}</span>
         </span>
       ))}
@@ -77,7 +77,7 @@ export function TeamTotalsStrip({ players, statsMap }) {
 
 export function GoalLine({ ev, onEdit }) {
   return (
-    <div style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11 }}>
+    <div style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
         <div>
           <span style={{ fontWeight: 700, color: ev.type === "for" ? T.positive : T.negative }}>
@@ -107,7 +107,7 @@ export function DisciplineSection({ events }) {
       <SectionHeading title="Faltas y tarjetas" />
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {sorted.map((ev) => (
-          <div key={ev.id} style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div key={ev.id} style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <span>
               <span style={{ fontWeight: 700, color: DISCIPLINE_COLOR[ev.type] || T.text }}>{DISCIPLINE_LABEL[ev.type] || ev.type}</span>
               {" · "}#{ev.playerNumber} {ev.playerName}
@@ -130,7 +130,7 @@ export function ZonedEventsSection({ events }) {
       <SectionHeading title="Pérdidas, recuperaciones y tiros" />
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {sorted.map((ev) => (
-          <div key={ev.id} style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div key={ev.id} style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <span>
               <span style={{ fontWeight: 700, color: ZONED_COLOR[ev.key] || T.text }}>{ZONED_LABEL[ev.key] || ev.key}</span>
               {" · "}#{ev.playerNumber} {ev.playerName} · {PITCH_ZONE_LABEL[ev.zone] || ev.zone}
@@ -159,27 +159,27 @@ export function RotationsSection({ rotations }) {
           const isOpen = openId === g.playerId;
           return (
             <div key={g.playerId} style={{ background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 10, overflow: "hidden" }}>
-              <div onClick={() => setOpenId(isOpen ? null : g.playerId)} style={{ padding: "8px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600 }}>#{g.number} {g.name}</span>
-                <span className="display" style={{ fontSize: 13, fontWeight: 700, color: T.accent, flexShrink: 0 }}>{fmtMin(g.total)}</span>
-              </div>
+              <button type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : g.playerId)} style={{ width: "100%", minHeight: 44, background: "transparent", border: "none", color: "inherit", font: "inherit", padding: "8px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", gap: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>#{g.number} {g.name}</span>
+                <span className="display" style={{ fontSize: 14, fontWeight: 700, color: T.accent, flexShrink: 0 }}>{fmtMin(g.total)}</span>
+              </button>
               {isOpen && (
                 <div style={{ borderTop: `1px solid ${T.line}`, padding: "8px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
                   {[...g.halves.entries()].sort((a, b) => a[0] - b[0]).map(([half, h]) => (
                     <div key={half}>
-                      <div style={{ fontSize: 10, color: T.dim, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>{halfLabel(Number(half))}</div>
+                      <div style={{ fontSize: 12, color: T.dim, marginBottom: 4 }}>{halfLabel(Number(half))}</div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                         {h.list.map((r, i) => (
-                          <div key={r.id} style={{ fontSize: 11, color: T.text, display: "flex", justifyContent: "space-between", gap: 8 }}>
+                          <div key={r.id} style={{ fontSize: 12, color: T.text, display: "flex", justifyContent: "space-between", gap: 8 }}>
                             <span>{i + 1}ª rotación: {fmtClock(r.startRemaining)} → {fmtClock(r.endRemaining)}{r.ongoing ? " · en curso" : ""}</span>
                             <span style={{ fontWeight: 600, flexShrink: 0 }}>{fmtMin(r.durationSeconds)}</span>
                           </div>
                         ))}
                       </div>
-                      <div style={{ fontSize: 11, color: T.dim, marginTop: 4 }}>Acumulado {halfLabel(Number(half))}: <strong style={{ color: T.text }}>{fmtMin(h.total)}</strong></div>
+                      <div style={{ fontSize: 12, color: T.dim, marginTop: 4 }}>Acumulado {halfLabel(Number(half))}: <strong style={{ color: T.text }}>{fmtMin(h.total)}</strong></div>
                     </div>
                   ))}
-                  <div style={{ fontSize: 12, fontWeight: 700, color: T.accent, borderTop: `1px solid ${T.line}`, paddingTop: 6 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: T.accent, borderTop: `1px solid ${T.line}`, paddingTop: 6 }}>
                     Acumulado total: {fmtMin(g.total)}
                   </div>
                 </div>

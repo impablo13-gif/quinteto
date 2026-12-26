@@ -14,8 +14,8 @@ import { GOAL_PHASES, GOAL_PHASE_GROUPS } from "../../domain/catalog.js";
 import { BASE_PHASE_KEYS, OTHER_PHASE_GROUP, RULE_LIMITS, RULE_TEMPLATES, isDefaultConfig, normalizeConfig, phasesInUse, templateOf } from "../../domain/config.js";
 
 const BASE_POS = { POR: "Portero", CIE: "Cierre", ALA: "Ala", PIV: "Pívot" };
-const input = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 9, color: T.text, padding: "8px 10px", fontSize: 13, minHeight: 36, width: "100%", boxSizing: "border-box" };
-const small = { fontSize: 12, color: T.dim, lineHeight: 1.45 };
+const input = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 9, color: T.text, padding: "8px 10px", fontSize: 14, minHeight: 36, width: "100%", boxSizing: "border-box" };
+const small = { fontSize: 13, color: T.dim, lineHeight: 1.45 };
 
 /* Texto que se guarda al salir del campo (no en cada tecla). */
 function LabelInput({ value, placeholder, onCommit, ariaLabel, max = 30 }) {
@@ -36,12 +36,12 @@ function NumberRule({ label, hint, value, limits, onChange }) {
   const [min, max] = limits;
   return (
     <label style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-      <span style={{ fontSize: 12, fontWeight: 600 }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span>
       <input
         type="number" inputMode="numeric" min={min} max={max} value={value} style={{ ...input, fontVariantNumeric: "tabular-nums" }}
         onChange={(e) => { if (e.target.value === "") return; onChange(Math.min(max, Math.max(min, Math.round(Number(e.target.value)) || min))); }}
       />
-      {hint && <span style={{ fontSize: 11, color: T.dim }}>{hint}</span>}
+      {hint && <span style={{ fontSize: 12, color: T.dim }}>{hint}</span>}
     </label>
   );
 }
@@ -99,7 +99,7 @@ export function TeamRules({ team, matches, onChange }) {
           onChange={(id) => { const t = RULE_TEMPLATES.find((x) => x.id === id); if (t) save({ rules: { ...t.rules } }); }}
           options={[...RULE_TEMPLATES.map((t) => ({ value: t.id, label: t.label })), ...(tpl === "personalizada" ? [{ value: "personalizada", label: "Personalizada" }] : [])]}
         />
-        <div style={{ fontSize: 12, color: T.dim, marginTop: -4 }}>{RULE_TEMPLATES.map((t) => `${t.label}: ${t.hint}`).join(" · ")}</div>
+        <div style={{ fontSize: 13, color: T.dim, marginTop: -4 }}>{RULE_TEMPLATES.map((t) => `${t.label}: ${t.hint}`).join(" · ")}</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
           <NumberRule label="Minutos por parte" value={rules.halfMinutes} limits={RULE_LIMITS.halfMinutes} onChange={(v) => setRule("halfMinutes", v)} hint="Se puede cambiar en cada partido" />
           <NumberRule label="Minutos por parte de prórroga" value={rules.overtimeHalfMinutes} limits={RULE_LIMITS.overtimeHalfMinutes} onChange={(v) => setRule("overtimeHalfMinutes", v)} />
@@ -109,7 +109,7 @@ export function TeamRules({ team, matches, onChange }) {
         <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
           <input type="checkbox" checked={rules.runningClock} onChange={(e) => setRule("runningClock", e.target.checked)} style={{ width: 20, height: 20, marginTop: 1, accentColor: T.accent }} />
           <span>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>Tiempo corrido</span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>Tiempo corrido</span>
             <span style={{ ...small, display: "block" }}>El reloj no se para solo al pedir un tiempo muerto; se para y se reanuda a mano, como siempre.</span>
           </span>
         </label>
@@ -122,7 +122,7 @@ export function TeamRules({ team, matches, onChange }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
           {POSITIONS.map((k) => (
             <label key={k} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span style={{ fontSize: 11, color: T.dim }}>{BASE_POS[k]}</span>
+              <span style={{ fontSize: 12, color: T.dim }}>{BASE_POS[k]}</span>
               <LabelInput value={config.positions[k] || BASE_POS[k]} placeholder={BASE_POS[k]} ariaLabel={`Nombre para ${BASE_POS[k]}`} max={20}
                 onCommit={(v) => { const positions = { ...config.positions }; const l = v.trim(); if (!l || l === BASE_POS[k]) delete positions[k]; else positions[k] = l; save({ positions }); }} />
             </label>
@@ -143,7 +143,7 @@ export function TeamRules({ team, matches, onChange }) {
                 <span aria-hidden="true" style={{ width: 6, height: 28, borderRadius: 3, background: p.color }} />
                 <div style={{ minWidth: 0 }}>
                   <LabelInput value={p.label} placeholder={p.key} ariaLabel={`Nombre de la fase ${p.key}`} onCommit={(v) => setPhase(p.key, { label: v.replace(/[<>]/g, "").trim() })} />
-                  <div style={{ fontSize: 10, color: T.dim, marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: T.dim, marginTop: 2 }}>
                     {[p.label !== p.key ? `Original: ${p.key}` : null, n ? `${n} gol${n === 1 ? "" : "es"} guardado${n === 1 ? "" : "s"}` : "Sin goles guardados", p.hidden ? "Oculta" : null].filter(Boolean).join(" · ")}
                   </div>
                 </div>
@@ -164,7 +164,7 @@ export function TeamRules({ team, matches, onChange }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
           <div style={{ flex: "2 1 200px", minWidth: 0 }}>
             <input value={newPhase} onChange={(e) => setNewPhase(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addPhase(); }} placeholder="Nueva fase (p. ej. Saque de banda)" aria-label="Nombre de la nueva fase" maxLength={30} style={input} />
-            {newPhaseError && <div role="alert" style={{ fontSize: 11, color: T.negative, marginTop: 4 }}>{newPhaseError}</div>}
+            {newPhaseError && <div role="alert" style={{ fontSize: 12, color: T.negative, marginTop: 4 }}>{newPhaseError}</div>}
           </div>
           <select value={newGroup} onChange={(e) => setNewGroup(Number(e.target.value))} aria-label="Grupo de la nueva fase" style={{ ...input, flex: "1 1 140px", width: "auto", minWidth: 0 }}>
             {groupOptions.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
