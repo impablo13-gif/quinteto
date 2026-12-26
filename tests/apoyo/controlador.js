@@ -55,6 +55,7 @@ export async function preparar() {
     localStorage: { getItem: (k) => (guardado.has(k) ? guardado.get(k) : null), setItem: (k, v) => guardado.set(k, String(v)), removeItem: (k) => guardado.delete(k) },
   });
   globalThis.matchMedia = window.matchMedia;
+  globalThis.navigator ??= {}; // Node 20 (el de publicar) no lo trae
   servidor = await createServer({
     configFile: false, logLevel: "error", appType: "custom", server: { middlewareMode: true, hmr: false, watch: null, ws: false }, optimizeDeps: { noDiscovery: true },
     oxc: { jsx: { runtime: "automatic" } },
