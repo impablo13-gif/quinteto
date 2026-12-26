@@ -20,7 +20,7 @@ const pct = (v) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 
 function Badge({ level }) {
   const [txt, color] = LEVEL[level];
-  return <span style={{ fontSize: 11, fontWeight: 800, color: T.ink, background: color, borderRadius: 6, padding: "2px 8px" }}>{txt}</span>;
+  return <span style={{ fontSize: 12, fontWeight: 800, color: T.onTone, background: color, borderRadius: 6, padding: "2px 8px" }}>{txt}</span>;
 }
 
 /* Para partidos ya guardados en los que se empezó la 2ª parte sin querer. */
@@ -39,8 +39,8 @@ function HalfFix({ match, onApply }) {
   );
   return (
     <details style={{ marginBottom: 14, border: `1px solid ${T.line}`, borderRadius: 10, padding: "8px 10px" }}>
-      <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 13 }}>Corregir cambio de parte</summary>
-      <div style={{ fontSize: 12, color: T.dim, margin: "8px 0", lineHeight: 1.5 }}>
+      <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 14 }}>Corregir cambio de parte</summary>
+      <div style={{ fontSize: 13, color: T.dim, margin: "8px 0", lineHeight: 1.5 }}>
         La 1ª parte se cerró quedando {fmtClock(info.len - info.cut)}. Si se empezó la 2ª sin querer, indica cuánto tiempo de lo anotado como 2ª (de {fmtClock(info.played2)} jugados) era todavía la 1ª.
         Los totales no cambian: se reparten bien entre las dos partes. Lo anotado sin minuto (como las paradas) se queda en la 2ª salvo que pase entera. Si el reloj llegó a 00:00 antes del final real, ese tiempo no se registró.
       </div>
@@ -116,7 +116,7 @@ export function ScorerView({ matches, onUpdateMatch }) {
           {!events.length ? <Empty>Sin acciones anotadas.</Empty> : (
             <div style={{ maxHeight: 360, overflowY: "auto", border: `1px solid ${T.line}`, borderRadius: 10 }}>
               {events.map((ev) => (
-                <div key={`${ev.list}-${ev.index}`} style={{ display: "grid", gridTemplateColumns: "88px minmax(110px, 1fr) minmax(130px, 1.3fr) minmax(120px, 1.2fr) 40px", gap: 6, alignItems: "center", padding: "6px 8px", borderTop: `1px solid ${T.line}`, fontSize: 12 }}>
+                <div key={`${ev.list}-${ev.index}`} style={{ display: "grid", gridTemplateColumns: "88px minmax(110px, 1fr) minmax(130px, 1.3fr) minmax(120px, 1.2fr) 40px", gap: 6, alignItems: "center", padding: "6px 8px", borderTop: `1px solid ${T.line}`, fontSize: 13 }}>
                   <span style={{ color: T.dim, fontVariantNumeric: "tabular-nums" }}>{halfLabel(Number(ev.half) || 1).replace(" parte", "")} · {typeof ev.remaining === "number" ? fmtClock(ev.remaining) : "—"}</span>
                   <span style={{ fontWeight: 600 }}>{KEY_LABEL[ev.key] || ev.key}</span>
                   <select aria-label="Jugador" value={playerIdxOf(ev)} onChange={(e) => setDraft(updateEvent(work, ev.list, ev.index, { player: players[Number(e.target.value)] }))} style={{ ...selectStyle, minHeight: 34, padding: "4px 6px" }}>
@@ -154,7 +154,7 @@ export function ScorerView({ matches, onUpdateMatch }) {
             }}>Añadir</Button>
           </div>
 
-          <div style={{ fontWeight: 700, fontSize: 13, marginTop: 16, marginBottom: 4 }}>Faltas de equipo y expulsiones del rival, con minuto</div>
+          <div style={{ fontWeight: 700, fontSize: 14, marginTop: 16, marginBottom: 4 }}>Faltas de equipo y expulsiones del rival, con minuto</div>
           <div style={{ fontSize: 11.5, color: T.dim, marginBottom: 8 }}>Sirven para saber cuándo se llegó a 5 faltas y cuánto duró la superioridad. Corregir aquí el minuto no cambia los contadores de faltas del partido.</div>
           {!timeline.length ? <Empty>Sin faltas de equipo ni expulsiones con minuto en este partido.</Empty> : (
             <div style={{ maxHeight: 260, overflowY: "auto", border: `1px solid ${T.line}`, borderRadius: 10 }}>
@@ -162,7 +162,7 @@ export function ScorerView({ matches, onUpdateMatch }) {
                 const [mm, ss] = [Math.floor(ev.remaining / 60), ev.remaining % 60];
                 const setClock = (nm, ns) => patchTimeline(ev, { remaining: Math.max(0, Math.min(halfMinutesFor(ev.half, Number(work.halfLength) || 20, work.overtimeLength) * 60, nm * 60 + ns)) });
                 return (
-                  <div key={ev.id} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "6px 8px", borderTop: `1px solid ${T.line}`, fontSize: 12 }}>
+                  <div key={ev.id} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "6px 8px", borderTop: `1px solid ${T.line}`, fontSize: 13 }}>
                     <span style={{ fontWeight: 600, minWidth: 130 }}>{KIND_LABEL[ev.kind] || ev.kind}</span>
                     <select aria-label="Parte" value={ev.half} onChange={(e) => patchTimeline(ev, { half: Number(e.target.value) })} style={{ ...selectStyle, minHeight: 34, padding: "4px 6px" }}>{[1, 2, 3, 4].map((h) => <option key={h} value={h}>{halfLabel(h)}</option>)}</select>
                     <input aria-label="Minutos" inputMode="numeric" value={mm} onChange={(e) => setClock(Number(e.target.value.replace(/D/g, "").slice(0, 2)) || 0, ss)} style={{ ...selectStyle, width: 48, minHeight: 34 }} />

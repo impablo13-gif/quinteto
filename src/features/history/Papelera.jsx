@@ -13,7 +13,7 @@ export function Papelera({ teamId, matches, onRestored }) {
   }, [teamId, matches]);
   if (!items.length) return null;
   return (
-    <details style={{ marginTop: 16, fontSize: 13, color: T.dim }}>
+    <details style={{ marginTop: 16, fontSize: 14, color: T.dim }}>
       <summary style={{ cursor: "pointer" }}>Papelera ({items.length})</summary>
       {items.map(({ key, match }) => (
         <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: `1px solid ${T.line}` }}>

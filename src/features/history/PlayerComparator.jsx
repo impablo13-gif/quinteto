@@ -25,14 +25,14 @@ export function bestIndexes(values, key) {
 
 export function PlayerComparator({ players, onRemove }) {
   if (players.length < 2) return null;
-  const th = { padding: "8px 8px", textAlign: "right", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", minWidth: 0 };
-  const td = { padding: "6px 8px", textAlign: "right", fontSize: 13, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+  const th = { padding: "8px 8px", textAlign: "right", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", minWidth: 0 };
+  const td = { padding: "6px 8px", textAlign: "right", fontSize: 14, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
   return (
     <div role="region" aria-label="Comparador de jugadores" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, marginBottom: 12, overflowX: "auto" }}>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr style={{ borderBottom: `1px solid ${T.line}` }}>
-            <th style={{ ...th, textAlign: "left", color: T.dim, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4 }}>Comparar</th>
+            <th style={{ ...th, textAlign: "left", color: T.dim, fontSize: 12, }}>Comparar</th>
             {players.map((p) => (
               <th key={p.key} style={th}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -51,7 +51,7 @@ export function PlayerComparator({ players, onRemove }) {
             const best = bestIndexes(values, c.key);
             return (
               <tr key={c.key} style={{ borderTop: `1px solid ${T.line}` }}>
-                <td title={c.title} style={{ ...td, textAlign: "left", color: T.dim, fontSize: 12, whiteSpace: "normal", width: "40%", minWidth: 120 }}>{SHORT[c.key] || c.title}</td>
+                <td title={c.title} style={{ ...td, textAlign: "left", color: T.dim, fontSize: 13, whiteSpace: "normal", width: "40%", minWidth: 120 }}>{SHORT[c.key] || c.title}</td>
                 {values.map((v, i) => (
                   <td key={players[i].key} style={{ ...td, fontWeight: best.has(i) ? 800 : 400, color: best.has(i) ? T.accent : T.text }}>
                     {v === null ? "—" : (c.fmt ? c.fmt(v) : v)}
@@ -63,7 +63,7 @@ export function PlayerComparator({ players, onRemove }) {
           })}
         </tbody>
       </table>
-      <div style={{ fontSize: 11, color: T.dim, padding: "6px 10px 10px" }}>En color, la mejor cifra de cada fila (en pérdidas, faltas y tarjetas, la menor). El +/- no se compara: depende de con quién comparte pista.</div>
+      <div style={{ fontSize: 12, color: T.dim, padding: "6px 10px 10px" }}>En color, la mejor cifra de cada fila (en pérdidas, faltas y tarjetas, la menor). El +/- no se compara: depende de con quién comparte pista.</div>
     </div>
   );
 }

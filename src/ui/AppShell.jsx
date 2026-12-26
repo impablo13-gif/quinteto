@@ -8,7 +8,7 @@
  *     armazón: son pantallas de foco, sin navegación que distraiga.
  */
 import { useState } from "react";
-import { BarChart3, Dumbbell, FileText, MoreHorizontal, Play, Shield, Shirt, Trophy, Users } from "lucide-react";
+import { BarChart3, Dumbbell, FileText, MoreHorizontal, Sparkles, Play, Shield, Shirt, Trophy, Users } from "lucide-react";
 import { T, alpha } from "../theme/theme.js";
 import { LogoMark } from "../brand/Logo.jsx";
 import { useIsNarrow } from "./common.jsx";
@@ -41,7 +41,7 @@ function CrestBadge({ crest, size }) {
 }
 
 function LiveDot() {
-  return <span aria-label="partido en curso" style={{ width: 8, height: 8, borderRadius: "50%", background: T.accent, boxShadow: `0 0 0 3px ${alpha(T.accent, 0.25)}`, flexShrink: 0 }} />;
+  return <span aria-label="partido en curso" style={{ width: 8, height: 8, borderRadius: "50%", background: T.action, boxShadow: `0 0 0 3px ${alpha(T.accent, 0.25)}`, flexShrink: 0 }} />;
 }
 
 function RailItem({ s, active, compact, live, onClick }) {
@@ -54,8 +54,8 @@ function RailItem({ s, active, compact, live, onClick }) {
       style={{
         display: "flex", alignItems: "center", gap: compact ? 4 : 12, flexDirection: compact ? "column" : "row",
         width: "100%", minHeight: compact ? 58 : 44, padding: compact ? "8px 4px" : "0 12px", borderRadius: 10, border: "none",
-        background: active ? T.surface2 : "transparent", color: active ? T.text : T.dim, cursor: "pointer",
-        boxShadow: active ? `inset 3px 0 0 ${T.accent}` : "none", fontSize: compact ? 11 : 14, fontWeight: 600, textAlign: "left",
+        background: active ? T.surface3 : "transparent", color: active ? T.text : T.dim, cursor: "pointer",
+        fontSize: compact ? 12 : 14, fontWeight: 600, textAlign: "left",
       }}
     >
       <Icon size={compact ? 20 : 18} color={active ? T.accent : "currentColor"} aria-hidden="true" />
@@ -65,7 +65,7 @@ function RailItem({ s, active, compact, live, onClick }) {
   );
 }
 
-export function AppShell({ section, onNavigate, team, onOpenTeams, matchInProgress, children }) {
+export function AppShell({ section, onNavigate, team, onOpenTeams, matchInProgress, onAssistant, children }) {
   const mobile = useIsNarrow(767);
   const compact = useIsNarrow(1023);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -76,10 +76,11 @@ export function AppShell({ section, onNavigate, team, onOpenTeams, matchInProgre
     const moreActive = more.some((s) => s.id === section);
     return (
       <div style={{ minHeight: "100dvh" }}>
-        <header style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "10px 16px", borderBottom: `1px solid ${T.line}`, background: T.bg, position: "sticky", top: 0, zIndex: 50 }}>
-          <button type="button" onClick={onOpenTeams} aria-label="Cambiar o gestionar equipos" style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, background: "transparent", border: `1px solid ${T.line}`, borderRadius: 999, padding: "4px 12px 4px 4px", color: T.text, cursor: "pointer" }}>
+        <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 16px", borderBottom: `1px solid ${T.line}`, background: T.bg, position: "sticky", top: 0, zIndex: 50 }}>
+          <button type="button" onClick={onAssistant} style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 44, background: "transparent", border: "none", color: T.text, fontSize: 14, fontWeight: 600, cursor: "pointer", padding: 0 }}><Sparkles size={20} color={T.accent} aria-hidden="true" />Asistente</button>
+          <button type="button" onClick={onOpenTeams} aria-label="Cambiar o gestionar equipos" style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, background: "transparent", border: `1px solid ${T.line}`, borderRadius: 999, padding: "4px 12px 4px 4px", minHeight: 44, color: T.text, cursor: "pointer" }}>
             <CrestBadge crest={team.crest} size={26} />
-            <span style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "52vw" }}>{team.name}</span>
+            <span style={{ fontSize: 14, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "42vw" }}>{team.name}</span>
           </button>
         </header>
         <main style={{ padding: "16px 16px calc(84px + env(safe-area-inset-bottom, 0px))" }}>{children}</main>
@@ -89,7 +90,7 @@ export function AppShell({ section, onNavigate, team, onOpenTeams, matchInProgre
             const active = s.id === "__more" ? moreActive : s.id === section;
             return (
               <button key={s.id} type="button" aria-current={active ? "page" : undefined} onClick={() => (s.id === "__more" ? setMoreOpen(true) : onNavigate(s.id))}
-                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minHeight: 52, justifyContent: "center", border: "none", background: "transparent", color: active ? T.text : T.dim, fontSize: 11, fontWeight: 600, cursor: "pointer", position: "relative" }}>
+                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minHeight: 52, justifyContent: "center", border: "none", background: "transparent", color: active ? T.text : T.dim, fontSize: 12, fontWeight: 600, cursor: "pointer", position: "relative" }}>
                 <Icon size={21} color={active ? T.accent : "currentColor"} aria-hidden="true" />
                 {s.label}
                 {s.id === "directo" && matchInProgress && <span style={{ position: "absolute", top: 6, right: "calc(50% - 16px)" }}><LiveDot /></span>}
@@ -120,13 +121,14 @@ export function AppShell({ section, onNavigate, team, onOpenTeams, matchInProgre
           {!compact && (
             <span style={{ minWidth: 0, flex: 1 }}>
               <span style={{ display: "block", fontSize: 14, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.name}</span>
-              {team.subtitle && <span style={{ display: "block", fontSize: 11, color: T.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.subtitle}</span>}
+              {team.subtitle && <span style={{ display: "block", fontSize: 12, color: T.dim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.subtitle}</span>}
             </span>
           )}
         </button>
         {SECTIONS.map((s) => (
           <RailItem key={s.id} s={s} active={s.id === section} compact={compact} live={s.id === "directo" && matchInProgress} onClick={() => onNavigate(s.id)} />
         ))}
+        <div style={{ marginTop: "auto", paddingTop: 12 }}><RailItem s={{ label: "Asistente", icon: Sparkles }} active={false} compact={compact} onClick={onAssistant} /></div>
       </nav>
       <main style={{ padding: compact ? "20px 20px 40px" : "28px 32px 48px", minWidth: 0, maxWidth: 1240 }}>{children}</main>
     </div>

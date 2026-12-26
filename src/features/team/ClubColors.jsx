@@ -20,8 +20,8 @@ function Swatch({ label, value, fallback, onChange, onClear }) {
         />
       </label>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>{label}</div>
-        <div style={{ fontSize: 11, color: T.dim, fontVariantNumeric: "tabular-nums" }}>{has ? value : "Sin elegir"}</div>
+        <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
+        <div style={{ fontSize: 12, color: T.dim, fontVariantNumeric: "tabular-nums" }}>{has ? value : "Sin elegir"}</div>
       </div>
       {has && (
         <button type="button" onClick={onClear} aria-label={`Quitar ${label.toLowerCase()}`} style={{ marginLeft: "auto", width: 32, height: 32, borderRadius: 8, border: `1px solid ${T.line}`, background: "transparent", color: T.dim, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
@@ -38,7 +38,7 @@ export function ClubColors({ team, onChange }) {
   const set = (patch) => onChange({ ...colors, ...patch });
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.45 }}>Colores del club para la portada de los informes y el PDF. La app no cambia.</div>
+      <div style={{ fontSize: 13, color: T.dim, lineHeight: 1.45 }}>Colores del club para la portada de los informes y el PDF. La app no cambia.</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
         <Swatch label="Principal" value={colors.primary} fallback={REPORT.ink} onChange={(v) => set({ primary: v })} onClear={() => set({ primary: null })} />
         <Swatch label="Secundario" value={colors.secondary} fallback={REPORT.bg} onChange={(v) => set({ secondary: v })} onClear={() => set({ secondary: null })} />
@@ -46,11 +46,11 @@ export function ClubColors({ team, onChange }) {
       {/* Vista previa de la cabecera del informe con estos colores */}
       <div aria-hidden="true" style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${T.line}` }}>
         <div style={{ background: theme.header, color: theme.onHeader, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.name}</span>
-          <span style={{ background: REPORT.bg, color: REPORT.ink, borderRadius: 6, padding: "2px 8px", fontSize: 12, fontWeight: 800, flexShrink: 0 }}>3 - 2</span>
+          <span style={{ fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{team.name}</span>
+          <span style={{ background: REPORT.bg, color: REPORT.ink, borderRadius: 6, padding: "2px 8px", fontSize: 13, fontWeight: 800, flexShrink: 0 }}>3 - 2</span>
         </div>
         {theme.stripe && <div style={{ height: 4, background: theme.stripe }} />}
-        <div style={{ background: REPORT.bg, padding: "6px 12px", fontSize: 10, fontWeight: 800, letterSpacing: 0.5, textTransform: "uppercase", color: theme.title }}>Minutos y rotaciones</div>
+        <div style={{ background: REPORT.bg, padding: "6px 12px", fontSize: 12, fontWeight: 800, color: theme.title }}>Minutos y rotaciones</div>
       </div>
       {(colors.primary || colors.secondary) && (
         <div><Button size="sm" variant="ghost" onClick={() => onChange(null)}>Volver a los colores de Quinteto</Button></div>

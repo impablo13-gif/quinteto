@@ -43,7 +43,7 @@ export function DirectionView({ matches, teams }) {
   return (
     <div className="fadein">
       <Section title="Reparto de minutos" hint="De los minutos posibles en los partidos en que fue convocado, cuántos jugó. En formación, clave para ver si todos tienen su sitio."
-        right={<label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.dim }}>Aviso por debajo de
+        right={<label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: T.dim }}>Aviso por debajo de
           <select value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} style={selectStyle}>{[0.1, 0.15, 0.2, 0.25, 0.3, 0.4].map((v) => <option key={v} value={v}>{Math.round(v * 100)}%</option>)}</select></label>}>
         {!share.length ? <Empty>Sin convocatorias guardadas.</Empty> : <>
           {below.length > 0 && <div style={{ fontSize: 12.5, marginBottom: 8, color: T.warning }}>{below.length} jugador{below.length === 1 ? "" : "es"} por debajo del {Math.round(threshold * 100)}%: {below.map((p) => p.name).join(", ")}.</div>}

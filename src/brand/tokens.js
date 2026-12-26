@@ -1,43 +1,73 @@
 /* Tokens de diseño de Quinteto: la ÚNICA fuente de colores y tipografías.
  *
- * Paleta B · «Volt» (elegida el 16-11-2026, DISENO-TRANSFORMACION.md §6.3 y
- * §17). Reglas que estos valores ya respetan:
- *   · La marca (volt) no significa «bueno» ni «malo»: solo marca, selección y
- *     «está en pista». Lo positivo va en turquesa, lo negativo en rojo.
- *   · Sobre el volt (y sobre cualquier relleno vivo) el texto es tinta, nunca
- *     blanco: el blanco sobre volt no se lee.
- *   · El portero va en azul y siempre con su etiqueta, nunca solo por color
- *     (el turquesa y el azul están cerca).
- *   · En papel (informes, PDF, paneles claros) el volt no se lee: se usa
- *     `paper.accent`.
+ * Paleta «pizarra azul y amarillo marcador», con dos temas:
+ *   · oscuro (azul noche): banquillo, partido en directo y entrenamiento;
+ *   · claro (azul muy frío): análisis, histórico, informes y ajustes.
+ * Reglas que estos valores ya respetan (tests/tokens.test.js):
+ *   · `action` es el relleno amarillo de la acción principal y siempre lleva
+ *     `ink` encima. `accent` es su versión legible como texto, icono o borde.
+ *   · `onTone` es el texto sobre rellenos de significado (positivo, error…).
+ *   · Propio, rival y portero tienen color, y siempre además nombre o etiqueta.
+ *   · Los informes (papel) usan PAPER y REPORT: no cambian con el tema.
  *
- * Los componentes no escriben colores: leen `T` (src/theme/theme.js), que sale
- * de aquí. Cambiar la identidad es cambiar este fichero.
+ * Los componentes no escriben colores: leen `T` (src/theme/theme.js), que
+ * apunta a las variables CSS que publica `cssVariables()`.
  */
 
+const shared = { white: "#FFFFFF", shade: "#060A10", action: "#FFD34E", ink: "#261D08", cardYellow: "#FFD21F", cardRed: "#E0233E" };
+
 export const PALETTE = Object.freeze({
+  ...shared,
   // superficies
-  bg: "#0E1110",
-  surface: "#171B19",
-  surface2: "#20251F",
-  surface3: "#2A3029",
-  line: "rgba(238,242,236,0.10)",
-  overlay: "rgba(5,7,6,0.62)",
+  bg: "#10151D",
+  surface: "#192330",
+  surface2: "#232F40",
+  surface3: "#2F3E54",
+  line: "#3A4B61",
+  outline: "#8093AB",
+  overlay: "rgba(6,10,16,0.66)",
   shadow: "rgba(0,0,0,0.45)",
   // texto
-  text: "#EEF2EC",
-  textMuted: "#9AA597",
-  white: "#F7F8F5",
-  ink: "#0E1110", // texto sobre rellenos vivos
-  // marca
-  accent: "#C6F432",
+  text: "#F3F6FB",
+  textMuted: "#B3C1D2",
+  // marca y foco
+  accent: "#FFD34E",
+  focus: "#99C6FF",
   // significado
-  positive: "#2DD4BF",
-  negative: "#F0525F",
-  warning: "#F2B640",
-  gk: "#60A5FA",
-  info: "#7CC4FA",
-  orange: "#E08A3C",
+  own: "#8FE5FF",
+  rival: "#FFC2DC",
+  positive: "#88E1AB",
+  negative: "#FFADB9",
+  warning: "#FFD18A",
+  gk: "#CDBBFF",
+  info: "#99C6FF",
+  orange: "#F5AE72",
+  onTone: "#10151D",
+});
+
+export const PALETTE_LIGHT = Object.freeze({
+  ...shared,
+  bg: "#F3F6FA",
+  surface: "#FFFFFF",
+  surface2: "#E8EEF6",
+  surface3: "#D9E3EF",
+  line: "#CAD6E4",
+  outline: "#6C829A",
+  overlay: "rgba(22,36,55,0.5)",
+  shadow: "rgba(22,36,55,0.18)",
+  text: "#162437",
+  textMuted: "#4C6077",
+  accent: "#7D5200",
+  focus: "#165398",
+  own: "#005E78",
+  rival: "#913B56",
+  positive: "#12633F",
+  negative: "#A32238",
+  warning: "#805004",
+  gk: "#5B3E99",
+  info: "#165398",
+  orange: "#8A4300",
+  onTone: "#FFFFFF",
 });
 
 /* Para fondos claros dentro de la app (marcador de fases) y para informes. */
@@ -53,7 +83,7 @@ export const PAPER = Object.freeze({
   subtle: "#9AA0A6",
   faint: "#AAAAAA",
   onDark: "#FFFFFF",
-  accent: "#4D7C0F",
+  accent: "#7D5200",
   positive: "#1FA971",
   negative: "#D93B4A",
   shadow: "rgba(15,23,32,0.08)",
@@ -90,18 +120,19 @@ export function rgbTriplet(hex) {
   return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
 }
 
-/* Color con transparencia, desde un token hexadecimal. */
-export const alpha = (hex, a) => `rgba(${rgbTriplet(hex)},${a})`;
+/* Color con transparencia, desde un token hexadecimal o una variable del tema. */
+export const alpha = (color, a) => (String(color).startsWith("var(")
+  ? `color-mix(in srgb, ${color} ${Math.round(a * 1000) / 10}%, transparent)`
+  : `rgba(${rgbTriplet(color)},${a})`);
 
-/* Variables CSS con los mismos valores, para index.css y estilos globales. */
+/* Nombre de la variable CSS de cada token («textMuted» -> «--q-text-muted»). */
+export const cssName = (key) => `--q-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+
+/* Variables CSS de los dos temas. `data-theme` en <html> elige (src/theme/mode.js). */
 export function cssVariables() {
-  const v = {
-    "--q-bg": PALETTE.bg, "--q-surface": PALETTE.surface, "--q-text": PALETTE.text, "--q-text-muted": PALETTE.textMuted,
-    "--q-accent": PALETTE.accent, "--q-accent-rgb": rgbTriplet(PALETTE.accent), "--q-ink": PALETTE.ink,
-    "--q-positive": PALETTE.positive, "--q-negative": PALETTE.negative, "--q-warning": PALETTE.warning, "--q-gk": PALETTE.gk,
-    "--q-font-ui": FONTS.ui, "--q-font-display": FONTS.display,
-  };
-  return `:root{${Object.entries(v).map(([k, val]) => `${k}:${val}`).join(";")}}`;
+  const vars = (p) => Object.entries(p).map(([k, v]) => `${cssName(k)}:${v}`).join(";");
+  return `:root{${vars(PALETTE)};color-scheme:dark;--q-font-ui:${FONTS.ui};--q-font-display:${FONTS.display}}`
+    + `:root[data-theme="light"]{${vars(PALETTE_LIGHT)};color-scheme:light}`;
 }
 
 /* Papel de los informes (informe de partido, ficha, memoria, balance, PDF y
@@ -114,15 +145,15 @@ export const REPORT = Object.freeze({
   track: "#F0F1F3",
   line: "#E6E8EB",
   lineSoft: "#F2F3F5",
-  ink: "#15181C",
-  inkRaised: "#2A3029",
+  ink: "#162437",
+  inkRaised: "#2B405C",
   inkSoft: "#3A3D42",
   muted: "#6B7280",
   subtle: "#8A9099",
   faint: "#B7BCC2",
   onDark: "#FFFFFF",
   accent: PAPER.accent,
-  brand: PALETTE.accent,
+  brand: PALETTE.action,
   positive: "#147A52",
   positiveBg: "#EAFBF3",
   positiveLine: "#C8F0DD",
@@ -155,7 +186,7 @@ export const REPORT = Object.freeze({
   // calor de las zonas (ficha y campogramas)
   heat: { finish: "#C93545", shotsOff: "#787878", shotsPost: "#C8961E", recoveries: "#147A52", turnovers: "#C8961E", fouls: "#E08A3C", foulsReceived: "#2E9BD6" },
   // Excel
-  sheetHead: "#15181C",
+  sheetHead: "#162437",
   sheetHeadAlt: "#3A3D42",
   sheetTotal: "#FDE9A8",
   sheetBorder: "#D9D9D9",
@@ -184,7 +215,7 @@ export function darken(hex, amount) {
 /* Tema del informe a partir de los colores del club (opcionales).
  *   header      fondo de la cabecera (degradado)
  *   onHeader    texto sobre la cabecera (blanco o tinta, el que se lea)
- *   stripe      franja bajo la cabecera (color secundario del club o el volt)
+ *   stripe      franja bajo la cabecera (color secundario del club o el amarillo de marca)
  *   title       color de los títulos de sección sobre papel (≥ 4,5:1)
  * Un color mal escrito se ignora: nunca llega al HTML. */
 export function reportTheme(colors) {

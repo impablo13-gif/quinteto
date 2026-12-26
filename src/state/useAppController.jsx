@@ -7,6 +7,7 @@ import { aPapelera } from "../papelera.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestPersistence, storage } from "../storage.js";
 import { appEvent } from "../brand/brand.js";
+import { canRevertSub, revertSub } from "../domain/cambios.js";
 import { DRAFT_VERSION, accumulatedFouls, defaultRoster, emptyStats, fmtClock, halfLabel, halfMinutesFor, halvesPresent, hideUnnamed, isNamed, matchDraftKey, newTeam, pickStartingFive, sumHalves, trainingDraftKey } from "../domain/match.js";
 import { inferCut, mergeHalfBack } from "../domain/halves.js";
 import { DISCIPLINE_KEYS, GK_ACTION_LABEL, GK_KEYS, GOAL_PHASES, PITCH_ZONE_LABEL, ZONED_KEYS } from "../domain/catalog.js";
@@ -84,8 +85,7 @@ export function useAppController() {
   const [pendingAction, setPendingAction] = useState(null); // { key, label } | null
   const [actionsPopoverOpen, setActionsPopoverOpen] = useState(false);
   const [cardsPopoverOpen, setCardsPopoverOpen] = useState(false);
-  const [subPickerFor, setSubPickerFor] = useState(null); // bench player object awaiting a substitution choice
-  const [goalkeeperSwapFor, setGoalkeeperSwapFor] = useState(null); // portero en pista esperando a quien lo releva
+  const [swap, setSwap] = useState({ inId: null, outId: null }); // cambio a medias: quién entra y quién sale
   const [keeperRedPrompt, setKeeperRedPrompt] = useState(false); // el portero en pista acaba de ser expulsado: hay que elegir quién para
   // A quién se ha elegido a propósito para el puesto de portero, con el
   // selector dedicado — manda sobre la detección automática (que solo mira
@@ -466,6 +466,12 @@ export function useAppController() {
   const clearTrainingDraft = useCallback(async (teamId) => {
     try { await storage.del(trainingDraftKey(teamId)); } catch (e) {}
   }, []);
+
+  // Lo anotado se guarda nada más pintarse. Los saveDraftNow() sueltos de las
+  // acciones aún ven el estado anterior y dejaban hasta 5 s sin guardar.
+  useEffect(() => {
+    if (!loading) saveDraftNow();
+  }, [loading, saveDraftNow, running, half, onCourt, goalEvents, disciplineEvents, zonedEvents, tagEvents, timeouts, teamFouls, rivalTeamFouls, rivalScore]);
 
   // Minutos sin ninguna anotacion (para el aviso de inactividad). Granularidad de 1 min: casi no re-renderiza.
   const lastActivityRef = useRef(Date.now());
@@ -871,10 +877,9 @@ export function useAppController() {
     setOnCourt((prev) => [...prev, id]);
   };
 
-  // Tapping a card: if we're mid-goal-registration waiting for the scorer, this tap picks
-  // them; an armed quick action records on that player; an on-court player deselects
-  // (always allowed); a bench player joins directly if there's room, or — if the pitch is
-  // already full — opens the substitution picker to choose who comes off.
+  // Un toque en un jugador: si se está anotando algo, es suyo. Si no, forma parte
+  // de un cambio: se marca quién sale y quién entra, en el orden que sea, y el
+  // segundo toque lo completa. Tocar otra vez al marcado lo desmarca.
   const handlePlayerTap = (player) => {
     if (goalWizard && goalWizard.type === "for" && !goalWizard.authorId) {
       setGoalWizard({ ...goalWizard, authorId: player.id, authorName: player.name });
@@ -886,60 +891,46 @@ export function useAppController() {
     }
     if (pendingAction) { recordPendingAction(player.id, player.name); return; }
     if (onCourt.includes(player.id)) {
-      // El portero (o quien esté jugando de portero) va anclado: un toque
-      // normal no lo saca de pista como a cualquier otro — abre el selector
-      // dedicado para elegir con quién se cambia, y precisamente ese
-      // selector es el que marca al que entra como portero-jugador si hace
-      // falta. Así no se puede sacar al portero por accidente.
-      if (player.id === keeperOnCourtId) { setGoalkeeperSwapFor(player); return; }
-      toggleCourt(player.id);
+      if (swap.inId) { doSubstitution(swap.inId, player.id); return; }
+      setSwap({ inId: null, outId: swap.outId === player.id ? null : player.id });
       return;
     }
+    if (swap.outId) { doSubstitution(player.id, swap.outId); return; }
     if (onCourt.length < maxOnCourt) { toggleCourt(player.id); return; }
-    setSubPickerFor(player);
+    setSwap({ outId: null, inId: swap.inId === player.id ? null : player.id });
   };
-
-  const doGoalkeeperSwap = (incomingId) => {
-    if (!goalkeeperSwapFor) return;
-    const outgoing = goalkeeperSwapFor;
-    const incoming = players.find((p) => p.id === incomingId);
-    if (!incoming) return;
-    commitTime();
-    closeStint(outgoing.id);
-    openStint(incoming.id, halfRef.current);
-    setOnCourt((prev) => prev.filter((id) => id !== outgoing.id).concat(incoming.id));
-    // Siempre se guarda explícitamente a quién se acaba de elegir — aunque
-    // sea portero de plantilla — para que mande sobre la detección
-    // automática si hubiera más de un portero en pista.
-    setChosenGoalkeeperId(incoming.id);
-    showToast(incoming.isGK ? `${incoming.name} entra de portero` : `${incoming.name} entra de portero-jugador`);
-    setGoalkeeperSwapFor(null);
+  const cancelSwap = () => setSwap({ inId: null, outId: null });
+  // Sacar a alguien sin que entre nadie (corregir el cinco, jugar con uno menos).
+  const removeWithoutSub = () => {
+    if (!swap.outId) return;
+    if (swap.outId === chosenGoalkeeperId) setChosenGoalkeeperId(null);
+    toggleCourt(swap.outId);
+    cancelSwap();
     saveDraftNow();
   };
 
-  // La sustitución normal también deja elegir sacar al portero — no hace
-  // falta acordarse de tocar su tarjeta a propósito: si es a quien se saca,
-  // esto se convierte en un cambio de portero (con la misma marca de
-  // portero-jugador si quien entra no es portero de plantilla).
-  const doSubstitution = (outgoingId) => {
-    if (!subPickerFor) return;
-    const incoming = subPickerFor;
-    if (sentOffIds.has(incoming.id)) { showToast("Expulsado: no puede volver a jugar este partido"); setSubPickerFor(null); return; }
-    if (outgoingId !== keeperOnCourtId && wouldDoubleGoalkeeper(incoming.id, [outgoingId])) {
-      showToast("Ya hay un portero en pista");
-      return;
-    }
+  // Si quien sale es el portero, quien entra queda de portero (portero-jugador
+  // si no lo es de plantilla), y manda sobre la detección automática.
+  const doSubstitution = (incomingId, outgoingId) => {
+    const incoming = players.find((p) => p.id === incomingId);
+    cancelSwap();
+    if (!incoming || !onCourt.includes(outgoingId) || onCourt.includes(incomingId)) return;
+    if (sentOffIds.has(incomingId)) { showToast("Expulsado: no puede volver a jugar este partido"); return; }
+    if (outgoingId !== keeperOnCourtId && wouldDoubleGoalkeeper(incomingId, [outgoingId])) { showToast("Ya hay un portero en pista"); return; }
     commitTime();
+    const outStint = stintsRef.current.get(outgoingId) || null;
+    const closedBefore = rotationsRef.current.length;
     closeStint(outgoingId);
-    openStint(incoming.id, halfRef.current);
-    setOnCourt((prev) => prev.filter((id) => id !== outgoingId).concat(incoming.id));
+    const closed = rotationsRef.current.length > closedBefore ? rotationsRef.current[rotationsRef.current.length - 1] : null;
+    openStint(incomingId, halfRef.current);
+    setOnCourt((prev) => prev.map((id) => (id === outgoingId ? incomingId : id))); // ocupa su mismo sitio
+    pushUndo({ kind: "sub", inId: incomingId, outId: outgoingId, half: halfRef.current, outStint, rotationId: closed ? closed.id : null, keeperId: chosenGoalkeeperId });
     if (outgoingId === keeperOnCourtId) {
-      setChosenGoalkeeperId(incoming.id);
+      setChosenGoalkeeperId(incomingId);
       showToast(incoming.isGK ? `${incoming.name} entra de portero` : `${incoming.name} entra de portero-jugador`);
     } else {
-      showToast(`${incoming.name} entra por sustitución`);
+      showToast(`Cambio hecho: entra ${incoming.name}`);
     }
-    setSubPickerFor(null);
     saveDraftNow();
   };
 
@@ -1029,6 +1020,21 @@ export function useAppController() {
     setUndoStack((prev) => prev.slice(0, -1));
     setLastEvent(null);
     setLastGoalEvent(null);
+    if (entry.kind === "sub") {
+      commitTime();
+      const now = { half: halfRef.current, onCourt: onCourtRef.current, openStints: stintsRef.current };
+      if (!canRevertSub(entry, now)) { showToast("Ese cambio ya no se puede revertir: el cinco es otro"); return; }
+      const move = (prev) => revertSub(entry, { ...now, statsByHalf: prev, rotations: rotationsRef.current, remaining: currentRemaining() });
+      const done = move(statsByHalf);
+      setStatsByHalf((prev) => move(prev).statsByHalf);
+      rotationsRef.current = done.rotations; setRotations(done.rotations);
+      stintsRef.current = done.openStints;
+      setOnCourt(done.onCourt); onCourtRef.current = done.onCourt;
+      setChosenGoalkeeperId(entry.keeperId);
+      showToast("Cambio revertido: los minutos vuelven a quien estaba");
+      saveDraftNow();
+      return;
+    }
     if (entry.kind === "goal") {
       const ev = goalEvents.find((e) => e.id === entry.id) || entry;
       setGoalEvents((prev) => prev.filter((e) => e.id !== entry.id));
@@ -1537,7 +1543,7 @@ export function useAppController() {
     const startingFive = pickStartingFive(players.map((p) => p.id), players);
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
-    setLastEvent(null);
+    setLastEvent(null); cancelSwap();
     setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
@@ -1582,7 +1588,7 @@ export function useAppController() {
     const startingFive = pickStartingFive(selectedIds, players);
     setOnCourt(startingFive); onCourtRef.current = startingFive;
     openStintsForCourt(startingFive, 1);
-    setLastEvent(null);
+    setLastEvent(null); cancelSwap();
     setGoalWizard(null); setGoalEvents([]); setLastGoalEvent(null); setDisciplineEvents([]); setZonedEvents([]); setTagEvents([]); setZonedActionWizard(null); setHalfCuts({}); setKeeperRedPrompt(false); setTimeouts([]); setRivalShots([]); setUndoStack([]);
     setShortHandedRestrictions([]);
     setRivalShortHandedRestrictions([]); setRivalExpulsionEvents([]);
@@ -1660,6 +1666,8 @@ export function useAppController() {
     setHalf(next);
     onCourtRef.current.forEach((id) => openStint(id, next)); // y le abre una nueva, ya en la parte que empieza
     setHalfCuts((prev) => ({ ...prev, [prevHalf]: prevSeconds }));
+    setUndoStack((prev) => prev.filter((u) => u.kind !== "sub")); // un cambio solo se revierte en su parte
+    cancelSwap();
     saveDraftNow();
   };
 
@@ -1679,7 +1687,7 @@ export function useAppController() {
     const m = mergeHalfBack({
       statsByHalf, teamFouls, rivalTeamFouls, rotations: rotationsRef.current, openStints: [...stintsRef.current.entries()],
       goalEvents, disciplineEvents, zonedEvents, tagEvents, timeouts, foulEvents, rivalExpulsionEvents, rivalShots,
-      shortHandedRestrictions, rivalShortHandedRestrictions, undoStack,
+      shortHandedRestrictions, rivalShortHandedRestrictions, undoStack: undoStack.filter((u) => u.kind !== "sub"),
     }, { from, to, cut, fromLen, toLen, fromSeconds });
     // Antes que los contadores: así el efecto que anota el minuto de cada falta no ve cambios.
     prevFoulsRef.current = { us: m.teamFouls, rival: m.rivalTeamFouls };
@@ -1894,9 +1902,7 @@ export function useAppController() {
     discardMatchDraft,
     discardTrainingDraft,
     disciplineEvents,
-    doGoalkeeperSwap,
     doInstall,
-    doSubstitution,
     durationLocked,
     endChecks,
     saveStatus,
@@ -1915,13 +1921,16 @@ export function useAppController() {
     generateReport,
     goalEvents,
     goalWizard,
-    goalkeeperSwapFor,
     half,
     halfLength,
     halfProgress,
     handleCropSave,
     handleNewFile,
     handlePlayerTap,
+    swap,
+    setSwap,
+    cancelSwap,
+    removeWithoutSub,
     handleReframe,
     handleRivalCrestFile,
     handleRivalCrestReframe,
@@ -2000,7 +2009,6 @@ export function useAppController() {
     setCropTarget,
     setEditingGoal,
     setEditingSavedGoal,
-    setGoalkeeperSwapFor,
     setHalfLength,
     setHistorySubTab,
     setKeeperRedPrompt,
@@ -2009,7 +2017,6 @@ export function useAppController() {
     setRivalName,
     setRivalTeamFouls,
     setStatPlayer,
-    setSubPickerFor,
     setSummaryOpen,
     setTeamFouls,
     setTeamManagerOpen,
@@ -2028,7 +2035,6 @@ export function useAppController() {
     stats,
     statsByHalf,
     stintsRef,
-    subPickerFor,
     summaryOpen,
     switchTeam,
     teamGoals,

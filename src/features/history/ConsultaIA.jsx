@@ -22,12 +22,12 @@ export function ConsultaIA({ matches, contexto = null, titulo = "Preguntar a una
     try { setRes(await preguntarIA(q, matches, cfg, fetch, contexto)); } catch (err) { setError(err.message || "Error"); }
     setBusy(false);
   };
-  const input = { padding: "8px 10px", borderRadius: 8, border: `1px solid ${T.line}`, background: T.bg, color: T.text, fontSize: 13, minWidth: 0 };
+  const input = { padding: "8px 10px", borderRadius: 8, border: `1px solid ${T.line}`, background: T.bg, color: T.text, fontSize: 14, minWidth: 0 };
 
   return (
     <section aria-label="IA libre" style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 14, marginBottom: 12 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>{titulo}</div>
-      <div style={{ fontSize: 11, color: T.dim, marginBottom: 8 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{titulo}</div>
+      <div style={{ fontSize: 12, color: T.dim, marginBottom: 8 }}>
         Usa tu propia clave de un plan gratuito. Se guarda solo en este dispositivo y no entra en copias ni en la nube. Se envían únicamente cifras agregadas (medias y métricas; en el informe, los datos de este partido con los jugadores solo por dorsal), sin nombres de jugadores ni de rivales. El plan gratuito tiene límites y condiciones del proveedor que debes revisar tú.
       </div>
 
@@ -42,8 +42,8 @@ export function ConsultaIA({ matches, contexto = null, titulo = "Preguntar a una
       </div>
 
       <details style={{ marginBottom: 8 }}>
-        <summary style={{ fontSize: 11, color: T.dim, cursor: "pointer" }}>Ver exactamente qué se envía</summary>
-        <pre style={{ fontSize: 10, color: T.dim, whiteSpace: "pre-wrap", maxHeight: 160, overflow: "auto" }}>{ctx}</pre>
+        <summary style={{ fontSize: 12, color: T.dim, cursor: "pointer" }}>Ver exactamente qué se envía</summary>
+        <pre style={{ fontSize: 12, color: T.dim, whiteSpace: "pre-wrap", maxHeight: 160, overflow: "auto" }}>{ctx}</pre>
       </details>
 
       <form onSubmit={ask} style={{ display: "flex", gap: 6, marginBottom: 8 }}>
@@ -51,11 +51,11 @@ export function ConsultaIA({ matches, contexto = null, titulo = "Preguntar a una
         <button type="submit" disabled={!cfg || !q.trim() || busy} style={ghostBtn}>{busy ? "Consultando…" : "Preguntar"}</button>
       </form>
 
-      {error && <div role="alert" style={{ fontSize: 12, color: T.dim }}>{error}</div>}
+      {error && <div role="alert" style={{ fontSize: 13, color: T.dim }}>{error}</div>}
       {res && (
         <div>
-          <div style={{ fontSize: 13, whiteSpace: "pre-wrap" }}>{res.texto}</div>
-          <div style={{ fontSize: 11, color: T.dim, marginTop: 6 }}>
+          <div style={{ fontSize: 14, whiteSpace: "pre-wrap" }}>{res.texto}</div>
+          <div style={{ fontSize: 12, color: T.dim, marginTop: 6 }}>
             Texto generado por IA: puede equivocarse; contrástalo con las tablas.
             {res.noVerificadas.length > 0 && ` Cifras que no constan en los datos enviados: ${res.noVerificadas.join(", ")}.`}
           </div>

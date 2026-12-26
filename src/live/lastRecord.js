@@ -29,6 +29,9 @@ export function describeLastRecord(entry, { players = [], goalEvents = [], disci
     const zone = ev.zone ? PITCH_ZONE_LABEL[ev.zone] : null;
     return { label: "Gol", detail: [author, ev.phase, assist, zone, when].filter(Boolean).join(" · "), tone: "accent" };
   }
+  if (entry.kind === "sub") {
+    return { label: "Cambio", detail: `entra ${playerLabel(players, entry.inId) || "?"}, sale ${playerLabel(players, entry.outId) || "?"}`, tone: "neutral" };
+  }
   if (entry.kind === "timeout") {
     const t = timeouts.find((x) => x.id === entry.id);
     const who = t ? (t.team === "for" ? "nuestro" : "rival") : "";

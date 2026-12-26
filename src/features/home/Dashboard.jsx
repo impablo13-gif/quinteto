@@ -2,7 +2,7 @@
  * Todas las cifras salen de datos que la app ya guarda y de funciones ya
  * probadas (seasonSummary, seasonTable, selectMatches): no hay cálculos nuevos. */
 import { useMemo, useState } from "react";
-import { ArrowRight, DatabaseBackup, Download, Dumbbell, Play, RefreshCw, Settings, Trophy } from "lucide-react";
+import { ArrowRight, BarChart3, ClipboardList, History, Users, DatabaseBackup, Download, Dumbbell, Play, RefreshCw, Settings, Trophy } from "lucide-react";
 import { T } from "../../theme/theme.js";
 import { seasonSummary } from "../../analisis.js";
 import { seasonTable, selectMatches } from "../../jugadores.js";
@@ -15,7 +15,7 @@ const OUTCOME = { V: { label: "Victoria", color: T.positive }, E: { label: "Empa
 function OutcomeChip({ outcome, size = 26 }) {
   const o = OUTCOME[outcome];
   return (
-    <span title={o.label} aria-label={o.label} style={{ width: size, height: size, borderRadius: 7, background: o.color, color: T.ink, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, flexShrink: 0 }}>
+    <span title={o.label} aria-label={o.label} style={{ width: size, height: size, borderRadius: 7, background: o.color, color: T.onTone, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, flexShrink: 0 }}>
       {outcome}
     </span>
   );
@@ -58,7 +58,7 @@ function RankList({ title, rows, valueOf, empty }) {
   return (
     <Card style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <Eyebrow>{title}</Eyebrow>
-      {!rows.length ? <div style={{ fontSize: 13, color: T.dim }}>{empty}</div> : rows.map((p, i) => (
+      {!rows.length ? <div style={{ fontSize: 14, color: T.dim }}>{empty}</div> : rows.map((p, i) => (
         <div key={p.key} style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <span className="display" style={{ width: 18, fontSize: 16, color: i === 0 ? T.accent : T.dim, fontWeight: 700 }}>{i + 1}</span>
           <span className="display" style={{ width: 28, fontSize: 18, fontWeight: 700, color: T.dim }}>{p.number}</span>
@@ -74,7 +74,7 @@ export function Dashboard({
   team, onPickCrest, onReframeCrest, onRemoveCrest, onOpenTeams, teamCount,
   matches, trainings, onNewMatch, onNewTraining, onGoMatches,
   matchInProgress, onResumeMatch, updateReady, onApplyUpdate,
-  lastBackupAt, onOpenBackup, standalone, canInstall, onInstall, onGoTeam,
+  lastBackupAt, onOpenBackup, standalone, canInstall, onInstall, onGoTeam, onGo,
 }) {
   const [period, setPeriod] = useState("all");
   const chosen = useMemo(() => (period === "all" ? selectMatches(matches) : selectMatches(matches, { mode: "last", count: 5 })), [matches, period]);
@@ -97,21 +97,34 @@ export function Dashboard({
         <CrestAvatar crest={team.crest} size={64} onPick={onPickCrest} onReframe={onReframeCrest} onRemove={onRemoveCrest} shape="circle" />
         <div style={{ flex: "1 1 200px", minWidth: 0 }}>
           <h1 className="display" style={{ margin: 0, fontSize: 32, fontWeight: 700, lineHeight: 1.05 }}>{team.name}</h1>
-          <div style={{ fontSize: 13, color: T.dim, marginTop: 4 }}>
+          <div style={{ fontSize: 14, color: T.dim, marginTop: 4 }}>
             {[team.subtitle, `${matches.length} partido${matches.length === 1 ? "" : "s"}`, `${trainings.length} entreno${trainings.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
           </div>
         </div>
         <Button variant="ghost" size="sm" icon={Settings} onClick={onOpenTeams}>{teamCount > 1 ? `Cambiar equipo (${teamCount})` : "Gestionar equipos"}</Button>
       </div>
 
+      {matchInProgress && (
+        <Notice tone="accent" icon={Play} action={<Button size="lg" variant="primary" icon={Play} onClick={onResumeMatch}>Volver al partido</Button>}>
+          <strong>Tienes un partido a medias.</strong> Sigue donde lo dejaste.
+        </Notice>
+      )}
+
+      {/* Acciones principales */}
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <Button variant={matchInProgress ? "secondary" : "primary"} size="lg" icon={Play} onClick={onNewMatch} style={{ flex: "1 1 220px" }}>Nuevo partido</Button>
+        <Button variant="secondary" size="lg" icon={Dumbbell} onClick={onNewTraining} style={{ flex: "1 1 220px" }}>Nuevo entrenamiento</Button>
+      </div>
+      <nav aria-label="Tareas" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
+        <Button icon={Users} onClick={onGoTeam}>Preparar plantilla</Button>
+        {matches.length > 0 && <Button icon={History} onClick={() => onGo("partidos")}>Revisar partidos</Button>}
+        {matches.length > 0 && <Button icon={BarChart3} onClick={() => onGo("analisis")}>Analizar temporada</Button>}
+        {matches.length > 0 && <Button icon={ClipboardList} onClick={() => onGo("informes")}>Crear informes</Button>}
+      </nav>
+
       {/* Avisos */}
-      {(matchInProgress || updateReady || (matches.length > 0 && backupStale) || !standalone) && (
+      {(updateReady || (matches.length > 0 && backupStale) || !standalone) && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {matchInProgress && (
-            <Notice tone="accent" icon={Play} onClick={onResumeMatch} action={<Button size="sm" variant="primary" icon={ArrowRight} onClick={(e) => { e.stopPropagation(); onResumeMatch(); }}>Continuar</Button>}>
-              <strong>Tienes un partido a medias.</strong> Sigue donde lo dejaste.
-            </Notice>
-          )}
           {updateReady && (
             <Notice tone="info" icon={RefreshCw} action={<Button size="sm" variant="secondary" onClick={onApplyUpdate}>Actualizar ahora</Button>}>
               Hay una versión nueva. Se aplica al pulsar, nunca con el reloj en marcha.
@@ -129,12 +142,6 @@ export function Dashboard({
           )}
         </div>
       )}
-
-      {/* Acciones principales */}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <Button variant="primary" size="lg" icon={Play} onClick={onNewMatch} style={{ flex: "1 1 220px" }}>Nuevo partido</Button>
-        <Button variant="secondary" size="lg" icon={Dumbbell} onClick={onNewTraining} style={{ flex: "1 1 220px" }}>Nuevo entrenamiento</Button>
-      </div>
 
       {!matches.length ? (
         <EmptyState icon={Trophy} title="Aún no hay partidos">
@@ -169,13 +176,13 @@ export function Dashboard({
               return (
                 <Card onClick={onGoMatches} aria-label="Ver el último partido en Partidos" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <Eyebrow>Último partido</Eyebrow>
-                  <div style={{ fontSize: 12, color: T.dim }}>{new Date(r.date).toLocaleDateString("es-ES", { weekday: "short", day: "2-digit", month: "long" })}</div>
+                  <div style={{ fontSize: 13, color: T.dim }}>{new Date(r.date).toLocaleDateString("es-ES", { weekday: "short", day: "2-digit", month: "long" })}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <OutcomeChip outcome={r.outcome} />
                     <span className="display" style={{ fontSize: 30, fontWeight: 700 }}>{r.gf} – {r.ga}</span>
                   </div>
                   <div style={{ fontSize: 14, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>vs {r.rival}</div>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: T.accent, fontWeight: 600 }}>Ver partido e informe <ArrowRight size={14} aria-hidden="true" /></span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, color: T.accent, fontWeight: 600 }}>Ver partido e informe <ArrowRight size={14} aria-hidden="true" /></span>
                 </Card>
               );
             })()}

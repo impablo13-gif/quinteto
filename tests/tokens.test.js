@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PALETTE, PAPER, alpha, rgbTriplet } from "../src/brand/tokens.js";
+import { PALETTE, PALETTE_LIGHT, PAPER, alpha, rgbTriplet } from "../src/brand/tokens.js";
 
 const lum = (hex) => {
   const c = rgbTriplet(hex).split(",").map((x) => Number(x) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -14,17 +14,25 @@ const lum = (hex) => {
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 test("contraste AA (4,5:1) de los pares que usa la interfaz", () => {
-  const P = PALETTE;
-  const pairs = [
+  const both = Object.entries({ oscuro: PALETTE, claro: PALETTE_LIGHT }).flatMap(([t, P]) => [
     ["texto / fondo", P.text, P.bg], ["texto / superficie 3", P.text, P.surface3], ["secundario / fondo", P.textMuted, P.bg],
-    ["secundario / superficie 2", P.textMuted, P.surface2], ["marca / fondo", P.accent, P.bg], ["tinta / marca", P.ink, P.accent],
+    ["secundario / superficie 2", P.textMuted, P.surface2], ["marca / fondo", P.accent, P.bg], ["marca / superficie 2", P.accent, P.surface2], ["tinta / accion", P.ink, P.action],
     ["positivo / fondo", P.positive, P.bg], ["negativo / fondo", P.negative, P.bg], ["aviso / fondo", P.warning, P.bg],
-    ["portero / fondo", P.gk, P.bg], ["tinta / negativo", P.ink, P.negative], ["tinta / positivo", P.ink, P.positive],
-    ["tinta / aviso", P.ink, P.warning], ["tinta / portero", P.ink, P.gk], ["tinta / info", P.ink, P.info],
+    ["portero / fondo", P.gk, P.bg], ["propio / fondo", P.own, P.bg], ["rival / superficie 2", P.rival, P.surface2],
+    ...["positive", "negative", "warning", "gk", "info"].map((k) => [`texto sobre ${k}`, P.onTone, P[k]]),
+  ].map(([n, a, b]) => [`${t}: ${n}`, a, b]));
+  const pairs = [...both,
     ["marca en papel / blanco", PAPER.accent, PAPER.bg], ["tinta papel / blanco", PAPER.ink, PAPER.bg],
   ];
   const fails = pairs.filter(([, a, b]) => ratio(a, b) < 4.5).map(([n, a, b]) => `${n}: ${ratio(a, b).toFixed(2)}`);
   assert.deepEqual(fails, []);
+});
+
+test("bordes de control y foco se distinguen del fondo (3:1) en los dos temas", () => {
+  for (const P of [PALETTE, PALETTE_LIGHT]) for (const bg of [P.bg, P.surface, P.surface2]) {
+    assert.ok(ratio(P.outline, bg) >= 3, `borde sobre ${bg}: ${ratio(P.outline, bg).toFixed(2)}`);
+    assert.ok(ratio(P.focus, bg) >= 3); assert.ok(ratio(P.accent, bg) >= 3);
+  }
 });
 
 test("el blanco sobre la marca NO se usa: no llega al minimo", () => {

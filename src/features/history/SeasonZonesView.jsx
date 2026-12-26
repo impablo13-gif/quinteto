@@ -55,19 +55,19 @@ export function SeasonZonesView({ matches, teamName }) {
   };
 
   if (!matches.length) {
-    return <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 13, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados para calcular el mapa de zonas.</div>;
+    return <div style={{ padding: 20, textAlign: "center", color: T.dim, fontSize: 14, border: `1px dashed ${T.line}`, borderRadius: 12 }}>Todavía no hay partidos guardados para calcular el mapa de zonas.</div>;
   }
 
   const W = 300, H = 420, pad = 20;
   const courtW = W - pad * 2, courtH = H - pad * 2;
   const colW = courtW / 3, rowH = courtH / ROWS;
   const selectStyle = { background: T.surface2, border: `1px solid ${T.line}`, borderRadius: 8, color: T.text, padding: "8px 10px", width: "100%" };
-  const labelStyle = { fontSize: 10, fontWeight: 700, color: T.dim, textTransform: "uppercase", letterSpacing: 0.4, display: "block", marginBottom: 4 };
+  const labelStyle = { fontSize: 12, fontWeight: 700, color: T.dim, display: "block", marginBottom: 4 };
 
   return (
     <div className="fadein">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: T.text, textTransform: "uppercase" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, letterSpacing: 0.5, color: T.text }}>
           <MapPin size={14} /> Mapa de zonas de la temporada
         </div>
         <button onClick={exportCsv} disabled={!filtered.length} title="Exporta todos los registros del filtro, con su zona y la resolución con la que se anotaron" style={{ ...ghostBtn, borderColor: filtered.length ? T.accent : T.line, color: filtered.length ? T.accent : T.dim, opacity: filtered.length ? 1 : 0.5, cursor: filtered.length ? "pointer" : "default" }}>
@@ -103,31 +103,31 @@ export function SeasonZonesView({ matches, teamName }) {
         </label>
       </div>
 
-      <div style={{ fontSize: 11, color: T.dim, lineHeight: 1.5, marginBottom: 12 }}>
+      <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.5, marginBottom: 12 }}>
         Cada zona cuenta cuántas veces se anotó <strong style={{ color: T.text }}>{actionDef.label.toLowerCase()}</strong> en ella. La zona se marca a mano al anotar la acción:
         es una <strong style={{ color: T.text }}>distribución por zonas</strong>, no la posición exacta ni la ocupación de la pista.
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-        <span style={{ fontSize: 10, fontWeight: 700, color: T.dim, textTransform: "uppercase", letterSpacing: 0.4 }}>Resolución</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: T.dim, }}>Resolución</span>
         <SubTabBtn active={fine} onClick={() => setResolutionPref("fine")} label="18 zonas" />
         <SubTabBtn active={!fine} onClick={() => setResolutionPref("coarse")} label="9 zonas" />
       </div>
 
       {fine && excluded > 0 && (
-        <div style={{ background: alpha(T.info, 0.12), border: `1px solid ${T.info}`, borderRadius: 10, padding: "8px 12px", fontSize: 12, lineHeight: 1.5, marginBottom: 12 }}>
+        <div style={{ background: alpha(T.info, 0.12), border: `1px solid ${T.info}`, borderRadius: 10, padding: "8px 12px", fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>
           {excluded} registro{excluded === 1 ? "" : "s"} de antes del cambio a 18 zonas (se anotaba en 9) no se puede{excluded === 1 ? "" : "n"} repartir en las 18 y no sale{excluded === 1 ? "" : "n"} aquí.
           Con <strong>9 zonas</strong> se ve todo junto.
         </div>
       )}
       {!fine && hasFine && (
-        <div style={{ fontSize: 11, color: T.dim, lineHeight: 1.5, marginBottom: 12 }}>
+        <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.5, marginBottom: 12 }}>
           En 9 zonas, lo registrado en 18 se junta en la zona de 9 que lo contiene (filas 1-2 → defensa, 3-4 → medio, 5-6 → ataque).
         </div>
       )}
 
       {total > 0 && total < ZONE_LOW_DATA && (
-        <div style={{ background: alpha(T.warning, 0.12), border: `1px solid ${T.warning}`, borderRadius: 10, padding: "8px 12px", fontSize: 12, marginBottom: 12 }}>
+        <div style={{ background: alpha(T.warning, 0.12), border: `1px solid ${T.warning}`, borderRadius: 10, padding: "8px 12px", fontSize: 13, marginBottom: 12 }}>
           Solo hay {total} registro{total === 1 ? "" : "s"} con este filtro: tómalo como orientación, no como tendencia.
         </div>
       )}
@@ -151,8 +151,8 @@ export function SeasonZonesView({ matches, teamName }) {
                 <g key={z.key}>
                   <title>{`${PITCH_ZONE_LABEL[z.key]}: ${n} (${Math.round(share[z.key] * 100)} %)`}</title>
                   <rect x={x + inset} y={y + inset} width={colW - inset * 2} height={rowH - inset * 2} rx={fine ? 8 : 10} fill={`rgba(${rgb},${fillAlpha})`} stroke={`rgba(${rgb},${n > 0 ? 0.9 : 0.25})`} strokeWidth="1.5" />
-                  <text x={x + colW / 2} y={y + rowH / 2 - (fine ? 5 : 2)} textAnchor="middle" dominantBaseline="middle" fill={n > 0 ? (fillAlpha > 0.55 ? T.ink : T.text) : T.dim} fontSize={fine ? 20 : 26} fontWeight="800" style={{ fontFamily: FONTS.display }}>{n}</text>
-                  <text x={x + colW / 2} y={y + rowH / 2 + (fine ? 14 : 22)} textAnchor="middle" fill={n > 0 ? (fillAlpha > 0.55 ? T.ink : T.text) : T.dim} fontSize={fine ? 10 : 11} fontWeight="600">{total ? `${Math.round(share[z.key] * 100)} %` : "—"}</text>
+                  <text x={x + colW / 2} y={y + rowH / 2 - (fine ? 5 : 2)} textAnchor="middle" dominantBaseline="middle" fill={n > 0 ? (fillAlpha > 0.55 ? T.onTone : T.text) : T.dim} fontSize={fine ? 20 : 26} fontWeight="800" style={{ fontFamily: FONTS.display }}>{n}</text>
+                  <text x={x + colW / 2} y={y + rowH / 2 + (fine ? 14 : 22)} textAnchor="middle" fill={n > 0 ? (fillAlpha > 0.55 ? T.onTone : T.text) : T.dim} fontSize={fine ? 10 : 11} fontWeight="600">{total ? `${Math.round(share[z.key] * 100)} %` : "—"}</text>
                 </g>
               );
             })}
@@ -160,7 +160,7 @@ export function SeasonZonesView({ matches, teamName }) {
             <text x={W / 2} y={H - 4} textAnchor="middle" fill={T.dim} fontSize="9" fontWeight="700" letterSpacing="1">VUESTRA PORTERÍA</text>
           </svg>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 11, color: T.dim }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 12, color: T.dim }}>
             <span>0</span>
             <div style={{ flex: 1, height: 8, borderRadius: 4, background: `linear-gradient(90deg, rgba(${rgb},0.08), rgba(${rgb},0.9))` }} />
             <span>{max}</span>
@@ -171,12 +171,12 @@ export function SeasonZonesView({ matches, teamName }) {
         <div style={{ flex: "1 1 220px", minWidth: 0 }}>
           {[{ title: fine ? "Por franja (de la portería rival a la vuestra)" : "Por línea (de ataque a defensa)", rows: lineTotals }, { title: "Por carril", rows: laneTotals }].map((blk) => (
             <div key={blk.title} style={{ background: T.surface, border: `1px solid ${T.line}`, borderRadius: 12, padding: 12, marginBottom: 12 }}>
-              <div style={{ fontSize: 10, fontWeight: 800, color: T.dim, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 8 }}>{blk.title}</div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: T.dim, marginBottom: 8 }}>{blk.title}</div>
               {blk.rows.map((r) => {
                 const pct = total ? Math.round((r.n / total) * 100) : 0;
                 return (
                   <div key={r.label} style={{ marginBottom: 8 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 3 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 3 }}>
                       <span>{r.label}</span><span><strong>{r.n}</strong> <span style={{ color: T.dim }}>· {pct} %</span></span>
                     </div>
                     <div style={{ height: 6, borderRadius: 3, background: T.surface3, overflow: "hidden" }}>
@@ -189,13 +189,13 @@ export function SeasonZonesView({ matches, teamName }) {
           ))}
 
           {!total && (
-            <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.5, border: `1px dashed ${T.line}`, borderRadius: 12, padding: 12, marginBottom: 12 }}>
+            <div style={{ fontSize: 13, color: T.dim, lineHeight: 1.5, border: `1px dashed ${T.line}`, borderRadius: 12, padding: 12, marginBottom: 12 }}>
               No hay registros con zona para este filtro. Las acciones se mapean cuando, al anotarlas en el partido, se toca la zona del campo.
             </div>
           )}
 
           {withoutZone > 0 && (
-            <div style={{ fontSize: 11, color: T.dim, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 12, color: T.dim, lineHeight: 1.5 }}>
               {withoutZone} acción{withoutZone === 1 ? "" : "es"} de la temporada {withoutZone === 1 ? "se anotó" : "se anotaron"} sin zona (por ejemplo, de partidos antiguos) y no {withoutZone === 1 ? "sale" : "salen"} en el mapa.
             </div>
           )}
